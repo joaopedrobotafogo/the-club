@@ -7,7 +7,7 @@ const hyp = Math.hypot, rnd = (a, b) => a + Math.random() * (b - a), sgn = v => 
 const gauss = () => (Math.random() + Math.random() + Math.random() - 1.5) / .9;
 const dist = (a, b) => hyp(a.x - b.x, a.z - b.z);
 const angD = (a, b) => { const d = b - a; return Math.atan2(Math.sin(d), Math.cos(d)); };
-const GRAV = 9.8, AIR = .011, ROLL_A = 1.1, ROLL_B = .34;
+const GRAV = 9.8, AIR = .011; let ROLL_A = 1.1, ROLL_B = .34;   // na areia a bola rola menos (ver club.js)
 
 const CFG = { assist: 1, size: 11, level: 1, mins: 4, watch: 0, kit: [0, 1] };
 let HX = 52.5, HZ = 34, GW = 7.32, GH = 2.44, BOX = 16.5, BOXW = 20.2;
