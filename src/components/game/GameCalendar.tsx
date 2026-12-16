@@ -90,6 +90,20 @@ export function GameCalendar({ compact = false, demo }: { compact?: boolean; /**
     if (aviso) setToast({ t: "erro", m: aviso });
   }
 
+  async function votoRodada() {
+    if (demo) return setToast({ t: "ok", m: "Prévia: voto pra começar a rodada" });
+    setBusy(true);
+    const { data, error } = await supabase().rpc("rodada_votar", { p_voto: !v?.rodada_meu });
+    setBusy(false);
+    if (error) return setToast({ t: "erro", m: errMsg(error) });
+    const c = data as Calendar & { started?: number };
+    if (c.started) {
+      setCal(c);
+      await refresh();
+      if (c.my_live) router.push(`/jogo/partidas/${c.my_live}`);
+    } else await votar(null);
+  }
+
   if (!cal?.date) return null;
   const [, mm, dd] = cal.date.split("-").map(Number);
   const matchDay = cal.round_today > 0;
@@ -150,6 +164,15 @@ export function GameCalendar({ compact = false, demo }: { compact?: boolean; /**
           {n === 1 ? <ChevronRight size={15} /> : <FastForward size={15} />}{n}{compact ? "" : n === 1 ? " dia" : " dias"}
         </button>
       ))}
+    </div>
+  ) : matchDay && v && v.humanos >= 2 && v.online >= 2 ? (
+    // dia de jogo com 2 ou mais online: todos votam pra começar a rodada (o técnico também pode começar direto)
+    <div className="flex shrink-0 items-center gap-1.5" title={`Online: ${v.nomes.join(", ")}`}>
+      <span className="text-[11px] leading-tight text-muted">Começar rodada<br />{v.rodada_votos ?? 0}/{v.online} votos</span>
+      <button disabled={busy} aria-pressed={!!v.rodada_meu} onClick={votoRodada} className={`btn !min-h-9 !px-3 text-sm ${v.rodada_meu ? "btn-gold" : "btn-ghost"}`}>
+        <Play size={15} /> {v.rodada_meu ? "Votou" : "Votar"}
+      </button>
+      {canRun && <button disabled={busy} onClick={() => run("start_round")} className="btn btn-gold !min-h-9 !px-2 text-xs" title="Como técnico, começar já"><Play size={15} />{compact ? "" : " Já"}</button>}
     </div>
   ) : !canRun ? (
     <span className="flex max-w-[180px] items-center gap-1.5 border-2 border-line2 px-2 py-1 text-[11px] leading-tight text-muted" title="Só o técnico passa os dias e começa a rodada">

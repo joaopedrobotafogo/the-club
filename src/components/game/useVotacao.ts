@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useGameMaybe, useLive } from "@/components/layout/GameProvider";
 import { errMsg, supabase } from "@/lib/supabase/client";
 
-export type Votacao = { humanos: number; online: number; votos: number; meu: 1 | 3 | null; nomes: string[]; passou: number; aviso: string | null };
+export type Votacao = { humanos: number; online: number; votos: number; meu: 1 | 3 | null; nomes: string[]; passou: number; aviso: string | null; rodada_votos?: number; rodada_meu?: boolean };
 
 export function useVotacao() {
   const g = useGameMaybe();
