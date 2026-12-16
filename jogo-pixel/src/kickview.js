@@ -113,8 +113,8 @@ function kvInput(dt) {
     const s = M.set, t = M.taker.team, D = hyp(HX * dirOf(M.taker.team) - ball.x, ball.z); s.seen = 1; if (HU && HU.soft) return;
     if (s.type === 'pen' || s.type === 'fk' && D < (M.taker.hu || !HU && !t ? 30 : 26) && D > 12) {
       const pen = s.type === 'pen', o = { pen, keep: t === 1, open: !pen, wall: Math.min(D < 22 ? 4 : 3, T[1 - t].length - 2), react: pen ? .12 : .2, v: pen ? 0 : 21 + Math.max(0, D - 16) * .6 };
-      // no site: bate quem é gente do time; defende o goleiro de verdade ou, se for da máquina, alguém do time
-      if (HU) { const g = T[1 - t][0], me = ONL.me, my = me && me.p.team; o.tc = M.taker.hu; o.kc = g.hu || HU.find(h => h.p && P.includes(h.p) && h.p.team !== t) || null; o.me = me && (me === o.tc ? 'tk' : me === o.kc ? 'gk' : null); o.keep = !!me && my !== t; }
+      // no site: bate quem é gente do time; só o goleiro de verdade defende (e só ele vê a tela de trás do gol)
+      if (HU) { const g = T[1 - t][0], me = ONL.me, my = me && me.p.team; o.tc = M.taker.hu; o.kc = g.hu || null; o.me = me && (me === o.tc ? 'tk' : me === o.kc ? 'gk' : null); o.keep = o.me === 'gk'; }
       const kv = kvOpen(o); kvOut = 0; say(kv.me === 'gk' ? 'DEFENDA!' : pen ? 'PENALTI' : 'FALTA', pen ? '' : D.toFixed(0) + ' METROS', 1); }
   }
   const kv = M.kv; if (!kv) return; kv.ix = IN.x; kv.iz = IN.z; IN.x = IN.z = 0; IN.sprint = false; if (MG) return;

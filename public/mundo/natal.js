@@ -36,6 +36,7 @@
   }
 
   // ---------- telhados, árvores e placas ----------
+  window.natalNeve = (c, esp) => c && nevar(c, esp);
   function nevar(c, esp) {
     const n = copia(c), g = n.getContext('2d'), id = ler(c), d = id.data, W = c.width, H = c.height, op = (x, y) => y >= 0 && y < H && d[(y * W + x) * 4 + 3] > 200;
     for (let x = 1; x < W - 1; x++) { let topo = true; for (let y = 0; y < H - 5; y++) {
@@ -101,7 +102,7 @@
     setSolid(28, 9, 8, 5, 0);
     const feitos = new Map(), uma = (c, esp) => { if (!c) return c; if (!feitos.has(c)) feitos.set(c, nevar(c, esp)); return feitos.get(c); };
     for (const o of statics) {
-      if (o.fr || o.w < 8) continue;
+      if (o.fr || o.w < 8 || o.ct) continue;      // o CT é repintado com as cores do clube (theclub.js) e neva lá
       const predio = o.w >= 60 && o.h >= 44; o.img = uma(o.img, predio ? 4 : 2); o.imgN = uma(o.imgN, predio ? 4 : 2);
       if (predio) { const a = [0, 1].map((q) => luzes(o.img, q)), b = o.imgN ? [0, 1].map((q) => luzes(o.imgN, q)) : null; piscam.push([o, a, b]); }
     }

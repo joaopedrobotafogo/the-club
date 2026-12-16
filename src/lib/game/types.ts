@@ -24,7 +24,7 @@ export type Player = {
   shirt_number: number | null; foot: "D" | "E" | "A"; height_cm: number; weight_kg: number;
   position: Position; specialization: string | null; personality: string; appearance: Appearance; attrs: Attrs;
   overall: number; level: number; xp: number; attr_points: number; condition: number; morale: number;
-  popularity: number; respect: number; prestige: number; market_value: number; injured_until: string | null;
+  popularity: number; respect: number; prestige: number; market_value: number; injured_until: string | null; yellow_acc?: number; suspended_games?: number;
   is_coach: boolean; created_at: string;
   career?: "jogador" | "treinador"; money?: number; wardrobe?: Record<string, string> | null;
   photo_url: string | null; wiki_title: string | null; birth_date: string | null; is_real: boolean;

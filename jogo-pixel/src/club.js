@@ -188,7 +188,7 @@
   const r3 = v => Math.round(v * 1000) / 1000;
   function kvTake(k, m) {
     let v = M.kv; if (!k) { if (v) { kvClose(); wipe = .55; camera(0, true); } return; } if (!M.taker || !m[k[8]]) return; const my = M.ctrl && M.ctrl.pid;
-    if (!v || v.id !== k[0]) { const d = dirOf(k[1]), a = k[5]; for (const p of P) p.wl = 0; v = M.kv = { id: k[0], team: k[1], d, gx: HX * d, D: k[4], a, rt: [-Math.sin(a), Math.cos(a)], pen: k[2], open: k[3], bx: k[6], bz: k[7], back: { x: k[22], z: k[23] }, ph: 0, side: 1, react: k[24], keep: !!M.ctrl && M.ctrl.team !== k[1] }; ball.x = k[6]; ball.z = k[7]; ball.y = 0; wipe = Math.max(wipe, .3); say(my && my === k[20] ? 'DEFENDA!' : k[2] ? 'PENALTI' : 'FALTA', k[2] ? '' : k[4].toFixed(0) + ' METROS', 1); }
+    if (!v || v.id !== k[0]) { const d = dirOf(k[1]), a = k[5]; for (const p of P) p.wl = 0; v = M.kv = { id: k[0], team: k[1], d, gx: HX * d, D: k[4], a, rt: [-Math.sin(a), Math.cos(a)], pen: k[2], open: k[3], bx: k[6], bz: k[7], back: { x: k[22], z: k[23] }, ph: 0, side: 1, react: k[24], keep: !!my && my === k[20] }; ball.x = k[6]; ball.z = k[7]; ball.y = 0; wipe = Math.max(wipe, .3); say(my && my === k[20] ? 'DEFENDA!' : k[2] ? 'PENALTI' : 'FALTA', k[2] ? '' : k[4].toFixed(0) + ' METROS', 1); }
     v.gk = m[k[8]]; v.wall = k[9].map(i => m[i]).filter(Boolean); for (const p of v.wall) p.wl = 1; [v.ax, v.ay, v.sx, v.sy, v.t] = k.slice(10, 15); v.run = k[15] ? {} : null; v.shot = k[16]; v.curl = k[17]; v.ck = k[18]; v.me = my ? my === k[19] ? 'tk' : my === k[20] ? 'gk' : null : null; v.tc = !!k[19]; v.kc = !!k[20];
     const g = k[21]; v.tg = g ? { tz: g[0], ty: g[1], t: g[2] } : null; v.tip = g && v.me === 'gk' && v.shot > v.react && !ball.owner ? { z: g[0], y: g[1], t: g[2] } : null;
   }
@@ -227,7 +227,7 @@
   ON.crest = t => crestC[t]; ON.clk = () => String(Math.floor(gm())).padStart(2, '0') + ':' + String(Math.floor(gm() * 60 % 60)).padStart(2, '0');
   ON.marks = () => { for (const p of P) if (p.hu && p !== M.ctrl) { const x = wx(p.x), y = wy(p.z); ell(x, y, 9, 5, OUT); ell(x, y - 1, 9, 5, '#ff5ad0'); } };
   ON.tags = () => {
-    for (const p of P) if (p.hu && p !== M.ctrl) str(p.name, wx(p.x), wy(p.z) - 42 - Math.round(p.y * PY), '#ff9be4', 1, 'c');
+    for (const p of P) if (p.hu && p !== M.ctrl) { const x = wx(p.x), y = wy(p.z) - 42 - Math.round(p.y * PY); yellowTag(p, x + (str(p.name, x, y, '#ff9be4', 1, 'c') >> 1) + 3, y - 1); }
     const c = M.ctrl; if (!c || M.state === 'goal' || M.state === 'end') return; const x = wx(c.x), y = wy(c.z); if (x > 4 && x < VW - 4 && y > 30 && y < VH + 6) return;       // meu jogador fora da tela: seta na borda
     const u = clamp(x, 14, VW - 14), v = clamp(y - 14, 40, VH - 40); R(u - 9, v - 9, 18, 18, OUT); R(u - 8, v - 8, 16, 16, '#47e584'); str(c.num, u, v - 4, OUT, 2, 'c', C, false);
   };
@@ -245,6 +245,7 @@
     KITS.length = 6; for (const t of [0, 1]) { const m = c.teams[t]; KITS.push(kit(m.kit, m.name, clean(m.abbr).slice(0, 3))); const g = kit(m.gk, '', ''); GK[t] = { ...g, sh: shade0(g.a, .45), pat: 'ombro' }; setCrest(t, m.crest); } CFG.kit = [6, 7];
     start(0); tvStart(c.tv, c.solo ? QUADRA ? 'QUADRA DA PRACA' : 'RACHA DOS AMIGOS' : c.imp === 'final' ? 'GRANDE FINAL' : c.imp === 'amistoso' ? 'AMISTOSO' : 'CAMPEONATO - SERIE ' + clean(c.serie || 'A')); $('#pz').classList.add('hidden'); if (host()) setHumans(ON.pids); else { HU = []; HU.soft = QUADRA; M.ctrl = byPid(c.myPid) || null; }
     const R0 = c.resume; if (host() && R0 && (R0.half > 1 || R0.clock > 0 || R0.score[0] || R0.score[1])) { M.score = R0.score.slice(); M.half = R0.half; M.clock = (R0.half - 1) * c.halfSec + Math.min(R0.clock, c.halfSec - 5); kickoff(R0.half === 2 ? 1 : 0); }
+    else if (host() && !QUADRA && !c.solo) walkout();       // partida de verdade: entrada dos times pelo túnel
     last = performance.now(); camera(0, true); post({ t: 'started' });
   }
   addEventListener('message', e => {
