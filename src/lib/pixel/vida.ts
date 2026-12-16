@@ -699,6 +699,20 @@ export function drawItem(id: string, me?: Person | null): DrawFn {
         for (const ex of [13, 41]) { box(c, ex, 21, 10, 14, "#dc2626"); rect(c, ex + 2, 23, 6, 10, "#991b1b"); rect(c, ex + 2, 23, 1, 10, "#ef4444"); }
         break;
       }
+      case "airpods": {
+        // dois fones com a haste + o estojo fechado com a luz verde
+        const disco = (cx: number, cy: number, r: number, cor: string) => { for (let j = -r; j < r; j += 0.5) { const w = Math.sqrt(Math.max(0, r * r - (j + 0.25) ** 2)); rect(c, cx - w, cy + j, w * 2, 0.5, cor); } };
+        floorShadow(c, 8, 39, 50, 1.5, 0.3);
+        for (const [cx, cy, lado] of [[17, 12, 1], [31, 10, -1]] as const) {
+          rect(c, cx - 2, cy + 2, 4, 20, "#1a1424"); rect(c, cx - 1.5, cy + 2, 3, 19.5, "#f1f5f9"); rect(c, cx + 0.5 * lado, cy + 4, 1, 16, "#d4dae2"); rect(c, cx - 1.5, cy + 19.5, 3, 1.5, "#9ca3af");
+          disco(cx, cy, 5.5, "#1a1424"); disco(cx, cy, 5, "#f8fafc"); disco(cx - 1.5 * lado, cy - 1.5, 1.5, "#ffffff");
+          disco(cx + 2.5 * lado, cy + 1, 1.5, "#374151");
+        }
+        box(c, 40, 23, 18, 15, "#f8fafc"); rect(c, 41, 24, 16, 1, "#ffffff"); rect(c, 41, 28, 16, 0.5, "#cbd5e1"); rect(c, 41, 35, 16, 2, "#e2e8f0");
+        hp(c, 48.5, 31, Math.floor(t * 1.5) % 2 ? "#4ade80" : "#166534");
+        if (Math.floor(t * 2) % 5 === 0) { hp(c, 15, 9, "#ffffff"); hp(c, 15.5, 9.5, "#ffffff"); }
+        break;
+      }
       default:
         // roupa: mostra o próprio personagem vestindo
         if (me) person(c, { ...me, outfit: id }, 32, 42, { bob: Math.floor(t * 2) % 2, scale: 1.5 });
