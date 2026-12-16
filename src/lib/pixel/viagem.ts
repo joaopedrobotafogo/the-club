@@ -217,10 +217,17 @@ export function drawViagem(o: { aero: Aeroporto; tod: TimeOfDay; colors: Cores; 
     else { rect(c, 98 - w / 2 + 8, 31, w - 16, 3, "#ffffff"); rect(c, 98 - w / 2 + 14, 37, w - 28, 3, "#ffd166"); }
   });
   const terminal = predioTerminal(true), terminalLonge = predioTerminal(false);
-  const escada = arte(84, 62, (c) => {
-    for (let k = 0; k < 13; k++) { const x = 4 + k * 5, y = 6 + k * 3.9; rect(c, x, y, 6, 2, "#1a1424"); rect(c, x, y, 5.5, 1, "#e5e7eb"); rect(c, x, y + 1, 5.5, 4, noite ? "#5c6780" : "#94a0b2"); }
-    for (let k = 0; k < 66; k += 0.5) { rect(c, 4 + k, 9 + k * 0.78, 0.5, 3.5, "#1a1424"); rect(c, 4 + k, 9.5 + k * 0.78, 0.5, 2, colors.p); }
-    rect(c, 26, 32, 3, 24, "#4b5563"); rect(c, 10, 52, 50, 4, "#1a1424"); rect(c, 10.5, 52.5, 49, 2.5, "#f2c230"); for (const x of [14, 50]) { rect(c, x, 54, 7, 7, "#1a1424"); rect(c, x + 2.5, 56.5, 2, 2, "#cbd5e1"); }
+  // escada encostada na porta: o patamar fica na soleira (y 126 na tela) e os degraus descem até o pátio
+  const escada = arte(66, 44, (c) => {
+    const degrau = noite ? "#5c6780" : "#94a0b2";
+    rect(c, 9, 8, 3, 26, "#4b5563"); rect(c, 30, 20, 3, 14, "#4b5563");                                   // colunas
+    rect(c, 1, 6, 19, 3, "#1a1424"); rect(c, 1.5, 6.5, 18, 1, "#e5e7eb"); rect(c, 1.5, 7.5, 18, 1, degrau);  // patamar
+    for (let k = 0; k < 8; k++) { const x = 18 + k * 5, y = 8 + k * 3.4; rect(c, x, y, 6, 2, "#1a1424"); rect(c, x, y, 5.5, 1, "#e5e7eb"); rect(c, x, y + 1, 5.5, 3, degrau); }
+    // corrimão na cor do clube: reto no patamar e descendo junto dos degraus
+    for (let x = 1; x < 19; x += 0.5) { rect(c, x, 0, 0.5, 1.5, "#1a1424"); rect(c, x, 0.3, 0.5, 0.8, colors.p); }
+    for (let k = 0; k < 40; k += 0.5) { rect(c, 19 + k, 0.3 + k * 0.68, 0.5, 1.5, "#1a1424"); rect(c, 19 + k, 0.6 + k * 0.68, 0.5, 0.8, colors.p); }
+    for (const [x, y] of [[1, 1], [10, 1], [19, 1], [33, 10], [47, 19.5]]) rect(c, x, y, 1, 6, "#1a1424");
+    rect(c, 4, 33, 56, 4, "#1a1424"); rect(c, 4.5, 33.5, 55, 2.5, "#f2c230"); for (const x of [8, 48]) { rect(c, x, 35, 7, 7, "#1a1424"); rect(c, x + 2.5, 37.5, 2, 2, "#cbd5e1"); }
   });
   const onibus = arte(92, 58, (c) => {
     rect(c, 0, 2, 92, 48, "#1a1424"); rect(c, 0.5, 2.5, 91, 47, colors.p); rect(c, 0.5, 2.5, 91, 1.5, shade(colors.p, 0.35)); rect(c, 0.5, 33, 91, 3, colors.s); rect(c, 0.5, 44, 91, 5.5, shade(colors.p, -0.3));
@@ -269,15 +276,16 @@ export function drawViagem(o: { aero: Aeroporto; tod: TimeOfDay; colors: Cores; 
     // avião parado, porta aberta
     floorShadow(c, 0, 150, 132, 5, 0.3); floorShadow(c, 0, 153, 100, 3, 0.2); cola(c, parado(), -128, 40); if (Math.floor(t * 1.6) % 2) glow(c, 60, 92, 7, "#ff4d4d", 0.5);
     glow(c, 86, 108, 18, "#ffe7a8", 0.2);
-    cola(c, escada(), 84, 96);
+    cola(c, escada(), 76, 118);
     // balizador com os bastões
     { const u = Math.floor(t * 2) % 2; person(c, { app: { skin: 3, hair: "curto", hairColor: 0 }, outfit: "jaleco" }, 24, 168, { scale: 1.05, arms: u ? "up" : null }); rect(c, 18.5, 150, 11, 8, "#f97316"); rect(c, 18.5, 153, 11, 1.5, "#fef08a"); for (const sx of [17, 30]) { const yy = u ? 138 : 158; rect(c, sx, yy, 1.5, 6, "#ff7a1a"); glow(c, sx + 0.5, yy + 2, 7, "#ff9d4d", 0.45); } }
     // o time: desce a escada, pega o pátio e vai para o ônibus
     const lista = o.time.map((p, i) => ({ p, i, d: (z - (SAI - VIAGEM_DESCE) - i * INTERVALO) * VEL })).filter((g) => g.d > 0 && g.d < 206).sort((a, b) => (a.i % 2) - (b.i % 2));
-    const ESC = 72, oni = 252;
+    // sai pela porta (soleira em y 126), anda o patamar e desce os degraus até o pátio (y 152)
+    const ESC = 56, oni = 252;
     for (const { p, i, d } of lista) {
-      const nsc = d < ESC, k = nsc ? d / ESC : 1;
-      const px = nsc ? 88 + k * 66 : 154 + (d - ESC), fim = 6 + (i % 2) * 5, py = nsc ? 101 + k * 52 - (Math.floor(d / 5) % 2) * 0.5 : 153 + Math.min(1, (d - ESC) / 22) * fim;
+      const nsc = d < ESC, k = nsc ? d / ESC : 1, desc = Math.max(0, (k - 0.22) / 0.78);
+      const px = nsc ? 85 + k * 46 : 131 + (d - ESC), fim = 6 + (i % 2) * 5, py = nsc ? 126 + desc * 26 - (Math.floor(d / 5) % 2) * 0.5 * (desc > 0 ? 1 : 0) : 152 + Math.min(1, (d - ESC) / 22) * fim;
       if (px > oni + 18) continue;
       const tipo = i % 3 === 1 ? 1 : 0, passo = d * 0.17;
       const entra = nsc ? Math.min(1, d / 5) : 1;

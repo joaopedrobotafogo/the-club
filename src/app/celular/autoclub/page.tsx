@@ -22,10 +22,12 @@ export default function AutoClub() {
   const [msg, setMsg] = useState<{ t: "ok" | "erro"; m: string } | null>(null);
   const [armed, setArmed] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [gar, setGar] = useState<{ slots: number; used: number } | null>(null);
   const load = useCallback(async () => {
-    const { data, error } = await supabase().rpc("mundo_status");
+    const [{ data, error }, g] = await Promise.all([supabase().rpc("mundo_status"), supabase().rpc("garage_status")]);
     if (error) return setMsg({ t: "erro", m: errMsg(error) });
     setSt(data as Status);
+    if (g.data) setGar(g.data as { slots: number; used: number });
   }, [live]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { void Promise.resolve().then(load); }, [load]);
 
@@ -57,10 +59,12 @@ export default function AutoClub() {
     <AppFrame color="#1b2e72" title={<><CarFront size={20} className="text-gold" /><span className="font-pixel text-sm text-white">AutoClub</span>
       {st && <span className="ml-auto text-xs font-bold text-grass">{brl(st.me.money)}</span>}</>}>
       {msg && <p onClick={() => setMsg(null)} className={`m-3 px-3 py-2 text-sm font-bold ${msg.t === "ok" ? "bg-grass/15 text-grass" : "bg-red/15 text-red"}`}>{msg.m}</p>}
+      {gar && <p className="mx-3 mt-3 border-2 border-line bg-panel px-3 py-2 text-xs text-muted">Garagem da sua casa: <b className={gar.used >= gar.slots ? "text-red" : "text-chalk"}>{gar.used} de {gar.slots} vaga{gar.slots > 1 ? "s" : ""}</b>{gar.used >= gar.slots ? ". Cheia: compre uma casa maior no ClubHome." : "."} Bicicleta e patinete não ocupam vaga.</p>}
       {!st ? <p className="p-4 text-sm text-muted">Carregando…</p> : (
         <ul className="space-y-3 p-3">
           {cars.map((c) => {
-            const mine = owned.has(c.id), on = using === c.id, can = st.me.money >= c.price;
+            const cheia = !!gar && gar.used >= gar.slots && c.id !== "bike" && c.id !== "patinete";
+            const mine = owned.has(c.id), on = using === c.id, can = st.me.money >= c.price && !cheia;
             return (
               <li key={c.id} className={`panel-flat overflow-hidden bg-panel ${on ? "ring-2 ring-gold" : ""}`}>
                 <div className="relative aspect-[64/44] w-full"><PixelCanvas w={IW} h={IH} draw={draws[c.id]} label={c.name} /></div>
@@ -71,7 +75,7 @@ export default function AutoClub() {
                   </div>
                   {on ? <span className="chip flex items-center gap-1 bg-grass/15 text-xs font-bold text-grass"><Check size={12} /> Usando</span>
                     : mine ? <button disabled={!!busy} onClick={() => use(c)} className="btn btn-blue px-3 py-1.5 text-xs">Usar</button>
-                    : <button disabled={!!busy || !can} onClick={() => buy(c)} className="btn btn-gold px-3 py-1.5 text-xs" title={can ? "" : `Faltam ${brl(c.price - st.me.money)}`}>
+                    : <button disabled={!!busy || !can} onClick={() => buy(c)} className="btn btn-gold px-3 py-1.5 text-xs" title={cheia ? "Garagem cheia" : can ? "" : `Faltam ${brl(c.price - st.me.money)}`}>
                         {!can && <Lock size={12} />} {busy === c.id ? "Comprando…" : armed === c.id ? "Confirmar?" : brl(c.price)}
                       </button>}
                 </div>

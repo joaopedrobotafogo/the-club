@@ -11,7 +11,7 @@ import type { KitDesign } from "@/lib/game/pixel";
 import type { Player } from "@/lib/game/types";
 
 type Stat = { player_id: string; club_id: string; goals: number; assists: number; shots: number; tackles: number; saves: number; key_passes: number; yellow?: number; red?: number };
-type Lineup = { club_id: string; formation: string; starters: string[]; bench: string[]; tactic?: { subs?: { out: string; in: string; minute: number }[]; instr?: Record<string, string> } | null };
+type Lineup = { club_id: string; formation: string; starters: string[]; bench: string[]; slots?: string[] | null; tactic?: { subs?: { out: string; in: string; minute: number }[]; instr?: Record<string, string> } | null };
 const INSTR: Record<string, { t: string; cls: string }> = {
   livre: { t: "Livre", cls: "text-muted" }, segura: { t: "Jogue simples", cls: "text-blue" }, coletiva: { t: "Toque pro time", cls: "text-grass" }, ousada: { t: "Arrisque", cls: "text-gold" },
 };

@@ -38,7 +38,7 @@ export default function AlaMedica() {
 
   if (!me) return null;
   if (!club) return <Empty>Entre em um clube para usar a ala médica.</Empty>;
-  const gain = 6 + lvl * 5;
+  const gain = 14 + lvl * 6;   // igual ao medical_treatment do banco
 
   async function treat() {
     const { data, error } = await supabase().rpc("medical_treatment");
@@ -56,7 +56,7 @@ export default function AlaMedica() {
           <h2 className="font-pixel mb-2 text-xl">Seu tratamento</h2>
           <Bar label="Condição física" value={me.condition} color={me.condition < 50 ? "var(--red)" : "var(--grass)"} right={`${me.condition}%`} />
           {injured && <p className="mt-2 rounded-md bg-red/15 px-2 py-1 text-sm text-red">Lesionado até {new Date(me.injured_until! + "T12:00").toLocaleDateString("pt-BR")}.</p>}
-          <p className="mt-3 text-sm text-muted">1 sessão por dia. Aqui ela dá <b className="text-chalk">+{gain} de condição</b>{lvl >= 2 ? ` e tira ${Math.floor(lvl / 2) + 1} dia(s) da lesão` : " e tira 1 dia da lesão"}. Ala médica melhor = recuperação mais rápida.</p>
+          <p className="mt-3 text-sm text-muted">1 sessão por dia. Aqui ela dá <b className="text-chalk">+{gain} de condição</b>{lvl >= 2 ? ` e tira ${Math.floor(lvl / 2) + 1} dia(s) da lesão` : " e tira 1 dia da lesão"}. Ala médica melhor = recuperação mais rápida. Sem tratamento, parado, você só recupera uns 3 pontos por dia.</p>
           <button disabled={done} onClick={treat} className="btn btn-green mt-3 w-full"><HeartPulse size={16} /> {done ? "Tratamento de hoje feito" : "Fazer tratamento"}</button>
         </section>
         <section className="panel p-5">

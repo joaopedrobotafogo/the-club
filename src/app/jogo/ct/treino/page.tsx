@@ -10,6 +10,7 @@ import { Lance, type LanceResult } from "@/components/game/Lance";
 import { PixelPlayer } from "@/components/pixel/PixelPlayer";
 import { Scene, CtHeader, useWidth, at } from "@/components/ct/Scene";
 import { Bar, Toast } from "@/components/ui/bits";
+import { TreinoPosicao } from "@/components/ct/TreinoPosicao";
 import { DRILLS, GYM_DRILLS, ALL_DRILLS, rollLance, type Drill } from "@/lib/game/lances";
 import { errMsg, supabase, clubCrestSrc } from "@/lib/supabase/client";
 import { xpToNext } from "@/lib/game/attributes";
@@ -187,6 +188,7 @@ function Treino() {
             <Bar label={`Condição física (este treino gasta ${intensity === "leve" ? 2 : intensity === "pesado" ? 9 : 4})`} value={me.condition} color={me.condition < 50 ? "var(--red)" : "var(--grass)"} right={`${me.condition}%`} />
           </div>
           {me.attr_points > 0 && <p className="mt-3 rounded-md bg-gold/15 px-2 py-1 text-xs text-gold">Você tem {me.attr_points} ponto(s) para distribuir em Meu jogador.</p>}
+          {me.career === "jogador" && <TreinoPosicao onMsg={setToast} />}
         </section>
 
         <section>
