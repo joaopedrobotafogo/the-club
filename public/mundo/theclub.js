@@ -669,8 +669,9 @@
   }
   function pintarCt() {
     const { lista, nome } = pecasCt();
-    if (!ctArte) ctArte = lista.map((p) => { const o = placeSprite(p.spr, p.x, p.by, p.opt); if (p.chao) o.key = CT_GATE.y - 40; return o; });   // o vão fica por baixo de quem passa
-    else lista.forEach((p, i) => { ctArte[i].img = p.spr.day; ctArte[i].imgN = p.spr.night; });
+    const neve = (c, p) => { try { return window.natalNeve && !p.chao ? window.natalNeve(c, c.width >= 60 && c.height >= 44 ? 4 : 2) : c; } catch (_) { return c; } };   // no Natal o portão também fica com neve
+    if (!ctArte) ctArte = lista.map((p) => { const o = placeSprite(p.spr, p.x, p.by, p.opt); o.ct = 1; if (p.chao) o.key = CT_GATE.y - 40; return o; });   // o vão fica por baixo de quem passa
+    lista.forEach((p, i) => { ctArte[i].img = neve(p.spr.day, p); ctArte[i].imgN = p.spr.night && neve(p.spr.night, p); });
     const z = zones.find((q) => q.name.startsWith('CT ')); if (z) z.name = 'CT ' + nome;
     try { mapArt = null; } catch (_) {}
   }

@@ -309,17 +309,18 @@ function SquadList({ players, kits, st, bench, meId, onPick, onBench }: {
       {players.map((p) => {
         const role = st.includes(p.id) ? "Titular" : bench.includes(p.id) ? "Reserva" : "Fora";
         const injured = p.injured_until && new Date(p.injured_until) > new Date();
+        const suspenso = (p.suspended_games ?? 0) > 0;
         return (
           <li key={p.id} className={`flex items-center gap-2 rounded-md border-2 px-2 py-1 ${onPick ? "cursor-pointer hover:border-gold" : ""} ${role === "Titular" ? "border-grass/40 bg-grass/10" : role === "Reserva" ? "border-blue/40 bg-blue/10" : "border-line bg-bg2"}`}
-            onClick={() => onPick && !injured && onPick(p.id)}>
+            onClick={() => onPick && !injured && !suspenso && onPick(p.id)}>
             <PixelPlayer appearance={p.appearance} kit={kitFor(kits, p)} goalkeeper={p.position === "GOL"} size={28} shadow={false} />
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-semibold">{p.nickname} {p.id === meId && <span className="text-gold">(você)</span>} {p.user_id && p.id !== meId && <span className="text-grass">•</span>}</p>
-              <p className="text-[11px] text-muted">{p.position} • condição {p.condition}% {injured ? "• lesionado" : ""}</p>
+              <p className="text-[11px] text-muted">{p.position} • condição {p.condition}% {injured ? "• lesionado" : ""}{suspenso ? <b className="text-red"> • suspenso</b> : p.yellow_acc ? <span className="text-gold"> • {p.yellow_acc} amarelo{p.yellow_acc > 1 ? "s" : ""}</span> : null}</p>
             </div>
             <span className={`text-[10px] font-bold uppercase ${role === "Titular" ? "text-grass" : role === "Reserva" ? "text-blue" : "text-muted"}`}>{role}</span>
             <Ovr value={p.overall} size="sm" />
-            {onBench && role !== "Titular" && (
+            {onBench && role !== "Titular" && !suspenso && (
               <button type="button" onClick={(e) => { e.stopPropagation(); onBench(p.id); }} className={`h-7 w-7 rounded border-2 text-xs font-bold ${role === "Reserva" ? "border-ink bg-blue text-ink" : "border-line"}`} aria-label="Reserva">R</button>
             )}
           </li>

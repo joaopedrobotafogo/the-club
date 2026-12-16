@@ -16,7 +16,8 @@ type Offer = { id: string; status: string; kind: string; fee: number; salary: nu
   reply: string | null; message: string | null; release: boolean; current_salary: number;
   player: { id: string; nickname: string; position: string; overall: number; age: number; appearance: Appearance; photo_url: string | null; human: boolean; market_value: number };
   buyer: ({ id: string; name: string; tag: string } & CrestClub) | null; seller: ({ id: string; name: string; tag: string } & CrestClub) | null };
-type Market = { can_negotiate: boolean; listed: boolean; career: string;
+type Listavel = { id: string; nickname: string; position: string; overall: number; age: number; market_value: number; listed: boolean; human: boolean; appearance: Appearance; photo_url: string | null };
+type Market = { can_negotiate: boolean; listed: boolean; career: string; can_list?: boolean; squad_list?: Listavel[];
   club: { id: string; name: string; budget: number; payroll: number; cap: number; squad: number } | null;
   made: Offer[]; received: Offer[]; for_me: Offer[]; recent: Offer[] };
 
@@ -150,6 +151,29 @@ export default function Mercado() {
             <h2 className="font-pixel flex items-center gap-2 text-lg"><Inbox size={18} /> Propostas pelos nossos jogadores</h2>
             {mk.received.length === 0 ? <Empty>Ninguém fez proposta pelos seus jogadores ainda.</Empty> : mk.received.map((o) => <OfferCard key={o.id} o={o} side="seller" act={act} kit={camisa(o.seller?.id, o.player.position)} />)}
           </div>
+          {mk.can_list && mk.club && (
+            <div className="space-y-2 lg:col-span-2">
+              <h2 className="font-pixel flex items-center gap-2 text-lg"><Megaphone size={18} /> Lista de transferência</h2>
+              <p className="text-xs text-muted">Quem está na lista recebe mais propostas, e muitas vêm abaixo do valor de mercado.</p>
+              <ul className="grid gap-2 sm:grid-cols-2">
+                {(mk.squad_list ?? []).map((p) => (
+                  <li key={p.id} className={`panel flex items-center gap-3 p-2 ${p.listed ? "border-gold" : ""}`}>
+                    <PlayerFace photo={p.photo_url} appearance={p.appearance} kit={camisa(mk.club!.id, p.position)} goalkeeper={p.position === "GOL"} size={36} />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-semibold">{p.nickname} {p.human && <span className="text-grass">•</span>}</p>
+                      <p className="text-[11px] text-muted">{p.position} • {p.age} anos • vale {brl(p.market_value)}</p>
+                    </div>
+                    <Ovr value={p.overall} size="sm" />
+                    <button className={`btn !min-h-9 text-xs ${p.listed ? "btn-gold" : "btn-ghost"}`} onClick={async () => {
+                      const { error } = await supabase().rpc("set_player_listed", { p_player: p.id, p_on: !p.listed });
+                      if (error) setMsg({ t: "erro", m: errMsg(error) }); else setMsg({ t: "ok", m: p.listed ? `${p.nickname} saiu da lista` : `${p.nickname} está à venda` });
+                      await load();
+                    }}>{p.listed ? "À venda" : "Pôr à venda"}</button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </section>
       )}
 
