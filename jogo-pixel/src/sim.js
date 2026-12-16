@@ -887,7 +887,7 @@ const WALK_T = 8, WALK_GO = 6.3;
 function walkout() {
   stopBall(0, 0); M.state = 'walk'; M.t = 0; M.taker = null; M.set = null; M.wz = -HZ * .3;
   for (const t of [0, 1]) {       // quem sai na frente vai para a ponta da fila; todos no mesmo passo, chegam juntos
-    const n = T[t].length, sd = t ? 1 : -1, z0 = -HZ - 2.2, L = T[t].map((p, i) => [i * .95, sd * (1.15 + (n - 1 - i) * 1.05)]), v = clamp(Math.max(...L.map(([q, sx]) => M.wz - z0 + q + Math.abs(sx - sd * .85))) / WALK_GO, 2.2, 7.5);
+    const n = T[t].length, sd = t ? 1 : -1, z0 = -HZ - 6, L = T[t].map((p, i) => [i * .95, sd * (1.15 + (n - 1 - i) * 1.05)]), v = clamp(Math.max(...L.map(([q, sx]) => M.wz - z0 + q + Math.abs(sx - sd * .85))) / WALK_GO, 2.2, 7.5);
     T[t].forEach((p, i) => { const [q, sx] = L[i]; put(p, sd * .85, z0, { x: sd * .85, z: 0 }); p.wk = { sx, sd, ph: 0, v, wait: q / v }; });      // saem do túnel um atrás do outro
   }
 }

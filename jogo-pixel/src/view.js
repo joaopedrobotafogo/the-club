@@ -165,6 +165,23 @@ function buildStadium() {
   for (let i = 0, x = 4; x < W; i++, x += 92) { const c = col[i % 6]; r(x, TOP - 28, 90, 14, c[0]); r(x, TOP - 15, 90, 2, shade(c[0], .6)); str(ads[i % 6], x + 45, TOP - 26, c[1], 2, 'c', g, false); r(x, TOP - 13, 90, 3, '#0a3a1a55'); r(x, H - 18, 90, 18, '#101828'); r(x, H - 18, 90, 2, '#54617d'); }
   for (const s of [-1, 1]) { const bx = s < 0 ? 0 : W - 14; r(bx, TOP - 28, 14, H, '#1a2740'); r(s < 0 ? 14 : W - 16, TOP - 28, 2, H, '#9fb0cc'); }
 }
+// túnel dos vestiários no meio da arquibancada: os times entram por ele (o telhado é desenhado por cima dos jogadores)
+function drawTunnel(front) {
+  if (!CROWD || MG) return; const cx = wx(0), y0 = wy(-HZ) - 84, yr = wy(-HZ) - 38, y1 = wy(-HZ) - 12, hw = 21; if (cx < -60 || cx > VW + 60) return;
+  const k = KITS[CFG.kit[0]] || KITS[0];
+  if (!front) {
+    R(cx - hw - 4, y0, hw * 2 + 8, y1 - y0 + 2, OUT);                       // vão aberto na arquibancada e nas placas
+    for (let i = 0; i < 6; i++) R(cx - hw, y0 + i * 9, hw * 2, y1 - y0 - i * 9, ['#05070d', '#0a0e18', '#10162a', '#161e33', '#1c2540', '#222c49'][i]);   // escuro lá dentro, clareando na saída
+    R(cx - 2, yr, 4, y1 - yr, '#2a3553'); for (let y = yr + 2; y < y1; y += 6) R(cx - hw + 2, y, hw * 2 - 4, 1, '#ffffff10');      // corredor
+    for (const s of [-1, 1]) { const x = s < 0 ? cx - hw - 4 : cx + hw; R(x, y0, 4, y1 - y0 + 2, '#9fb0cc'); R(x + (s < 0 ? 3 : 0), y0, 1, y1 - y0 + 2, '#54617d'); }   // muretas
+    return;
+  }
+  // cobertura do túnel (sanfona) nas cores do time da casa; quem está lá dentro fica escondido embaixo dela
+  R(cx - hw - 6, y0 - 4, hw * 2 + 12, yr - y0 + 6, OUT);
+  for (let y = y0 - 3, i = 0; y < yr; y += 5, i++) { R(cx - hw - 5, y, hw * 2 + 10, 5, i & 1 ? k.b : k.a); R(cx - hw - 5, y + 4, hw * 2 + 10, 1, shade(i & 1 ? k.b : k.a, .7)); }
+  R(cx - hw - 5, yr - 3, hw * 2 + 10, 3, OUT); R(cx - hw - 3, yr, hw * 2 + 6, 2, '#00000066');    // boca do túnel e a sombra que ela faz
+  for (const s of [-1, 1]) R(s < 0 ? cx - hw - 6 : cx + hw + 4, y0 - 4, 2, yr - y0 + 6, shade(k.a, .55));
+}
 let bulge = null;
 function drawGoal(s, front) {
   const z0 = -GW / 2, z1 = GW / 2, x = wx(s * HX), xb = wx(s * (HX + 1.8)), h = Math.round(GH * PY), hb = Math.round(h * .72), ya = wy(z0), yb = wy(z1); if (Math.max(x, xb) < -20 || Math.min(x, xb) > VW + 20) return;
@@ -260,7 +277,7 @@ function applySnap(s) { [ball.x, ball.y, ball.z, ball.inNet, ball.vx, ball.vz] =
 const MGCAM = { cabeceio: () => [HX - 17, (MG.s || 1) * 8], lancamento: () => [ball.x + 12, ball.z * .75] };      // minigames com a câmera de longe
 function camera(dt, snapTo) {
   let b = ball; const me = HU && !rep && M.state !== 'goal' && M.state !== 'walk' && M.ctrl; if (me) { const f = (v, w, r) => v + clamp(Math.max(0, Math.abs(w - v) - r * .62) * sgn(w - v), -r * .55, r * .55); b = { ...ball, x: f(ball.x, me.x, VW / PX / 2), z: f(ball.z, me.z, VH / PZ / 2) }; }       // o meu jogador fica na tela quando dá
-  if (M.state === 'walk' && !rep && P.length) { let z = 0; for (const p of P) z += p.z; b = { x: 0, z: Math.max(z / P.length, -HZ * .6), vx: 0, vz: 0, owner: null }; }       // entrada em campo: câmera acompanha a fila
+  if (M.state === 'walk' && !rep && P.length) { let z = 0; for (const p of P) z += p.z; b = { x: 0, z: M.t < 2.8 ? -HZ - 9 : Math.max(z / P.length, -HZ * .6), vx: 0, vz: 0, owner: null }; }       // entrada em campo: primeiro o túnel e a torcida, depois a câmera acompanha a fila
   const mc = MG && !M.kv && (MG.id === 'passes' ? [0, 0] : MG.id === 'dribles' ? [ball.x + 9, ball.z * .4] : MG.id === 'finalizacao' ? [ball.x + 10, ball.z * .7] : MG.id === 'defesa' ? [ball.x - 7, ball.z * .8] : MGCAM[MG.id] && MGCAM[MG.id]()), lx = mc ? mc[0] : M.state === 'goal' && M.t > 1 && !rep ? M.scorer.x : b.x + clamp(b.vx * .28, -6, 6) + (b.owner && !rep ? dirOf(b.owner.team) * 2.5 : 0), lz = mc ? mc[1] : M.state === 'goal' && M.t > 1 && !rep ? M.scorer.z : b.z + clamp(b.vz * .12, -2, 2);
   const oc = !rep && offCam(), tx = clamp(OX + (oc ? oc[0] : lx) * PX - VW / 2, 0, Math.max(0, bg.width - VW)), ty = clamp(OY + (oc ? oc[1] : lz) * PZ - VH * .54, 0, Math.max(0, bg.height - VH)), k = snapTo ? 1 : 1 - Math.exp(-dt * 4.2);
   cam.x += (tx - cam.x) * k; cam.y += (ty - cam.y) * k; if (bg.width < VW) cam.x = (bg.width - VW) / 2; if (bg.height < VH) cam.y = (bg.height - VH) / 2;
@@ -286,7 +303,7 @@ function world() {
   for (const f of chao) { const x = wx(f.x) + (f.y > 0 ? Math.round(Math.sin(time * 5 + f.w) * 3) : 0), y = wy(f.z) - Math.round(f.y * PY), w = f.r ? 3 : 2, h = f.r ? 1 : 2; if (x < -4 || x > VW + 4) continue; R(x, y + h, w, 1, '#0b2a1488'); R(x, y, w, h, f.c); }   // confete nas laterais (com sombrinha pra aparecer na grama)
   if (excite > .5) for (let i = 0; i < 4; i++) if (Math.random() < .25) R(rnd(0, VW), rnd(0, TOP - 40) - cam.ry, 2, 2, '#fff');   // flashes da torcida
   for (const m of marks) { C.globalAlpha = .35 * (1 - m.t / 6); for (let i = 0; i < 9; i++) R(wx(m.x + m.dx * i * .14), wy(m.z + m.dz * i * .14) - 1, 2, 1, '#5a4020'); C.globalAlpha = 1; }
-  drawOffLine(); if (MG) miniGround(); drawGoal(-1); drawGoal(1);
+  drawTunnel(0); drawOffLine(); if (MG) miniGround(); drawGoal(-1); drawGoal(1);
   const c = M.ctrl, hu = !CFG.watch && !rep; if (HU) ONL.marks();
   // caminho do passe e alvo
   const g = ball.tg; if (g && !rep) { const x0 = wx(g.x0), y0 = wy(g.z0), x1 = wx(g.x), y1 = wy(g.z), L = hyp(x1 - x0, y1 - y0), th = g.kind === 'thru', gt = g.team !== hTeam(), col = gt ? '#ffffff' : th ? '#d8ff5a' : '#4cc9ff'; C.globalAlpha = clamp(1 - g.t / 1.6, 0, 1) * (gt ? .25 : .8); const st = th ? 9 : 6; for (let i = (time * 30) % st; i < L; i += st) { const x = lerp(x0, x1, i / L), y = lerp(y0, y1, i / L); if (th) { const s = sgn(x1 - x0); R(x, y, 1, 1, col); R(x - s, y - 1, 1, 1, col); R(x - s, y + 1, 1, 1, col); R(x - 2 * s, y - 2, 1, 1, col); R(x - 2 * s, y + 2, 1, 1, col); } else R(x, y, 2, 1, col); } const r = 6 + Math.round(Math.sin(time * 9)); if (!gt) ell(x1, y1, r, Math.round(r * .6), col); C.globalAlpha = 1; }
@@ -296,10 +313,10 @@ function world() {
   for (const p of P) { const x = wx(p.x), y = wy(p.z), k = p.down || p.slide || p.dive ? 11 : 6 - Math.min(3, p.y * 2 | 0); ell(x + 1, y, k, 3, '#08240f66', true); ell(x - 7, y - 1, 5, 1, '#08240f33', true); }
   { const k = Math.max(1, 3 - ball.y * .5 | 0); ell(wx(ball.x), wy(ball.z), k, 1, '#08240f77', true); }
   for (const h of ghosts) { C.globalAlpha = .4 * (1 - h.t / .22); const x = wx(h.x); if (h.m) { C.save(); C.translate(x, 0); C.scale(-1, 1); C.drawImage(h.spr, -AX - 1, wy(h.z) - AY); C.restore(); } else C.drawImage(h.spr, x - AX, wy(h.z) - AY); C.globalAlpha = 1; }
-  const L = P.map(p => [p.z, () => drawPlayer(p)]); L.push([ball.z + (ball.owner && Math.sin(ball.owner.yaw) < -.5 ? -.1 : .12), () => { drawTrail(); drawBall(); }], [GW / 2 + .05, () => { drawGoal(-1, 1); drawGoal(1, 1); }]); if (LN && !noLines()) for (const q of LN) L.push([q.z, () => drawLinesman(q)]); L.sort((a, b) => a[0] - b[0]); for (const l of L) l[1]();
+  const L = P.map(p => [p.z, () => drawPlayer(p)]); L.push([ball.z + (ball.owner && Math.sin(ball.owner.yaw) < -.5 ? -.1 : .12), () => { drawTrail(); drawBall(); }], [GW / 2 + .05, () => { drawGoal(-1, 1); drawGoal(1, 1); }]); if (LN && !noLines()) for (const q of LN) L.push([q.z, () => drawLinesman(q)]); L.sort((a, b) => a[0] - b[0]); for (const l of L) l[1](); drawTunnel(1);
   for (const l of lines2) { const p = l.p, v = hyp(p.vx, p.vz) || 1, n = 12 + l.t * 60; C.globalAlpha = .6 * (1 - l.t / .18); for (let i = 0; i < n; i++) R(wx(p.x + l.o) - p.vx / v * (9 + i), wy(p.z) - l.y * PY - p.vz / v * (9 + i) * .6, 1, 1, '#fff'); C.globalAlpha = 1; }
   for (const f of fx) { if (f.conf || f.fw) continue; const x = wx(f.x), y = wy(f.z) - f.y * PY, k = f.t / f.l; if (f.ring) { const r = Math.round(2 + f.r * k); C.globalAlpha = 1 - k; ell(x, Math.round(y - 2), r, Math.max(2, Math.round(r * .6)), f.c); C.globalAlpha = 1; } else R(x, y, k < .6 ? 2 : 1, k < .4 ? 2 : 1, f.c); }
-  if (hu && c && M.state !== 'goal') { const x = wx(c.x), y = wy(c.z) - 34 - Math.round(c.y * PY) + Math.round(Math.sin(time * 6)); for (let i = 0; i < 4; i++) { R(x - 4 + i, y + i, 8 - i * 2 + 1, 1, '#47e584'); } R(x - 5, y - 1, 11, 1, OUT); yellowTag(c, x + (str(c.name, x, y - 8, '#fff', 1, 'c') >> 1) + 3, y - 9); if (M.state === 'play' && ball.owner && ball.owner !== c && ball.owner.team === c.team && offside(c)) str('IMPEDIDO', x, y - 17, '#ff7a6b', 1, 'c');
+  if (hu && c && M.state !== 'goal' && !(M.state === 'walk' && c.z < -HZ - 1.5)) { const x = wx(c.x), y = wy(c.z) - 34 - Math.round(c.y * PY) + Math.round(Math.sin(time * 6)); for (let i = 0; i < 4; i++) { R(x - 4 + i, y + i, 8 - i * 2 + 1, 1, '#47e584'); } R(x - 5, y - 1, 11, 1, OUT); yellowTag(c, x + (str(c.name, x, y - 8, '#fff', 1, 'c') >> 1) + 3, y - 9); if (M.state === 'play' && ball.owner && ball.owner !== c && ball.owner.team === c.team && offside(c)) str('IMPEDIDO', x, y - 17, '#ff7a6b', 1, 'c');
     if (CFG.assist) { if (M.charge >= 0 && M.curl) str('CURVA', x, y + 42, '#ff5ad0', 1, 'c'); } else if (M.charge >= 0) { const w = 28, v = M.charge; R(x - 15, y + 42, w + 2, 6, OUT); R(x - 14, y + 43, w, 4, '#3a4358'); R(x - 14, y + 43, Math.round(w * v), 4, M.ck !== 'K' ? { J: '#4cc9ff', L: '#b8f04a', I: '#ffd23f' }[M.ck] : M.curl ? '#ff5ad0' : v > .9 ? '#ff3d2e' : v > .65 ? '#ff9a3c' : '#ffd23f'); if (M.ck === 'K') R(x - 14 + Math.round(w * .88), y + 42, 1, 6, '#fff'); else { const q = mine() && aimed(c), kd = kindOf(); if (q) { const i = x - 15 + Math.round(w * dPow(kd, dist(c, q) + (kd === 'thru' ? 7 : 0))); R(i - 1, y + 40, 4, 10, OUT); R(i, y + 41, 2, 8, '#fff'); } } str(M.ck === 'K' ? 'CHUTE' : { pass: 'PASSE', thru: 'ENFIADA', lob: 'LANCAMENTO', throw: 'LATERAL' }[kindOf()], x, y + 34, '#fff', 1, 'c'); if (M.curl) str('CURVA', x, y + 50, '#ff5ad0', 1, 'c'); }
     if (mine() && M.state !== 'play' && hyp(IN.x, IN.z) > .2) for (let i = 3; i < 12; i++) R(wx(c.x + IN.x * i * .5), wy(c.z + IN.z * i * .5), 2, 1, '#ffd23f'); }
   for (const p of pops) { const k = p.t / .9; C.globalAlpha = k > .7 ? (1 - k) / .3 : 1; str(p.s, wx(p.x), wy(p.z) - 42 - Math.round(Math.min(1, k * 3) * 10), p.c, p.k, 'c'); C.globalAlpha = 1; }
