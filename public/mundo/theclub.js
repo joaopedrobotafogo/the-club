@@ -37,6 +37,8 @@
 
   let D = null;          // último mundo_status()
   let money = 0;         // dinheiro confirmado pelo banco
+  let inflight = false;  // uma jogada do cassino está a caminho do banco
+  let fichasOk = false;  // fichas já acompanham o dinheiro
   let catalog = {};      // id do The Club → item da loja
   let first = true;
   let synced = null;     // o que o banco já sabe que você está usando
@@ -69,7 +71,14 @@
   // ---------------- dados do banco → cidade ----------------
   function aplicar(d) {
     if (document.getElementById('loading')) { setTimeout(() => aplicar(d), 60); return; }   // cidade ainda montando
-    D = d; money = d.me.money;
+    D = d;
+    // cassino: o que você apostou/ganhou e o banco ainda não sabe NÃO pode ser apagado por dados novos do banco
+    // (antes cada atualização devolvia a aposta e a perda/ganho sumia)
+    let fichasNovas = PROFILE.fichas;
+    if (!inflight) {
+      const pend = fichasOk ? (PROFILE.fichas || 0) - money : 0;
+      money = d.me.money; fichasNovas = money + pend; fichasOk = true;
+    }
     if (ctArte) pintarCt();
     if (INICIO_CT && !ctFeito) setTimeout(entrarNoCt, 0);
     catalog = Object.fromEntries((d.catalogo || []).map((i) => [i.id, i]));
@@ -94,7 +103,7 @@
     const veiculo = wr.veiculo !== undefined ? (veiculos.includes(toW(wr.veiculo)) ? toW(wr.veiculo) : null) : (veiculos[veiculos.length - 1] || null);
     const acc = String(wr.acessorios || '').split(',').filter((a) => acessorios.includes(a));
     const oldVeh = PROFILE.usando && PROFILE.usando.veiculo;
-    PROFILE = Object.assign({}, PROFILE, { nome: d.me.nickname, casa, veiculos, roupas, acessorios, modoTeste: false, fichas: money,
+    PROFILE = Object.assign({}, PROFILE, { nome: d.me.nickname, casa, veiculos, roupas, acessorios, modoTeste: false, fichas: fichasNovas,
       recordes: PROFILE.recordes || {}, amigos: d.amigos || [], usando: { roupa, acessorios: acc, veiculo } });
     synced = snap();
     origSave();
@@ -235,14 +244,19 @@
   let line = Promise.resolve();
   function cassinoSync(game) {
     line = line.then(async () => {
-      const delta = Math.round((PROFILE.fichas || 0) - money);
+      const base = money, delta = Math.round((PROFILE.fichas || 0) - base);
       if (!delta) return;
+      inflight = true;
       try {
         const r = await req('cassino', { game, delta });
-        money = r.money;
-        if (r.clamped) { PROFILE.fichas = money; toast(delta > 0 ? 'Limite de ganho da noite: o cassino não paga mais hoje' : 'Você só perde o que tem'); }
+        const extra = (PROFILE.fichas || 0) - (base + delta);   // o que você mexeu enquanto a jogada viajava (nova aposta)
+        money = r.money; PROFILE.fichas = money + extra;
+        if (r.clamped) toast(delta > 0 ? 'Limite de ganho da noite: o cassino não paga mais hoje' : 'Você só perde o que tem');
         for (const m of r.msgs || []) toast(m);
-      } catch (e) { toast(e.message); PROFILE.fichas = money; }
+      } catch (e) {
+        toast(e.message);
+        PROFILE.fichas = money + ((PROFILE.fichas || 0) - (base + delta));   // desfaz só esta jogada
+      } finally { inflight = false; }
       hudDraw();
     });
   }
