@@ -1591,6 +1591,34 @@ function drawGoal(s, front) {
 // ---------- EFEITOS ----------
 let FESTA = 0;   // 0 jogo normal, 1 decisivo (quartas, semi, acesso), 2 a final: quanto maior, mais confete e fogos
 // fogos de artifício por cima da torcida (na tela): sobe o rojão e estoura
+// ---------- FESTA DA TORCIDA NA ENTRADA DOS TIMES ----------
+// entrada em campo: chuva de confete, fogos e sinalizadores na arquibancada (mais nos jogos grandes, a final é a maior)
+// depois do apito inicial: o confete fica só nas laterais do campo, pouco, na cor do time da casa
+let flares = [], chao = [], festaWas = null, fAcc = {};
+const cada = (k, s, dt) => { fAcc[k] = (fAcc[k] || 0) + dt; if (fAcc[k] < s) return false; fAcc[k] = 0; return true; };
+const corCasa = () => { const k = KITS[CFG.kit[0]] || KITS[0]; return [k.a, k.b]; };
+// confete caindo nas faixas de fora das linhas laterais (em cima, perto da torcida, e embaixo)
+function sideConf(n, fall, x0) { const [a, b] = corCasa(); for (let i = 0; i < n && chao.length < 170; i++) { const top = Math.random() < .6, z = top ? -HZ - rnd(.3, 1.6) : HZ + rnd(.4, 5); chao.push({ x: x0 == null ? rnd(-HX - 5, HX + 5) : clamp(x0 + rnd(-14, 14), -HX - 5, HX + 5), z, y: fall ? rnd(2, 6) : 0, v: rnd(1.8, 3), w: rnd(0, 6), c: i % 4 === 3 ? '#ffffff' : i & 1 ? b : a, r: Math.random() < .5 }); } }
+// sinalizadores acesos na arquibancada (a maioria na torcida da casa)
+function acende(n) { const W = bg ? bg.width : 900; for (let i = 0; i < n; i++) { const home = Math.random() < .75; flares.push({ x: home ? rnd(24, W * .6) : rnd(W * .64, W - 24), y: rnd(14, TOP - 50), t: -rnd(0, 2), l: Math.max(2, WALK_T - M.t) + rnd(2, 6), s: rnd(0, 9) }); } }
+function torcida(dt) {
+  for (const f of flares) f.t += dt; flares = flares.filter(f => f.t < f.l);
+  for (const f of chao) if (f.y > 0) f.y = Math.max(0, f.y - f.v * dt);
+  if (rep) return; const walk = M.state === 'walk', lv = FESTA;
+  if (walk) {
+    if (festaWas !== 'walk') { chao = []; flares = []; acende(6 + lv * 6); }
+    excite = Math.max(excite, 1.1);
+    if (cada('wc', lv > 1 ? .05 : lv ? .08 : .13, dt)) { const [a, b] = corCasa(), o = KITS[CFG.kit[1]] || KITS[1]; for (let i = 0, n = lv > 1 ? 10 : lv ? 7 : 4; i < n; i++) fx.push({ conf: 1, x: rnd(0, 1), y: rnd(-.3, 0), t: 0, l: 4, v: rnd(.25, .5), w: rnd(0, 6), c: [a, b, '#ffd23f', a, o.a][i % 5] }); }
+    if (cada('wf', lv > 1 ? .35 : lv ? .7 : 1.3, dt)) fogos(lv > 1 ? 2 : 1, Math.random() < .75 ? 0 : 1);
+  } else if (festaWas === 'walk') { fx = fx.filter(f => !f.conf); sideConf(50 + lv * 12, true); }   // apitou: a chuva para, o confete assenta nas laterais
+  festaWas = M.state;
+}
+function drawFlares() {
+  for (const f of flares) { if (f.t < 0) continue; const X = Math.round(f.x - cam.rx), Y = Math.round(f.y - cam.ry), k = Math.min(1, f.t / .4) * Math.min(1, (f.l - f.t) / 1.5); if (X < -40 || X > VW + 40) continue;
+    C.globalAlpha = k * .22; ell(X, Y, 18, 11, '#ff3d2e', true); C.globalAlpha = k * (.45 + Math.random() * .15); ell(X, Y, 8, 5, '#ff6a3c', true);      // a luz vermelha na galera
+    for (let j = 0; j < 6; j++) { const a = (time * .45 + j / 6 + f.s) % 1, r = 2 + Math.round(a * 7); C.globalAlpha = k * .38 * (1 - a); ell(X + Math.round(Math.sin(f.s + a * 4) * a * 10), Y - 4 - Math.round(a * 40), r, r, '#c9ccd6', true); }   // fumaça subindo
+    C.globalAlpha = k; R(X, Y - 1, 2, 3, '#fff6d0'); R(X - 1, Y - 2 + (Math.random() < .5 ? 0 : 1), 4, 1, '#ff9a3c'); C.globalAlpha = 1; }
+}
 const fogos = (n, t) => { const k = KITS[CFG.kit[t ?? 0]] || KITS[0]; for (let i = 0; i < n && fx.length < 460; i++) fx.push({ fw: 1, x: rnd(.06, .94), y: rnd(.06, .26), t: -rnd(0, .5), l: 1.25, c: [k.a, k.b, '#ffd23f', '#ffffff', '#ff5a5a'][i % 5] }); };
 let fx = [], trail = [], ghosts = [], pops = [], marks = [], lines2 = [], msg = null, wipe = 0, flashT = 0, hitstop = 0, excite = 0;
 const puff = (x, z, n, cols, o = {}) => { for (let i = 0; i < n && fx.length < 420; i++) fx.push({ x: x + rnd(-.15, .15), z: z + rnd(-.1, .1), y: o.y || 0, vx: (o.dx || 0) + rnd(-1, 1) * (o.sp || 1), vz: (o.dz || 0) + rnd(-1, 1) * (o.sp || 1), vy: rnd(.3, 1) * (o.up ?? 2), l: rnd(.5, 1) * (o.l || .45), t: 0, c: cols[Math.random() * cols.length | 0], g: o.g ?? 9, s: o.s || 1 }); };
@@ -1620,13 +1648,13 @@ function events() {
     else if (e.type === 'net') { bulge = { s: e.sx, x: e.x, y: e.y, z: e.z, a: Math.min(1.6, e.v / 12), t: 0 }; sfx('net'); }
     else if (e.type === 'whistle') { say(e.label, e.sub, e.kind === 'off' ? 2.3 : 1.3); if (e.kind === 'off') msg.low = e.lx != null && dirOf(1 - e.team) > 0 ? .84 : .2; sfx('whistle'); whistleLines(e); } else if (e.type === 'foul') { sfx('tackle'); puff(e.x, e.z, 16, GRASS, { sp: 2, up: 3 }); } else if (e.type === 'wipe') wipe = .55;
     else if (e.type === 'goal' && MG) { cam.sh = .3; excite = 2; sfx('goal'); const c = KITS[CFG.kit[e.team]]; for (let i = 0; i < (e.team ? 0 : 45); i++) fx.push({ conf: 1, x: rnd(0, 1), y: rnd(-.5, 0), t: 0, l: 2, v: rnd(.35, .7), w: rnd(0, 6), c: [c.a, c.b, '#ffd23f'][i % 3] }); }
-    else if (e.type === 'goal') { TV.gc = { t: 0, team: e.team, num: e.own ? 0 : e.p.num, name: e.own ? tvName(KITS[CFG.kit[e.team]]) : e.p.name, own: !!e.own, min: ONL ? ONL.min() : M.clock / (CFG.mins * 60) * 90 | 0 }; say('GOOOL!', e.p.name + (e.own ? ' (contra)' : '') + '  ' + (ONL ? ONL.min() : M.clock / (CFG.mins * 60) * 90 | 0) + ' MIN', 3.2); cam.sh = .4; flashT = .18; excite = 2.5 + FESTA * .5; sfx('goal'); if (FESTA) { fogos(FESTA > 1 ? 12 : 4, e.team); flashT = .26; } for (let i = 0; i < 90 + FESTA * 70; i++) fx.push({ conf: 1, x: rnd(0, 1), y: rnd(-.5, 0), t: 0, l: 4, v: rnd(.25, .5), w: rnd(0, 6), c: [KITS[CFG.kit[e.team]].a, KITS[CFG.kit[e.team]].b, '#ffd23f'][i % 3] }); }
+    else if (e.type === 'goal') { TV.gc = { t: 0, team: e.team, num: e.own ? 0 : e.p.num, name: e.own ? tvName(KITS[CFG.kit[e.team]]) : e.p.name, own: !!e.own, min: ONL ? ONL.min() : M.clock / (CFG.mins * 60) * 90 | 0 }; say('GOOOL!', e.p.name + (e.own ? ' (contra)' : '') + '  ' + (ONL ? ONL.min() : M.clock / (CFG.mins * 60) * 90 | 0) + ' MIN', 3.2); cam.sh = .4; flashT = .18; excite = 2.5 + FESTA * .5; sfx('goal'); if (FESTA) flashT = .26; if (!e.team) sideConf(10 + FESTA * 5, true, e.x); }      // gol da casa: a torcida joga um pouco de confete nas laterais
   }
   EV.length = 0;
 }
 const say = (a, b, t) => msg = { a, b, t: 0, T: t };
 function stepFx(dt) {
-  stepLines(dt); tvStep(dt);
+  stepLines(dt); tvStep(dt); torcida(dt);
   for (const f of fx) { f.t += dt; if (f.ring || f.conf || f.fw) continue; f.vy -= f.g * dt; f.x += f.vx * dt; f.z += f.vz * dt; f.y = Math.max(0, f.y + f.vy * dt); if (f.y <= 0) { f.vx *= .85; f.vz *= .85; } }
   fx = fx.filter(f => f.t < f.l); for (const a of [pops, ghosts, marks, lines2]) for (const p of a) p.t += dt;
   pops = pops.filter(p => p.t < .9); ghosts = ghosts.filter(p => p.t < .22); marks = marks.filter(m => m.t < 6); lines2 = lines2.filter(l => l.t < .18);
@@ -1666,7 +1694,8 @@ function drawTrail() {
   for (let i = 1; i < n; i++) { const a = trail[i - 1], b = trail[i], k = i / n, x0 = wx(a[0]), y0 = wy(a[2]) - a[1] * PY - 2, x1 = wx(b[0]), y1 = wy(b[2]) - b[1] * PY - 2, m = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)))), w = Math.max(1, Math.round(k * (hot ? 4 : 2))); C.globalAlpha = k * (hot ? .85 : .6); C.fillStyle = k > .7 ? ball.tc[0] : ball.tc[1]; for (let j = 0; j < m; j++) C.fillRect(Math.round(lerp(x0, x1, j / m) - w / 2 + .5), Math.round(lerp(y0, y1, j / m) - w / 2 + .5), w, w); } C.globalAlpha = 1;
 }
 function world() {
-  R(0, 0, VW, VH, '#0b1120'); C.drawImage(bg, -cam.rx, -cam.ry); const jump = excite > .3 ? Math.floor(time * 7) & 1 : Math.floor(time * 1.6) & 1; C.drawImage(crowd[jump], -cam.rx, -cam.ry);
+  R(0, 0, VW, VH, '#0b1120'); C.drawImage(bg, -cam.rx, -cam.ry); const jump = excite > .3 ? Math.floor(time * 7) & 1 : Math.floor(time * 1.6) & 1; C.drawImage(crowd[jump], -cam.rx, -cam.ry); drawFlares();
+  for (const f of chao) { const x = wx(f.x) + (f.y > 0 ? Math.round(Math.sin(time * 5 + f.w) * 3) : 0), y = wy(f.z) - Math.round(f.y * PY), w = f.r ? 3 : 2, h = f.r ? 1 : 2; if (x < -4 || x > VW + 4) continue; R(x, y + h, w, 1, '#0b2a1488'); R(x, y, w, h, f.c); }   // confete nas laterais (com sombrinha pra aparecer na grama)
   if (excite > .5) for (let i = 0; i < 4; i++) if (Math.random() < .25) R(rnd(0, VW), rnd(0, TOP - 40) - cam.ry, 2, 2, '#fff');   // flashes da torcida
   for (const m of marks) { C.globalAlpha = .35 * (1 - m.t / 6); for (let i = 0; i < 9; i++) R(wx(m.x + m.dx * i * .14), wy(m.z + m.dz * i * .14) - 1, 2, 1, '#5a4020'); C.globalAlpha = 1; }
   drawOffLine(); if (MG) miniGround(); drawGoal(-1); drawGoal(1);
@@ -1799,7 +1828,7 @@ addEventListener('contextmenu', e => { if (running) e.preventDefault(); });
 let running = false, paused = false, last = 0, acc = 0, tick = 0;
 const endRep = () => { rep = null; rec = []; trail = []; wipe = .4; kickoff(M.concede); camera(0, true); };
 function pauseIt(v, end) { if (ONL) return; if (MG) return miniPause(v); paused = v; $('#pause').classList.toggle('hidden', !v); tch.run = 0; $('#pz').classList.toggle('hidden', v); if (!v) { last = performance.now(); return; } for (const k in dn) dn[k] = 0; const [a, b] = M.stats, t = a.pos + b.pos || 1, pc = s => s.ps ? Math.round(s.ok / s.ps * 100) : 0; $('#pt').textContent = (end || 'PAUSA') + '  ' + M.score.join(' x '); $('#st').textContent = [['Impedimentos', a.of || 0, b.of || 0], ['Posse', Math.round(a.pos / t * 100) + '%', Math.round(b.pos / t * 100) + '%'], ['Chutes (no gol)', `${a.sh} (${a.on})`, `${b.sh} (${b.on})`], ['Passes certos', pc(a) + '%', pc(b) + '%'], ['Dribles', a.dr, b.dr], ['Desarmes', a.st, b.st]].map(r => `${r[0]}: ${r[1]} x ${r[2]}`).join('\n'); if (crowdG) crowdG.gain.value = 0; }
-function start(w) { CFG.watch = w ? 1 : 0; audio(); setup(); if (!ONL && !MG && !w) walkout(); LN = null; offL = null; tvStart(); dress(); buildStadium(); resize(); fx = []; trail = []; rec = []; rep = null; ghosts = []; pops = []; marks = []; lines2 = []; msg = null; wipe = 0; EV = []; IN.held = {}; running = true; paused = false; $('#menu').classList.add('hidden'); $('#pause').classList.add('hidden'); $('#pz').classList.remove('hidden'); camera(0, true); sfx('whistle'); if (document.activeElement) document.activeElement.blur(); }
+function start(w) { CFG.watch = w ? 1 : 0; audio(); setup(); if (!ONL && !MG && !w) walkout(); LN = null; offL = null; tvStart(); dress(); buildStadium(); resize(); fx = []; flares = []; chao = []; festaWas = null; trail = []; rec = []; rep = null; ghosts = []; pops = []; marks = []; lines2 = []; msg = null; wipe = 0; EV = []; IN.held = {}; running = true; paused = false; $('#menu').classList.add('hidden'); $('#pause').classList.add('hidden'); $('#pz').classList.remove('hidden'); camera(0, true); sfx('whistle'); if (document.activeElement) document.activeElement.blur(); }
 function toMenu() { running = false; $('#pause').classList.add('hidden'); $('#pz').classList.add('hidden'); $('#menu').classList.remove('hidden'); demo(); }
 function demo() { CFG.watch = 1; setup(); dress(); buildStadium(); camera(0, true); EV = []; msg = null; rep = null; }
 function update(dt) {
