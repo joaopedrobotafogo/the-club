@@ -131,7 +131,7 @@ const hyp = Math.hypot, rnd = (a, b) => a + Math.random() * (b - a), sgn = v => 
 const gauss = () => (Math.random() + Math.random() + Math.random() - 1.5) / .9;
 const dist = (a, b) => hyp(a.x - b.x, a.z - b.z);
 const angD = (a, b) => { const d = b - a; return Math.atan2(Math.sin(d), Math.cos(d)); };
-const GRAV = 9.8, AIR = .011, ROLL_A = 1.1, ROLL_B = .34;
+const GRAV = 9.8, AIR = .011; let ROLL_A = 1.1, ROLL_B = .34;   // na areia a bola rola menos (ver club.js)
 
 const CFG = { assist: 1, size: 11, level: 1, mins: 4, watch: 0, kit: [0, 1] };
 let HX = 52.5, HZ = 34, GW = 7.32, GH = 2.44, BOX = 16.5, BOXW = 20.2;
@@ -1553,7 +1553,7 @@ function str(s, x, y, c, k = 1, al = 'l', g = C, sh = true) {
 }
 
 // ---------- ESTÁDIO ----------
-let CROWD = .965, TURF = ['#256b34', '#2f8a42', '#37984b'];
+let CROWD = .965, TURF = ['#256b34', '#2f8a42', '#37984b'], LINHA = '#e8f4e6';
 let bg, crowd, OX, OY, TOP = 118;
 const wx = x => Math.round(OX + x * PX - cam.rx), wy = z => Math.round(OY + z * PZ - cam.ry);
 function buildStadium() {
@@ -1562,7 +1562,7 @@ function buildStadium() {
   for (let i = -2; i < n + 2; i++) r(x0 + i * fw / n, TOP - 30, Math.ceil(fw / n), H, TURF[i & 1 ? 1 : 2]);
   let seed = 7; const rn = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   for (let i = 0; i < W * H / 26; i++) { const x = rn() * W | 0, y = TOP - 30 + rn() * (H - TOP) | 0; g.fillStyle = rn() < .5 ? '#ffffff12' : '#0a3a1a1c'; g.fillRect(x, y, 1, rn() < .6 ? 2 : 1); }
-  const L = '#e8f4e6', X = x => Math.round(OX + x * PX), Y = z => Math.round(OY + z * PZ);
+  const L = LINHA, X = x => Math.round(OX + x * PX), Y = z => Math.round(OY + z * PZ);
   const box = (a, b, c, d) => { const l = Math.min(X(a), X(c)), t = Math.min(Y(b), Y(d)), w = Math.abs(X(c) - X(a)), h = Math.abs(Y(d) - Y(b)); r(l, t, w + 2, 1, L); r(l, t + h, w + 2, 1, L); r(l, t, 2, h, L); r(l + w, t, 2, h, L); };
   const arc = (cx, cz, rad, a0, a1, lim) => { for (let a = a0; a < a1; a += .004) { const x = cx + Math.cos(a) * rad, z = cz + Math.sin(a) * rad; if (lim && !lim(x)) continue; r(X(x), Y(z), 2, 1, L); } };
   box(-HX, -HZ, HX, HZ); r(X(0), Y(-HZ), 2, fh, L); arc(0, 0, HX > 40 ? 9.15 : 6, 0, TAU); r(X(0) - 1, Y(0) - 1, 4, 3, L);
@@ -2487,7 +2487,7 @@ addEventListener('keydown', e => {
 // ?online=1 partida jogada e racha · &quadra=1 quadra da praça · ?treino=... treinos do CT. Sem nada disso, o jogo solto não muda.
 // Anfitrião roda a partida e manda o retrato; convidado só desenha e manda os próprios comandos.
 (() => {
-  const Q = new URLSearchParams(location.search), TREINO = Q.get('treino'), QUADRA = Q.get('quadra') === '1';
+  const Q = new URLSearchParams(location.search), TREINO = Q.get('treino'), QUADRA = Q.get('quadra') === '1', AREIA = QUADRA && Q.get('areia') === '1';   // futebol de areia no The Park
   if (!TREINO && Q.get('online') !== '1') return;
   document.body.classList.add('club'); $('#menu').classList.add('hidden');
   const unlock = () => audio(); for (const e of ['pointerdown', 'keydown', 'touchend']) addEventListener(e, unlock, { capture: true });
@@ -2542,7 +2542,7 @@ addEventListener('keydown', e => {
   function kit(k, nm, ab) { const a = hex(k.primary, '#2f9d4a'), b = hex(k.secondary, '#ffffff'); let num = hex(k.number, b); if (Math.abs(lum(num) - lum(a)) < 45) num = lum(a) > 130 ? '#15151c' : '#ffffff'; return { n: nm, s: ab, a, b, c: hex(k.accent, b), num, sh: hex(k.shorts, b), so: hex(k.socks, a), pat: PAT[k.pattern] || 'liso' }; }
   function wear(p, o) {       // dados de quem veste a camisa (titular ou reserva que entrou)
     const s = o.stats, L = o.look || {}, q = k => clamp(+s[k] || 4, 1, 10); p.pid = o.pid || null; p.name = clean(o.name); p.num = clamp(o.num | 0, 1, 99);
-    p.st = s; p.lk0 = o.look; p.spd = .88 + q('vel') * .018; p.ctl = .36 + q('passe') * .055; p.def = .36 + q('defesa') * .055; p.fin = .38 + q('chute') * .055;
+    p.st = s; p.lk0 = o.look; p.spd = (.88 + q('vel') * .018) * (AREIA ? .86 : 1); p.ctl = .36 + q('passe') * .055; p.def = .36 + q('defesa') * .055; p.fin = .38 + q('chute') * .055;
     p.look = { skin: hex(L.skin, '#c68642'), hair: hex(L.hair, '#17131a'), style: HAIRS[L.style] ?? 4, beard: L.beard, boot: hex(L.boot, '#f4f4f4') }; ON.rv++;
   }
   const newPst = () => ({ ps: 0, ok: 0, sh: 0, g: 0, as: 0, tk: 0, sv: 0, heat: new Float32Array(160) });
@@ -2733,10 +2733,10 @@ addEventListener('keydown', e => {
 
   // ---------- mensagens do site ----------
   function begin(c) {
-    ON.cfg = c; ON.role = c.role; ON.rv = 1; ON.pids = c.humans || []; CFG.assist = 1; CFG.cam = QUADRA ? 1 : 0; CFG.mins = c.halfSec / 30; CFG.level = 1; CROWD = QUADRA ? 0 : clamp(c.atmo === 'final' ? Math.max(.85, c.occ ?? 0) : c.occ ?? .72, .2, .965); if (QUADRA) TURF = ['#394b63', '#2f6f9e', '#34789f'];
+    ON.cfg = c; ON.role = c.role; ON.rv = 1; ON.pids = c.humans || []; CFG.assist = 1; CFG.cam = QUADRA ? 1 : 0; CFG.mins = c.halfSec / 30; CFG.level = 1; CROWD = QUADRA ? 0 : clamp(c.atmo === 'final' ? Math.max(.85, c.occ ?? 0) : c.occ ?? .72, .2, .965); if (QUADRA) TURF = ['#394b63', '#2f6f9e', '#34789f']; if (AREIA) { TURF = ['#cfb27a', '#e0c68e', '#dbc088']; LINHA = '#2a6fd6'; ROLL_A = 1.9; ROLL_B = .5; }
     KITS.length = 6; for (const t of [0, 1]) { const m = c.teams[t]; KITS.push(kit(m.kit, m.name, clean(m.abbr).slice(0, 3))); const g = kit(m.gk, '', ''); GK[t] = { ...g, sh: shade0(g.a, .45), pat: 'ombro' }; setCrest(t, m.crest); } CFG.kit = [6, 7];
     FESTA = c.solo || QUADRA ? 0 : Math.max(c.festa | 0, c.trophy ? 2 : 0);
-    start(0); tvStart(c.tv, c.solo ? QUADRA ? 'QUADRA DA PRACA' : 'RACHA DOS AMIGOS' : c.fase ? String(c.fase).normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z0-9 .-]/g, '').slice(0, 22) : c.imp === 'final' ? 'GRANDE FINAL' : c.imp === 'amistoso' ? 'AMISTOSO' : 'CAMPEONATO - SERIE ' + clean(c.serie || 'A')); $('#pz').classList.add('hidden'); if (host()) setHumans(ON.pids); else { HU = []; HU.soft = QUADRA; M.ctrl = byPid(c.myPid) || null; }
+    start(0); tvStart(c.tv, c.solo ? QUADRA ? AREIA ? 'THE PARK - AREIA' : 'THE PARK' : 'RACHA DOS AMIGOS' : c.fase ? String(c.fase).normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z0-9 .-]/g, '').slice(0, 22) : c.imp === 'final' ? 'GRANDE FINAL' : c.imp === 'amistoso' ? 'AMISTOSO' : 'CAMPEONATO - SERIE ' + clean(c.serie || 'A')); $('#pz').classList.add('hidden'); if (host()) setHumans(ON.pids); else { HU = []; HU.soft = QUADRA; M.ctrl = byPid(c.myPid) || null; }
     const R0 = c.resume; if (host() && R0 && (R0.half > 1 || R0.clock > 0 || R0.score[0] || R0.score[1])) { M.score = R0.score.slice(); M.half = R0.half; M.clock = (R0.half - 1) * c.halfSec + Math.min(R0.clock, c.halfSec - 5); kickoff(R0.half === 2 ? 1 : 0); }
     else if (host() && !QUADRA && !c.solo) walkout();       // partida de verdade: entrada dos times pelo túnel
     last = performance.now(); camera(0, true); post({ t: 'started' });

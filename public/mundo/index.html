@@ -517,6 +517,8 @@ const TS=16,MW=89,MH=84,WW=MW*TS,WH=MH*TS;
 const HR=[4,34,60],VR=[3,43,81],NH=HR.length-1,NV=VR.length-1;
 // entrada do CT: portão na parede leste do mapa, no fim da avenida do meio
 const CT_GATE={x:89*16,y:36*16};
+// entrada do The Park: portão na parede oeste, na outra ponta da mesma avenida
+const PARK_GATE={x:0,y:36*16};
 const T_={GRASS:0,ROAD:1,WALK:2,SAND:3,SEA:4,PATH:5,PLAZA:6,FIELD:7,POOL:8,DECK:9,PAVER:10,LAKE:11,CARPET:12,ASPH:13,CALC:14};
 const ground=new Uint8Array(MW*MH),solid=new Uint8Array(MW*MH),occ=new Uint8Array(MW*MH);
 const inM=(x,y)=>x>=0&&y>=0&&x<MW&&y<MH;
@@ -654,6 +656,16 @@ function makeFountain(q=0){const[c,g]=cv(104,104),X=52,A='#4cb8e6',B='#7bd6f5',L
  rect(g,PL,X-3,14,5,11);rect(g,PE,X+1,14,2,11);disc(g,X,12,3,'#e0b54a');rect(g,'#fff0b0',X-2,10,2,2);
  for(let i=0;i<7;i++){const u=i-3,h=9-Math.abs(u)*1.6;for(let k=0;k<18;k++){const t=k/18,x=X+u*4*t,y=10-Math.sin(t*Math.PI)*h+t*t*13;if((k+q*2+i)%4)rect(g,k%2?L:B,x|0,y|0,1,2)}}
  outline(c,'#3a3328');addShadow(c,X,78,50,17);return c}
+// ---------- parquinho ----------
+function makeBalanco(){const[c,g]=cv(52,44);const P='#c0392b',D='#8e2a20';for(const x of[2,46]){rect(g,P,x,6,3,38);rect(g,D,x+2,6,1,38);rect(g,P,x+4,10,2,34)}rect(g,'#3e6c96',2,3,49,4);rect(g,'#2a4e70',2,6,49,1);
+ for(const x of[12,32]){rect(g,'#9aa3ae',x,7,1,24);rect(g,'#9aa3ae',x+8,7,1,24);rect(g,'#f2c230',x-1,31,11,3);rect(g,'#c99a12',x-1,33,11,1)}outline(c,'#1c1512');return c}
+function makeEscorregador(){const[c,g]=cv(52,44);for(let i=0;i<6;i++)rect(g,'#9aa3ae',3,42-i*6,10,1);rect(g,'#7a828c',2,10,2,34);rect(g,'#7a828c',12,10,2,34);
+ rect(g,'#3e6c96',2,8,16,4);rect(g,'#2a4e70',2,11,16,1);rect(g,'#f2c230',4,0,12,8);rect(g,'#e0592b',3,0,14,2);
+ for(let i=0;i<30;i++){rect(g,'#e23b3b',16+i,10+i,6,3);rect(g,'#b52a2a',16+i,13+i,6,1)}rect(g,'#7a828c',44,40,2,4);outline(c,'#1c1512');return c}
+function makeGangorra(){const[c,g]=cv(48,18);rect(g,'#2f9d4a',2,6,44,3);rect(g,'#1f7a36',2,9,44,1);rect(g,'#3e3a36',21,9,6,7);rect(g,'#5a554e',22,9,4,2);
+ for(const x of[4,40]){rect(g,'#f2c230',x,2,4,4);rect(g,'#7a828c',x+1,0,2,3)}outline(c,'#1c1512');return c}
+function makeCarrossel(){const[c,g]=cv(38,26);rect(g,'#7a828c',18,2,2,14);const cs=['#e23b3b','#f2c230','#2f9d4a','#3e6c96'];for(let i=0;i<4;i++)rect(g,cs[i],2+i*9,14,9,6);rect(g,'#5a5e66',2,20,36,2);
+ for(const x of[4,13,24,33])rect(g,'#9aa3ae',x,6,1,9);rect(g,'#e23b3b',8,4,22,3);rect(g,'#b52a2a',8,6,22,1);outline(c,'#1c1512');return c}
 function makeBancoPraca(){const[c,g]=cv(32,22);rect(g,'#23272e',3,6,2,14);rect(g,'#23272e',27,6,2,14);rect(g,'#23272e',1,11,4,2);rect(g,'#23272e',27,11,4,2);for(let i=0;i<3;i++){rect(g,'#a8693a',2,3+i*3,28,2);rect(g,'#c98a52',2,3+i*3,28,1)}rect(g,'#b87743',1,13,30,2);rect(g,'#d79a5f',1,13,30,1);rect(g,'#8a5230',1,15,30,1);outline(c,'#1c1512');addShadow(c,16,19,15,2);return c}
 function makeLampiao(){const[c,g]=cv(26,54);const F='#1f5a46',f='#2f7d62',d='#143d30';rect(g,d,8,47,10,4);rect(g,F,9,44,8,4);rect(g,f,10,44,2,7);rect(g,F,12,14,3,32);rect(g,f,12,14,1,32);rect(g,d,11,30,5,2);rect(g,d,11,40,5,2);rect(g,F,5,17,16,2);rect(g,F,4,14,2,4);rect(g,F,20,14,2,4);rect(g,'#e0b54a',12,18,3,2);
  for(const[x,y]of[[5,10],[21,10],[13,6]]){disc(g,x,y,3,'#ffe9a0');rect(g,'#fffbe6',x-2,y-2,2,2);rect(g,d,x-2,y-5,5,1);rect(g,d,x-1,y+4,3,1)}outline(c,'#0d2019');addShadow(c,13,50,9,2);return c}
@@ -737,6 +749,7 @@ function buildWorld(){
  for(const y of HR)fillG(VR[0],y,LV+4-VR[0],4,T_.ROAD);
  for(const x of VR)fillG(x,HR[0],4,LH+4-HR[0],T_.ROAD);
  fillG(LV+4,HR[1],MW-(LV+4),4,T_.ROAD); // a avenida segue até o portão do CT
+ fillG(0,HR[1],VR[0],4,T_.ROAD); // e do outro lado, até o portão do The Park
  for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){const g0=ground[y*MW+x];if(g0===T_.ROAD||g0===T_.SEA)continue;let near=false;for(let dy=-1;dy<=1&&!near;dy++)for(let dx=-1;dx<=1;dx++)if(getG(x+dx,y+dy)===T_.ROAD){near=true;break}if(near){ground[y*MW+x]=T_.WALK;occ[y*MW+x]=1}}
  for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){if(ground[y*MW+x]===T_.ROAD)occ[y*MW+x]=1}
  setSolid(0,0,MW,1);setSolid(0,0,1,MH);setSolid(MW-1,0,1,MH);
@@ -764,7 +777,10 @@ function buildWorld(){
  for(const[x,y,k]of[[29,10,'round'],[33,11,'ipe'],[41,10,'round'],[41,16,'ipe'],[22,11,'ipe'],[31,14,'bush'],[35,11,'bush'],[40,12,'bush'],[9,26,'ipe'],[9,31,'pine'],[18,31,'round'],[19,29,'bush'],[29,31,'ipe'],[33,27,'round'],[34,31,'ipe'],[41,25,'pine'],[42,32,'round'],[42,28,'bush'],[31,29,'bush']])trees.push([x,y,k]);
  placeSprite(makeCart(),30*TS,25*TS+14,{});setSolid(30,25,2,1);
  placeSprite(makeSorvete(),20*TS,24*TS+14,{});setSolid(20,24,2,1);
- addInteract({x:14.5*TS,y:14.5*TS,r:76,kind:'quadra'});
+ // parquinho no lugar da antiga quadra (a quadra mudou pro The Park)
+ {const pq=(spr,x,y,sw,sh)=>{placeSprite(spr,x,y,{});setSolid(Math.floor(x/TS),Math.floor((y-sh*TS+1)/TS),sw,sh)};
+  pq(makeBalanco(),10*TS+4,13*TS+8,3,1);pq(makeEscorregador(),15*TS+2,13*TS+8,3,1);pq(makeGangorra(),10*TS+6,17*TS+6,3,1);pq(makeCarrossel(),15*TS+10,17*TS+8,2,1);
+  lights.push({x:14.5*TS,y:14*TS,r:70,col:'#ffe3a0'})}
 
  // ===== Quadra 2: Festa VIP =====
  zone('Festa VIP',67,8,14,26,'Cobertura, famosos e paparazzi');
@@ -823,6 +839,11 @@ function buildWorld(){
  reserve(84,27,5,17);setSolid(87,29,2,5);setSolid(87,38,2,5);
  addInteract({x:CT_GATE.x-40,y:CT_GATE.y,r:22,kind:'place',id:'treino'});
  lights.push({x:CT_GATE.x-30,y:CT_GATE.y-24,r:56,col:'#ffe3a0'},{x:CT_GATE.x-30,y:CT_GATE.y+28,r:56,col:'#ffe3a0'});
+
+ // ===== Entrada do The Park (parede oeste) =====
+ zone('The Park',0,29,6,14,'Quadras de futsal e de areia');
+ reserve(0,27,3,17);setSolid(0,29,2,5);setSolid(0,38,2,5);
+ lights.push({x:PARK_GATE.x+30,y:PARK_GATE.y-24,r:56,col:'#ffe3a0'},{x:PARK_GATE.x+30,y:PARK_GATE.y+28,r:56,col:'#ffe3a0'});
 
  // ===== Praia =====
  zone('Praia',0,LH+4,MW,MH,'Calçadão, areia, mar e futevôlei');
@@ -926,14 +947,7 @@ function renderGround(){
  for(const[x,y,n,o]of fences){if(o==='h'){for(let i=0;i<n*TS;i++){const X=x*TS+i,Y=y*TS;if(i%4===0){rect(g,'#f4efe4',X,Y+2,2,11);rect(g,'#cfc6b4',X+1,Y+2,1,11)}}rect(g,'#e8e1d1',x*TS,y*TS+5,n*TS,2);rect(g,'#e8e1d1',x*TS,y*TS+10,n*TS,2);rect(g,'rgba(0,0,0,.18)',x*TS,y*TS+13,n*TS,2)}
   else{rect(g,'#f4efe4',x*TS+6,y*TS,3,n*TS);rect(g,'#cfc6b4',x*TS+8,y*TS,1,n*TS);for(let i=0;i<n*TS;i+=8)rect(g,'#e0d8c6',x*TS+5,y*TS+i,5,2)}}
  // bancos e mesas
- // quadra de cimento da praça: futsal com os amigos ou bots
- {const X=9*TS,Y=10*TS,w=11*TS,h=9*TS,br='#f3f1ea';
-  rect(g,'#57606e',X-3,Y-3,w+6,h+6);rect(g,'#96948e',X,Y,w,h);for(let i=0;i<500;i++)rect(g,i%2?'#8a8882':'#a3a19a',X+hash2(i,3)*w|0,Y+hash2(5,i)*h|0,1,1);
-  rect(g,'#3e6c96',X+4,Y+h/2-28,22,56);rect(g,'#3e6c96',X+w-26,Y+h/2-28,22,56);
-  rect(g,br,X+4,Y+4,w-8,1);rect(g,br,X+4,Y+h-5,w-8,1);rect(g,br,X+4,Y+4,1,h-8);rect(g,br,X+w-5,Y+4,1,h-8);rect(g,br,X+w/2,Y+4,1,h-8);
-  for(let a=0;a<6.3;a+=.06)rect(g,br,X+w/2+Math.cos(a)*18|0,Y+h/2+Math.sin(a)*18|0,1,1);
-  for(const gx of[X-1,X+w-5]){rect(g,'#20242c',gx,Y+h/2-16,6,32);rect(g,br,gx+1,Y+h/2-15,4,1);rect(g,br,gx+1,Y+h/2+14,4,1);rect(g,br,gx+(gx<X+w/2?4:1),Y+h/2-15,1,30);}
-  ptext(g,'QUADRA',X+w/2-textW('QUADRA')/2|0,Y+h-12,'#1c1f26');}
+ // parquinho da praça: só os brinquedos, direto na grama
  for(const[x,y]of benches){const X=x*TS,Y=y*TS;rect(g,'rgba(0,0,0,.2)',X+1,Y+11,15,3);rect(g,'#7a4a2a',X,Y+4,16,3);rect(g,'#9c6640',X,Y+4,16,1);rect(g,'#7a4a2a',X,Y+8,16,2);rect(g,'#3a3f48',X+1,Y+10,2,3);rect(g,'#3a3f48',X+13,Y+10,2,3)}
  for(const[x,y,c]of tables){const X=x*TS,Y=y*TS;rect(g,'rgba(0,0,0,.25)',X+2,Y+10,28,4);rect(g,c,X+2,Y+2,28,8);rect(g,shade(c,.2),X+2,Y+2,28,2);rect(g,shade(c,-.3),X+2,Y+9,28,1);rect(g,'#f4f4f4',X+8,Y+4,3,3);rect(g,'#f2c230',X+18,Y+4,2,4)}
  for(const[x,y,c,small]of towels){if(small)continue;const X=x*TS+10,Y=y*TS+12;rect(g,c,X,Y,14,8);for(let i=0;i<14;i+=4)rect(g,'#fafafa',X+i,Y,2,8)}
@@ -1123,7 +1137,7 @@ function doInteract(it){if(!it)return;
   toast('Sem espaço pra descer aqui');return}
  if(it.kind==='place'){if(it.id==='praia'){toast('Futevôlei: o minijogo chega na próxima etapa');return}enterInterior(it.id,{x:it.x,y:it.y+10});return}
  if(it.kind==='iexit'){exitInterior();return}
- if(it.kind==='quadra'){keys.clear();if(window.parent!==window)parent.postMessage({type:'theclub:quadra'},location.origin);else toast('Entre pelo The Club pra jogar na quadra');return}
+ if(it.kind==='quadra'){keys.clear();if(window.parent!==window)parent.postMessage({type:'theclub:quadra',id:it.quadra||'praca',nome:it.nome||'Quadra',areia:!!it.areia},location.origin);else toast('Entre pelo The Club pra jogar na quadra');return}
  if(it.kind==='bed'){fade(()=>{gameHour=8;toast('Bom dia! Você dormiu até as 8h.')});return}
  if(it.kind==='tv'){toast('Na TV: melhores momentos do The Club ⚽');return}
  if(it.kind==='flavor'){toast(it.msg);return}
@@ -1282,7 +1296,7 @@ function updatePrompt(){const it=curInteract;let key=it?(it.kind+(it.id||it.game
  if(it.kind==='place'){const p=PLACES[it.id];promptEl.innerHTML=`<div class="t">${p.nome} <span class="tag per">${p.per}</span></div><div class="d">${p.desc}</div><div>${p.tags.map(t=>`<span class="tag ${t[0]?'up':'dn'}">${t[0]?'▲':'▼'} ${t[1]}</span>`).join('')}</div><div class="k">${kb} — ${p.verb}</div>`}
  else if(it.kind==='house'){const h=HOUSES[it.id];const mine=casaBase()===it.id;promptEl.innerHTML=mine?`<div class="t">🏠 Sua casa <span class="tag up">${h.nome}</span></div><div class="d">${h.bonus}</div><div class="k">${kb} — Entrar</div>`:`<div class="t">${h.nome} <span class="tag per">À venda</span></div><div class="d">${h.preco} · ${h.bonus}</div><div class="k">${kb} — Ver</div>`}
  else if(it.kind==='veh')promptEl.innerHTML=`<div class="t">🚗 ${VEH[myVeh.type].nome}</div><div class="k">${kb} — ${VEH[myVeh.type].two?'Montar':'Entrar e dirigir'}</div>`;
- else if(it.kind==='quadra')promptEl.innerHTML=`<div class="t">⚽ Quadra da praça <span class="tag per">Futsal</span></div><div class="d">1x1, 2x2 ou 3x3 com amigos ou bots</div><div class="k">${kb} — Entrar</div>`;
+ else if(it.kind==='quadra')promptEl.innerHTML=`<div class="t">${it.areia?'🏖️':'⚽'} ${it.nome||'Quadra'} <span class="tag per">${it.areia?'Futebol de areia':'Futsal'}</span></div><div class="d">1x1, 2x2 ou 3x3 com amigos ou bots${it.areia?' • na areia a bola e a corrida são mais lentas':''}</div><div class="k">${kb} — Entrar</div>`;
  else if(it.kind==='iexit')promptEl.innerHTML=`<div class="k">${kb} — Sair${INT&&INT.isHouse?' de casa':' para a rua'}</div>`;
  else if(it.kind==='bed')promptEl.innerHTML=`<div class="t">${it.title||'🛏 Cama'}</div><div class="k">${kb} — Dormir até de manhã</div>`;
  else if(it.kind==='tv')promptEl.innerHTML=`<div class="t">📺 TV</div><div class="k">${kb} — Assistir</div>`;

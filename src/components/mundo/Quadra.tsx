@@ -1,5 +1,6 @@
 "use client";
-// Quadra da praça: futsal 1x1, 2x2 ou 3x3 com os amigos do save e/ou bots, no motor do FUT7.
+// Quadras do The Park: futsal (cimento) ou futebol de areia, 1x1, 2x2 ou 3x3 com os amigos do save e/ou bots, no motor do FUT7.
+// Cada quadra tem a sua sala. Na areia a bola rola menos e todo mundo corre um pouco mais devagar.
 // Nada é gravado no banco: a sala vive no tempo real (quem chegou primeiro é o dono) e a partida usa a
 // mesma ligação direta do racha online (o dono roda o jogo, os amigos mandam os controles).
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -41,7 +42,7 @@ function times(j: Jogo) {
   });
 }
 
-export function Quadra({ onClose }: { onClose: () => void }) {
+export function Quadra({ id, nome, areia, onClose }: { id: string; nome: string; areia: boolean; onClose: () => void }) {
   const { me, world } = useGame();
   const meId = me?.id, worldId = world?.id;
   const [sid] = useState(() => Math.random().toString(36).slice(2, 10));
@@ -64,7 +65,7 @@ export function Quadra({ onClose }: { onClose: () => void }) {
   useEffect(() => {
     if (!worldId || !meId) return;
     const sb = supabase();
-    const ch = sb.channel(`quadra-${worldId}`, { config: { presence: { key: meId }, broadcast: { self: false } } });
+    const ch = sb.channel(`quadra-${worldId}-${id}`, { config: { presence: { key: meId }, broadcast: { self: false } } });
     ch.on("presence", { event: "sync" }, () => {
       const lista = Object.values(ch.presenceState<Membro>()).map((v) => v[0]).filter((m) => m?.id).sort((a, b) => a.at - b.at || a.id.localeCompare(b.id));
       setMembros(lista);
@@ -79,7 +80,7 @@ export function Quadra({ onClose }: { onClose: () => void }) {
       .subscribe((st) => { if (st === "SUBSCRIBED" && eu.current) void ch.track(eu.current); });
     canal.current = ch;
     return () => { canal.current = null; void sb.removeChannel(ch); };
-  }, [worldId, meId, mudar]);
+  }, [worldId, meId, mudar, id]);
 
   const jogo = sala.jogo;
   const jogando = !!jogo && jogo.gente.some((g) => g.id === meId);
@@ -96,13 +97,13 @@ export function Quadra({ onClose }: { onClose: () => void }) {
   return (
     <div className="absolute inset-0 z-30 flex flex-col bg-[#0b1120]">
       <div className="flex items-center gap-2 border-b-2 border-[#4a78c4] bg-[#111a2c] px-2 py-1.5">
-        <p className="font-pixel truncate text-sm text-gold">Quadra da praça</p>
+        <p className="font-pixel truncate text-sm text-gold">The Park · {nome}{areia ? " (areia)" : ""}</p>
         {jogo && souDono && <button className="btn btn-ghost ml-auto !min-h-9 !px-3 text-xs" onClick={() => mudar((s) => ({ ...s, jogo: null }))}>Encerrar partida</button>}
         <button className={`btn btn-gold !min-h-9 !px-3 text-xs ${jogo && souDono ? "" : "ml-auto"}`} onClick={onClose}><X size={14} /> Sair</button>
       </div>
 
       {jogo && jogando && meId ? (
-        <Partida key={jogo.id} jogo={jogo} meId={meId} sid={sid} onEnd={acabou} />
+        <Partida key={jogo.id} jogo={jogo} meId={meId} sid={sid} areia={areia} onEnd={acabou} />
       ) : (
         <div className="min-h-0 flex-1 overflow-y-auto p-3">
           <div className="panel mx-auto max-w-xl space-y-3 p-4">
@@ -153,7 +154,7 @@ export function Quadra({ onClose }: { onClose: () => void }) {
   );
 }
 
-function Partida({ jogo, meId, sid, onEnd }: { jogo: Jogo; meId: string; sid: string; onEnd: (h: number, a: number) => void }) {
+function Partida({ jogo, meId, sid, areia, onEnd }: { jogo: Jogo; meId: string; sid: string; areia: boolean; onEnd: (h: number, a: number) => void }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const host = jogo.hostPid === meId && jogo.hostSid === sid;
   const toGame = useCallback((m: Record<string, unknown>) => { frame.current?.contentWindow?.postMessage({ fut7p: 1, ...m }, window.location.origin); }, []);
@@ -192,6 +193,6 @@ function Partida({ jogo, meId, sid, onEnd }: { jogo: Jogo; meId: string; sid: st
     return () => { window.removeEventListener("message", on); clearTimeout(fim); net.stop(); };
   }, [jogo.id]); // eslint-disable-line react-hooks/exhaustive-deps -- a partida é montada uma vez só; a sala continua mudando
 
-  return <iframe ref={frame} src="/pixel-fut/index.html?online=1&quadra=1" title="Quadra" allow="fullscreen; gamepad; autoplay"
+  return <iframe ref={frame} src={`/pixel-fut/index.html?online=1&quadra=1${areia ? "&areia=1" : ""}`} title="Quadra" allow="fullscreen; gamepad; autoplay"
     onLoad={() => frame.current?.focus()} className="min-h-0 w-full flex-1 border-0 bg-ink" />;
 }

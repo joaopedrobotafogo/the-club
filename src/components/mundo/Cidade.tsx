@@ -65,7 +65,7 @@ function ctTitulo(href: string) {
 export function Cidade({ inicio }: { inicio?: "ct" }) {
   const { me, kits, world, refresh, club } = useGame();
   const [ctPage, setCtPage] = useState<string | null>(null);
-  const [quadra, setQuadra] = useState(false);
+  const [quadra, setQuadra] = useState<{ id: string; nome: string; areia: boolean } | null>(null);
   const live = useLive("jogadores", "dia");
   const frame = useRef<HTMLIFrameElement>(null);
   const [st, setSt] = useState<MundoStatus | null>(null);
@@ -185,7 +185,8 @@ export function Cidade({ inicio }: { inicio?: "ct" }) {
       } else if (m.type === "theclub:sair" && e.source === frame.current?.contentWindow) {
         leave();
       } else if (m.type === "theclub:quadra" && e.source === frame.current?.contentWindow) {
-        send({ type: "theclub:soltar" }); setQuadra(true);
+        const q = m as { id?: string; nome?: string; areia?: boolean };
+        send({ type: "theclub:soltar" }); setQuadra({ id: String(q.id || "praca").replace(/[^a-z0-9-]/gi, "").slice(0, 30) || "praca", nome: String(q.nome || "Quadra").slice(0, 30), areia: !!q.areia });
       } else if (m.type === "theclub:ct" && e.source === frame.current?.contentWindow) {
         const href = String((m as { href?: string }).href ?? "");
         if (ctTitulo(href)) { send({ type: "theclub:soltar" }); setCtPage(href); }
@@ -268,7 +269,7 @@ export function Cidade({ inicio }: { inicio?: "ct" }) {
           </button>
         )}
 
-        {quadra && <Quadra onClose={() => { setQuadra(false); frame.current?.focus(); }} />}
+        {quadra && <Quadra key={quadra.id} id={quadra.id} nome={quadra.nome} areia={quadra.areia} onClose={() => { setQuadra(null); frame.current?.focus(); }} />}
 
         {/* prédio do CT aberto por cima (a página do site, sem o menu) */}
         {ctPage && (
