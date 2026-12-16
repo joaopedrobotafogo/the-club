@@ -97,7 +97,7 @@ export default function PartidaAoVivo({ params }: { params: Promise<{ id: string
 
   const loadLineups = useCallback(async () => {
     const sb = supabase();
-    const { data: lu } = await sb.from("lineups").select("club_id,formation,starters,bench,tactic,slots").eq("match_id", id);
+    const { data: lu } = await sb.from("lineups").select("club_id,formation,starters,bench,tactic,slots,captain_id").eq("match_id", id);
     const lus = (lu as Lineup[]) ?? [];
     setLineups(lus);
     const pids = lus.flatMap((l) => [...l.starters, ...l.bench]);

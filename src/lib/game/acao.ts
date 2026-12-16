@@ -11,7 +11,7 @@ export type FutLook = { skin: string; hair: string; style: string; beard: string
 export type FutPlayer = { pid: string; name: string; num: number; role: string; stats: FutStats; look: FutLook; energy: number };
 export type FutBench = { pid: string; name: string; num: number; pos: string; stats: FutStats; look: FutLook };
 export type FutKit = { primary: string; secondary: string; accent?: string; pattern?: string; shorts?: string; socks?: string; number?: string };
-export type FutTeam = { club: string; name: string; abbr: string; form: string; kit: FutKit; gk: FutKit; players: FutPlayer[]; bench: FutBench[];
+export type FutTeam = { club: string; name: string; abbr: string; form: string; kit: FutKit; gk: FutKit; players: FutPlayer[]; bench: FutBench[]; cap?: string | null;
   style?: "def" | "eq" | "of"; coach?: boolean; crest?: string | null };
 export type FutConfig = {
   role: "host" | "client"; myPid: string | null; minutes: number; halfSec: number; tod: string; tv: string; serie: string; occ: number;
@@ -114,7 +114,7 @@ export function futKit(k: KitDesign | null | undefined, club: ClubLite): FutKit 
 }
 
 
-export function buildFutTeam(club: ClubLite, lineup: { formation: string; starters: string[]; bench: string[]; slots?: string[] | null }, players: Record<string, Player>,
+export function buildFutTeam(club: ClubLite, lineup: { formation: string; starters: string[]; bench: string[]; slots?: string[] | null; captain_id?: string | null }, players: Record<string, Player>,
                              kit: KitDesign | null | undefined, gkKit: KitDesign | null | undefined): FutTeam {
   const form = futForm(lineup.formation);
   const st = lineup.starters.map((id) => players[id]).filter(Boolean).slice(0, 7);
@@ -135,7 +135,8 @@ export function buildFutTeam(club: ClubLite, lineup: { formation: string; starte
   });
   const k = futKit(kit, club);
   const g = gkKit?.primary ? futKit(gkKit, club) : { primary: "#f0c330", secondary: "#111111" };
-  return { club: club.id, name: futName(club.short_name), abbr: futName(club.tag || club.short_name).slice(0, 3), form, kit: k, gk: g, players: fp, bench };
+  const cap = lineup.captain_id && fp.some((p) => p.pid === lineup.captain_id) ? lineup.captain_id : null;   // capitão (fala pelo time no vestiário)
+  return { club: club.id, name: futName(club.short_name), abbr: futName(club.tag || club.short_name).slice(0, 3), form, kit: k, gk: g, players: fp, bench, cap };
 }
 
 /** reserva no formato do FUT7 (para a troca feita pelo painel do técnico) */
