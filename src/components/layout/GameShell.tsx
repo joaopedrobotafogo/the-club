@@ -105,6 +105,7 @@ export function GameShell({ children }: { children: React.ReactNode }) {
         <button onClick={logout} className="flex items-center gap-3 border-t border-line px-7 py-4 text-[15px] text-chalk/80 hover:bg-white/5 hover:text-chalk">
           <LogOut size={18} /> Sair
         </button>
+        <p className="border-t border-line px-5 py-3 text-center text-[11px] text-muted">Feito por Botafogo e Guilherme</p>
       </aside>
 
       <div className="min-w-0 flex-1">
@@ -170,6 +171,7 @@ export function GameShell({ children }: { children: React.ReactNode }) {
                 <LogOut size={22} /> Sair
               </button>
             </div>
+            <p className="mt-3 text-center text-[11px] text-muted">Feito por Botafogo e Guilherme</p>
           </div>
         </div>
       )}
