@@ -705,6 +705,143 @@
     else if (portaoLivre && falta < (player.inVeh ? 44 : 30)) entrarPeloPortao();
   };
 
+  // ---------------- THE PARK: portão na parede oeste e o parque com 2 quadras de futsal e 2 de areia ----------------
+  const PK1 = '#2f7a34', PK2 = '#f2c230';
+  function fazTorreParque() {
+    const H = 106;
+    return dayNight(64, H, (g, lit, r) => {
+      refletores(g, 8, 48, lit); rect(g, '#2a2f3a', 30, 8, 4, 4);
+      pedra(g, 2, 12, 60, H - 12, '#8a7a62', r);
+      rect(g, '#f4f4f4', 0, 12, 64, 4); rect(g, PK1, 0, 16, 64, 2);
+      disc(g, 32, 42, 23, shade(PK1, -.4)); disc(g, 32, 42, 22, '#eaf6e4');
+      rect(g, '#7a4a2a', 30, 44, 5, 14); disc(g, 32, 38, 12, '#2f8a3a'); disc(g, 28, 34, 7, '#3fa34a'); disc(g, 37, 35, 6, '#3fa34a'); disc(g, 33, 30, 5, '#5cbf5c');   // árvore
+      disc(g, 44, 54, 5, '#f4f4f4'); disc(g, 44, 54, 2, '#1c1512');   // bola
+      rect(g, shade(PK1, -.5), 3, 68, 58, 32); rect(g, PK2, 3, 68, 58, 1); rect(g, PK2, 3, 99, 58, 1);
+      letreiro(g, 'THE', 32, 70, 56, PK2, '#10141f'); letreiro(g, 'PARK', 32, 84, 56, '#ffffff', '#10141f');
+      rect(g, '#8a8f98', 0, H - 5, 64, 5);
+      if (lit) rect(g, 'rgba(255,220,130,.16)', 8, 20, 48, 46);
+    });
+  }
+  function fazTorreParqueBaixa() {
+    return dayNight(48, 46, (g, lit, r) => {
+      refletores(g, 8, 32, lit); pedra(g, 2, 8, 44, 38, '#8a7a62', r);
+      rect(g, '#f4f4f4', 0, 8, 48, 4); rect(g, PK1, 0, 12, 48, 2);
+      rect(g, shade(PK1, -.5), 8, 18, 32, 20); disc(g, 24, 28, 7, '#f4f4f4'); disc(g, 24, 28, 3, '#1c1512'); rect(g, '#f4f4f4', 22, 20, 4, 2);
+      rect(g, '#8a8f98', 0, 41, 48, 5);
+    });
+  }
+  function fazVaoOeste() {   // a rua some pra dentro do parque (escurece pra esquerda)
+    return dayNight(34, 64, (g) => { for (let i = 0; i < 34; i++) rect(g, `rgba(8,18,10,${(1 - i / 34).toFixed(2)})`, i, 0, 1, 64); }, 'rgba(0,0,0,0)');
+  }
+  let parkArte = null;
+  function pintarParque() {
+    const x = PARK_GATE.x, topo = PARK_GATE.y - 32, base = PARK_GATE.y + 32, lista = [];
+    const poe = (spr, px, by, chao) => lista.push({ spr, x: px, by, chao });
+    poe(fazVaoOeste(), x, base, 1);
+    const muro = fazMuro(80, PK1, PK2); poe(muro, x, topo - 90); poe(muro, x, base + 112);
+    const folha = fazFolha(PK2); poe(folha, x + 14, topo + 14); poe(folha, x + 14, base);
+    poe(fazTorreParque(), x, topo + 2); poe(fazTorreParqueBaixa(), x, base + 40);
+    const neve = (c, p) => { try { return window.natalNeve && !p.chao ? window.natalNeve(c, c.width >= 60 && c.height >= 44 ? 4 : 2) : c; } catch (_) { return c; } };
+    if (!parkArte) parkArte = lista.map((p) => { const o = placeSprite(p.spr, p.x, p.by); o.ct = 1; if (p.chao) o.key = PARK_GATE.y - 40; return o; });
+    lista.forEach((p, i) => { parkArte[i].img = neve(p.spr.day, p); parkArte[i].imgN = p.spr.night && neve(p.spr.night, p); });
+    try { mapArt = null; } catch (_) {}
+  }
+  const antesDoParque = buildWorld;
+  buildWorld = function () { antesDoParque(); pintarParque(); };
+  // chegou no portão do parque (a pé ou de carro): entra; o carro fica na avenida
+  let parqueLivre = false;
+  function entrarNoParque() {
+    if (player.inVeh) { const v = player.inVeh; v.x = PARK_GATE.x + 100; v.y = PARK_GATE.y + 16; v.ang = Math.PI; v.speed = 0; player.inVeh = null; }
+    soltarControles(); parqueLivre = false;
+    enterInterior('park', { x: PARK_GATE.x + 76, y: PARK_GATE.y - 8 });
+  }
+  const antesDoPortaoParque = updatePlayer;
+  updatePlayer = function (dt) {
+    antesDoPortaoParque(dt);
+    if (INT || fading) return;
+    const falta = player.x - PARK_GATE.x, naRua = Math.abs(player.y - PARK_GATE.y) < 34;
+    if (!naRua || falta > 62) parqueLivre = true;
+    else if (parqueLivre && falta < (player.inVeh ? 44 : 30)) entrarNoParque();
+  };
+
+  // sprites do parque
+  function postePk() { const [c, g] = cv(14, 62); rect(g, '#2a2f3a', 6, 8, 3, 54); rect(g, '#3a404c', 6, 8, 1, 54); rect(g, '#2a2f3a', 1, 2, 12, 7); rect(g, '#fff6c8', 2, 7, 10, 2); rect(g, '#2a2f3a', 4, 58, 7, 4); outline(c, '#1c1512'); return c; }
+  function bandeirinha(cor) { const [c, g] = cv(12, 22); rect(g, '#f4f4f4', 2, 2, 1, 20); for (let i = 0; i < 6; i++) rect(g, cor, 3, 2 + i, 8 - i, 1); outline(c, '#1c1512'); return c; }
+  function guardaSol(cor) { const [c, g] = cv(40, 40); rect(g, '#f4f4f4', 19, 10, 2, 30); for (let y = 0; y < 10; y++) { const w = 6 + y * 3.4 | 0; for (let x = 0; x < w; x++) rect(g, (x / 6 | 0) % 2 ? '#f4f4f4' : cor, 20 - (w >> 1) + x, 2 + y, 1, 1); } outline(c, '#1c1512'); addShadow(c, 20, 38, 12, 3); return c; }
+  function quiosque() { const [c, g] = cv(72, 64);
+    rect(g, '#8a5a32', 4, 28, 64, 30); for (let x = 4; x < 68; x += 6) rect(g, '#7a4a2a', x, 28, 1, 30); rect(g, '#d9b45a', 2, 26, 68, 6); rect(g, '#b8933f', 2, 31, 68, 1);
+    for (let y = 0; y < 18; y++) { const w = 20 + y * 3; rect(g, y % 4 < 2 ? '#c9a24a' : '#b8933f', 36 - (w >> 1), 6 + y, w, 1); } rect(g, '#6b4a2a', 8, 24, 3, 6); rect(g, '#6b4a2a', 61, 24, 3, 6);
+    rect(g, '#10141f', 14, 34, 44, 9); ptext(g, 'COCO', 36 - textW('COCO') / 2 | 0, 36, '#7dff7a');
+    for (const x of [12, 22, 50, 58]) { disc(g, x, 50, 4, '#3f8a2a'); rect(g, '#7dff7a', x - 1, 45, 2, 2); }
+    outline(c, '#1c1512'); addShadow(c, 36, 60, 30, 4); return c; }
+  function arquibancadaPk(w) { const [c, g] = cv(w, 30); for (let i = 0; i < 3; i++) { rect(g, '#5a5e66', 0, 8 + i * 7, w, 7); rect(g, ['#2f6fd6', '#f2c230', '#e0592b'][i], 0, 8 + i * 7, w, 3); rect(g, '#3a3f48', 0, 14 + i * 7, w, 1); } rect(g, '#3a3f48', 2, 2, 2, 6); rect(g, '#3a3f48', w - 4, 2, 2, 6); rect(g, '#9aa3ae', 0, 2, w, 2); outline(c, '#1c1512'); return c; }
+  function golPk(dir) { const [c, g] = cv(16, 44); const x0 = dir < 0 ? 0 : 2; for (let y = 2; y < 40; y += 3) rect(g, '#dfe7f2', x0 + 2, y, 12, 1); for (let x = x0 + 2; x < x0 + 14; x += 3) rect(g, '#dfe7f2', x, 2, 1, 38); const px = dir < 0 ? 12 : 2; rect(g, '#f4f4f4', px, 0, 2, 42); rect(g, '#f4f4f4', x0, 0, 14, 2); rect(g, '#f4f4f4', x0, 40, 14, 2); outline(c, '#1c1512'); return c; }
+
+  // quadra de cimento (alambrado, piso azul, linhas, traves com rede e refletores)
+  function quadraRua(S, X, Y, w, h, nome, id, lits) {
+    const g = S.g, br = '#f4f4f4', my = Y + h / 2, mx = X + w / 2;
+    rect(g, '#4a525e', X - 14, Y - 14, w + 28, h + 28); rect(g, '#7d8794', X - 12, Y - 12, w + 24, h + 24); for (let i = 0; i < 260; i++) rect(g, i % 2 ? '#737d8a' : '#8a94a1', X - 12 + (Math.random() * (w + 24) | 0), Y - 12 + (Math.random() * (h + 24) | 0), 1, 1);
+    rect(g, '#245a8e', X - 4, Y - 4, w + 8, h + 8); rect(g, '#2f6fae', X, Y, w, h); for (let x = X; x < X + w; x += 24) rect(g, '#3276b4', x, Y, 12, h);
+    rect(g, '#2a8a4a', X + 2, my - 34, 30, 68); rect(g, '#2a8a4a', X + w - 32, my - 34, 30, 68);   // áreas em verde
+    rect(g, br, X, Y, w, 2); rect(g, br, X, Y + h - 2, w, 2); rect(g, br, X, Y, 2, h); rect(g, br, X + w - 2, Y, 2, h); rect(g, br, mx - 1, Y, 2, h);
+    for (let a = 0; a < 6.3; a += .04) { rect(g, br, mx + Math.cos(a) * 22 | 0, my + Math.sin(a) * 22 | 0, 2, 1); }
+    disc(g, mx, my, 2, br); for (const s of [-1, 1]) { const ex = s < 0 ? X + 32 : X + w - 34; rect(g, br, ex, my - 34, 2, 68); rect(g, br, s < 0 ? X : ex, my - 34, 32, 2); rect(g, br, s < 0 ? X : ex, my + 32, 32, 2); disc(g, s < 0 ? X + 46 : X + w - 46, my, 1, br); }
+    rect(g, '#10141f', mx - 30, Y + h + 2, 60, 9); ptext(g, nome.toUpperCase(), mx - textW(nome.toUpperCase()) / 2 | 0, Y + h + 4, '#ffd23f');
+    S.put(golPk(-1), X - 14, my + 22, 0); S.put(golPk(1), X + w - 2, my + 22, 0); S.block(X - 12, my - 22, 10, 44); S.block(X + w + 2, my - 22, 10, 44);
+    // alambrado: em cima é alto (vê a tela), dos lados e embaixo só os postes; portãozinho no meio de baixo
+    const tela = (x, y, ww, hh) => { for (let yy = y; yy < y + hh; yy += 3) for (let xx = x + ((yy / 3) & 1); xx < x + ww; xx += 3) rect(g, 'rgba(220,230,240,.55)', xx, yy, 1, 1); };
+    rect(g, '#1f5a46', X - 14, Y - 30, w + 28, 2); tela(X - 14, Y - 28, w + 28, 14); for (let x = X - 14; x <= X + w + 14; x += 24) rect(g, '#1f5a46', x, Y - 30, 2, 18);
+    for (const sx of [X - 14, X + w + 12]) { rect(g, '#1f5a46', sx, Y - 14, 2, h + 28); for (let y = Y - 14; y < Y + h + 14; y += 24) rect(g, '#2f7d62', sx - 1, y, 4, 3); }
+    rect(g, '#1f5a46', X - 14, Y + h + 12, w / 2 - 6, 2); rect(g, '#1f5a46', mx + 20, Y + h + 12, w / 2 - 6, 2);
+    S.block(X - 14, Y - 30, w + 28, 16); S.block(X - 16, Y - 14, 4, h + 28); S.block(X + w + 12, Y - 14, 4, h + 28); S.block(X - 14, Y + h + 12, w / 2 - 6, 4); S.block(mx + 20, Y + h + 12, w / 2 - 6, 4);
+    for (const [px, by] of [[X - 20, Y - 12], [X + w + 8, Y - 12], [X - 20, Y + h + 22], [X + w + 8, Y + h + 22]]) { S.put(postePk(), px, by, 6); S.light(px + 7, by - 52, 70, '#fff6d8'); }
+    S.light(mx, my, 120, '#fff6d8');
+    S.act(mx, Y + h + 18, 'quadra', { r: 34, quadra: id, nome, areia: false }); S.act(mx, my, 'quadra', { r: 70, quadra: id, nome, areia: false });
+  }
+  // quadra de areia (cordas azuis, bandeirinhas, traves, coqueiros e guarda-sol)
+  function quadraAreia(S, X, Y, w, h, nome, id, r) {
+    const g = S.g, rope = '#2a6fd6', my = Y + h / 2, mx = X + w / 2;
+    rect(g, '#d9bd80', X - 26, Y - 26, w + 52, h + 52); for (let i = 0; i < 1400; i++) rect(g, ['#c9a86a', '#e8d29c', '#d4b676', '#f0dcae'][i % 4], X - 26 + (r() * (w + 52) | 0), Y - 26 + (r() * (h + 52) | 0), 1, 1);
+    for (let i = 0; i < 40; i++) { const x = X + r() * w | 0, y = Y + r() * h | 0; rect(g, '#c4a466', x, y, 3, 1); }   // pegadas na areia
+    rect(g, rope, X, Y, w, 2); rect(g, rope, X, Y + h - 2, w, 2); rect(g, rope, X, Y, 2, h); rect(g, rope, X + w - 2, Y, 2, h); rect(g, rope, mx - 1, Y, 2, h);
+    for (let a = 0; a < 6.3; a += .05) rect(g, rope, mx + Math.cos(a) * 18 | 0, my + Math.sin(a) * 18 | 0, 2, 1);
+    for (const s of [-1, 1]) { const ex = s < 0 ? X + 30 : X + w - 32; rect(g, rope, ex, my - 30, 2, 60); rect(g, rope, s < 0 ? X : ex, my - 30, 30, 2); rect(g, rope, s < 0 ? X : ex, my + 28, 30, 2); }
+    rect(g, '#10141f', mx - 30, Y + h + 6, 60, 9); ptext(g, nome.toUpperCase(), mx - textW(nome.toUpperCase()) / 2 | 0, Y + h + 8, '#ffd23f');
+    S.put(golPk(-1), X - 14, my + 22, 0); S.put(golPk(1), X + w - 2, my + 22, 0); S.block(X - 12, my - 22, 10, 44); S.block(X + w + 2, my - 22, 10, 44);
+    for (const [fx, fy] of [[X - 6, Y + 2], [X + w - 6, Y + 2], [X - 6, Y + h + 2], [X + w - 6, Y + h + 2]]) S.put(bandeirinha(fx < mx ? '#e0592b' : '#f2c230'), fx, fy, 0);
+    S.put(makeTree(77 + X, 'palm'), X - 64, Y + 40, 8); S.put(makeTree(91 + Y, 'palm'), X + w + 20, Y + h - 6, 8);
+    S.put(guardaSol('#e23b3b'), X + w + 10, Y + 34, 4);
+    S.light(mx, my, 110, '#ffe9b0');
+    S.act(mx, Y + h + 20, 'quadra', { r: 34, quadra: id, nome, areia: true }); S.act(mx, my, 'quadra', { r: 70, quadra: id, nome, areia: true });
+  }
+  SCENES.park = function () {
+    const r = mulberry(5150);
+    const S = mkRoom({ id: 'park', name: 'The Park', sub: 'Futsal no cimento e futebol de areia', w: 56, h: 37, wallH: 1, floor: 'grass', f1: '#56a548', side: '#2e5a26', outdoor: 1, mat: '#8a8f98' });
+    const g = S.g, W = S.W, H = S.H;
+    rect(g, '#2e6a2a', 0, 0, W, 16); for (let x = -4; x < W + 8; x += 12) { disc(g, x, 12, 8, '#2f7a34'); disc(g, x + 5, 9, 5, '#3c8f3d'); }   // cerca viva
+    const via = (x, y, w, h) => paintFloor(g, x, y, w, h, 'concrete', '#d9d2c3');
+    via(W / 2 - 16, 250, 32, H - 250); via(16, 262, W - 32, 26); via(W / 2 - 60, 220, 120, 70);
+    // placa de entrada no meio
+    rect(g, '#5a3a22', W / 2 - 62, 26, 124, 34); rect(g, '#7a4a2a', W / 2 - 60, 28, 120, 30); rect(g, PK1, W / 2 - 56, 31, 112, 24); letreiro(g, 'THE PARK', W / 2, 35, 104, PK2, '#10141f');
+    S.block(W / 2 - 62, 26, 124, 34);
+    // praça do meio: árvore grande, bancos e bebedouro
+    disc(g, W / 2, 255, 26, '#cfc6b4'); disc(g, W / 2, 255, 22, '#bfb6a2');
+    S.put(makeTree(31, 'round'), W / 2 - 20, 262, 10); S.put(makeBancoPraca(), W / 2 - 64, 300, 6); S.put(makeBancoPraca(), W / 2 + 32, 300, 6);
+    S.put(quiosque(), W / 2 + 70, 212, 12); S.put(makeLampiao(), W / 2 - 36, 236, 6); S.put(makeLampiao(), W / 2 + 26, 236, 6);
+    S.light(W / 2 - 23, 200, 50, '#ffe3a0'); S.light(W / 2 + 39, 200, 50, '#ffe3a0'); S.light(W / 2 + 106, 190, 60, '#ffcf7a');
+    // as quatro quadras: futsal na esquerda, areia na direita
+    const qw = 232, qh = 136;
+    quadraRua(S, 44, 92, qw, qh, 'Quadra 1', 'park-rua1', 1); quadraRua(S, 44, 352, qw, qh, 'Quadra 2', 'park-rua2', 0);
+    quadraAreia(S, W - qw - 44, 92, qw, qh, 'Areia 1', 'park-areia1', r); quadraAreia(S, W - qw - 44, 352, qw, qh, 'Areia 2', 'park-areia2', r);
+    // árvores e canteiros pelo parque
+    for (const [x, y, k] of [[W / 2 - 110, 120, 'round'], [W / 2 + 96, 128, 'round'], [W / 2 - 100, 420, 'ipe'], [W / 2 + 104, 440, 'round'], [W / 2 - 40, 520, 'bush'], [W / 2 + 40, 520, 'bush'], [20, 330, 'bush'], [W - 30, 330, 'bush']]) S.put(makeTree(x + y, k === 'ipe' ? 'round' : k), x, y, k === 'bush' ? 0 : 8);
+    // gente no parque
+    for (let i = 0; i < 6; i++) S.npc(W / 2 - 80 + r() * 160, 300 + r() * 200, i % 4, 'wander', randLook(r, 'city'));
+    for (const [x, y] of [[120, 280], [214, 282], [W - 120, 280], [W - 214, 282], [W / 2 + 60, 230]]) S.npc(x, y, 3, 'stand', randLook(r, 'city'));
+    S.light(W / 2, H - 40, 70, '#ffe3a0');
+    return S;
+  };
+
   // ---------------- estacionamento VIP e a fila dos craques ----------------
   // As falas são inventadas pro jogo, só resenha.
   const CRAQUES = [

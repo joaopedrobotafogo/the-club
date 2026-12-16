@@ -141,7 +141,7 @@ function str(s, x, y, c, k = 1, al = 'l', g = C, sh = true) {
 }
 
 // ---------- ESTÁDIO ----------
-let CROWD = .965, TURF = ['#256b34', '#2f8a42', '#37984b'];
+let CROWD = .965, TURF = ['#256b34', '#2f8a42', '#37984b'], LINHA = '#e8f4e6';
 let bg, crowd, OX, OY, TOP = 118;
 const wx = x => Math.round(OX + x * PX - cam.rx), wy = z => Math.round(OY + z * PZ - cam.ry);
 function buildStadium() {
@@ -150,7 +150,7 @@ function buildStadium() {
   for (let i = -2; i < n + 2; i++) r(x0 + i * fw / n, TOP - 30, Math.ceil(fw / n), H, TURF[i & 1 ? 1 : 2]);
   let seed = 7; const rn = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   for (let i = 0; i < W * H / 26; i++) { const x = rn() * W | 0, y = TOP - 30 + rn() * (H - TOP) | 0; g.fillStyle = rn() < .5 ? '#ffffff12' : '#0a3a1a1c'; g.fillRect(x, y, 1, rn() < .6 ? 2 : 1); }
-  const L = '#e8f4e6', X = x => Math.round(OX + x * PX), Y = z => Math.round(OY + z * PZ);
+  const L = LINHA, X = x => Math.round(OX + x * PX), Y = z => Math.round(OY + z * PZ);
   const box = (a, b, c, d) => { const l = Math.min(X(a), X(c)), t = Math.min(Y(b), Y(d)), w = Math.abs(X(c) - X(a)), h = Math.abs(Y(d) - Y(b)); r(l, t, w + 2, 1, L); r(l, t + h, w + 2, 1, L); r(l, t, 2, h, L); r(l + w, t, 2, h, L); };
   const arc = (cx, cz, rad, a0, a1, lim) => { for (let a = a0; a < a1; a += .004) { const x = cx + Math.cos(a) * rad, z = cz + Math.sin(a) * rad; if (lim && !lim(x)) continue; r(X(x), Y(z), 2, 1, L); } };
   box(-HX, -HZ, HX, HZ); r(X(0), Y(-HZ), 2, fh, L); arc(0, 0, HX > 40 ? 9.15 : 6, 0, TAU); r(X(0) - 1, Y(0) - 1, 4, 3, L);
