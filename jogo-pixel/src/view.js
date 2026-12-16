@@ -177,6 +177,9 @@ function drawGoal(s, front) {
 }
 
 // ---------- EFEITOS ----------
+let FESTA = 0;   // 0 jogo normal, 1 decisivo (quartas, semi, acesso), 2 a final: quanto maior, mais confete e fogos
+// fogos de artifício por cima da torcida (na tela): sobe o rojão e estoura
+const fogos = (n, t) => { const k = KITS[CFG.kit[t ?? 0]] || KITS[0]; for (let i = 0; i < n && fx.length < 460; i++) fx.push({ fw: 1, x: rnd(.06, .94), y: rnd(.06, .26), t: -rnd(0, .5), l: 1.25, c: [k.a, k.b, '#ffd23f', '#ffffff', '#ff5a5a'][i % 5] }); };
 let fx = [], trail = [], ghosts = [], pops = [], marks = [], lines2 = [], msg = null, wipe = 0, flashT = 0, hitstop = 0, excite = 0;
 const puff = (x, z, n, cols, o = {}) => { for (let i = 0; i < n && fx.length < 420; i++) fx.push({ x: x + rnd(-.15, .15), z: z + rnd(-.1, .1), y: o.y || 0, vx: (o.dx || 0) + rnd(-1, 1) * (o.sp || 1), vz: (o.dz || 0) + rnd(-1, 1) * (o.sp || 1), vy: rnd(.3, 1) * (o.up ?? 2), l: rnd(.5, 1) * (o.l || .45), t: 0, c: cols[Math.random() * cols.length | 0], g: o.g ?? 9, s: o.s || 1 }); };
 const GRASS = ['#5fc26a', '#1d6b30', '#8a6a3a', '#2f8a42'], DUST = ['#d9e6c4', '#b8cf9e', '#e9f2da'];
@@ -205,14 +208,14 @@ function events() {
     else if (e.type === 'net') { bulge = { s: e.sx, x: e.x, y: e.y, z: e.z, a: Math.min(1.6, e.v / 12), t: 0 }; sfx('net'); }
     else if (e.type === 'whistle') { say(e.label, e.sub, e.kind === 'off' ? 2.3 : 1.3); if (e.kind === 'off') msg.low = e.lx != null && dirOf(1 - e.team) > 0 ? .84 : .2; sfx('whistle'); whistleLines(e); } else if (e.type === 'foul') { sfx('tackle'); puff(e.x, e.z, 16, GRASS, { sp: 2, up: 3 }); } else if (e.type === 'wipe') wipe = .55;
     else if (e.type === 'goal' && MG) { cam.sh = .3; excite = 2; sfx('goal'); const c = KITS[CFG.kit[e.team]]; for (let i = 0; i < (e.team ? 0 : 45); i++) fx.push({ conf: 1, x: rnd(0, 1), y: rnd(-.5, 0), t: 0, l: 2, v: rnd(.35, .7), w: rnd(0, 6), c: [c.a, c.b, '#ffd23f'][i % 3] }); }
-    else if (e.type === 'goal') { TV.gc = { t: 0, team: e.team, num: e.own ? 0 : e.p.num, name: e.own ? tvName(KITS[CFG.kit[e.team]]) : e.p.name, own: !!e.own, min: ONL ? ONL.min() : M.clock / (CFG.mins * 60) * 90 | 0 }; say('GOOOL!', e.p.name + (e.own ? ' (contra)' : '') + '  ' + (ONL ? ONL.min() : M.clock / (CFG.mins * 60) * 90 | 0) + ' MIN', 3.2); cam.sh = .4; flashT = .18; excite = 2.5; sfx('goal'); for (let i = 0; i < 90; i++) fx.push({ conf: 1, x: rnd(0, 1), y: rnd(-.5, 0), t: 0, l: 4, v: rnd(.25, .5), w: rnd(0, 6), c: [KITS[CFG.kit[e.team]].a, KITS[CFG.kit[e.team]].b, '#ffd23f'][i % 3] }); }
+    else if (e.type === 'goal') { TV.gc = { t: 0, team: e.team, num: e.own ? 0 : e.p.num, name: e.own ? tvName(KITS[CFG.kit[e.team]]) : e.p.name, own: !!e.own, min: ONL ? ONL.min() : M.clock / (CFG.mins * 60) * 90 | 0 }; say('GOOOL!', e.p.name + (e.own ? ' (contra)' : '') + '  ' + (ONL ? ONL.min() : M.clock / (CFG.mins * 60) * 90 | 0) + ' MIN', 3.2); cam.sh = .4; flashT = .18; excite = 2.5 + FESTA * .5; sfx('goal'); if (FESTA) { fogos(FESTA > 1 ? 12 : 4, e.team); flashT = .26; } for (let i = 0; i < 90 + FESTA * 70; i++) fx.push({ conf: 1, x: rnd(0, 1), y: rnd(-.5, 0), t: 0, l: 4, v: rnd(.25, .5), w: rnd(0, 6), c: [KITS[CFG.kit[e.team]].a, KITS[CFG.kit[e.team]].b, '#ffd23f'][i % 3] }); }
   }
   EV.length = 0;
 }
 const say = (a, b, t) => msg = { a, b, t: 0, T: t };
 function stepFx(dt) {
   stepLines(dt); tvStep(dt);
-  for (const f of fx) { f.t += dt; if (f.ring || f.conf) continue; f.vy -= f.g * dt; f.x += f.vx * dt; f.z += f.vz * dt; f.y = Math.max(0, f.y + f.vy * dt); if (f.y <= 0) { f.vx *= .85; f.vz *= .85; } }
+  for (const f of fx) { f.t += dt; if (f.ring || f.conf || f.fw) continue; f.vy -= f.g * dt; f.x += f.vx * dt; f.z += f.vz * dt; f.y = Math.max(0, f.y + f.vy * dt); if (f.y <= 0) { f.vx *= .85; f.vz *= .85; } }
   fx = fx.filter(f => f.t < f.l); for (const a of [pops, ghosts, marks, lines2]) for (const p of a) p.t += dt;
   pops = pops.filter(p => p.t < .9); ghosts = ghosts.filter(p => p.t < .22); marks = marks.filter(m => m.t < 6); lines2 = lines2.filter(l => l.t < .18);
   if (bulge) { bulge.t += dt; bulge.a *= Math.pow(.02, dt); if (bulge.t > 1) bulge = null; } if (ball.tg) { ball.tg.t += dt; if (ball.owner || ball.tg.t > 3) ball.tg = null; }
@@ -266,7 +269,7 @@ function world() {
   for (const h of ghosts) { C.globalAlpha = .4 * (1 - h.t / .22); const x = wx(h.x); if (h.m) { C.save(); C.translate(x, 0); C.scale(-1, 1); C.drawImage(h.spr, -AX - 1, wy(h.z) - AY); C.restore(); } else C.drawImage(h.spr, x - AX, wy(h.z) - AY); C.globalAlpha = 1; }
   const L = P.map(p => [p.z, () => drawPlayer(p)]); L.push([ball.z + (ball.owner && Math.sin(ball.owner.yaw) < -.5 ? -.1 : .12), () => { drawTrail(); drawBall(); }], [GW / 2 + .05, () => { drawGoal(-1, 1); drawGoal(1, 1); }]); if (LN && !noLines()) for (const q of LN) L.push([q.z, () => drawLinesman(q)]); L.sort((a, b) => a[0] - b[0]); for (const l of L) l[1]();
   for (const l of lines2) { const p = l.p, v = hyp(p.vx, p.vz) || 1, n = 12 + l.t * 60; C.globalAlpha = .6 * (1 - l.t / .18); for (let i = 0; i < n; i++) R(wx(p.x + l.o) - p.vx / v * (9 + i), wy(p.z) - l.y * PY - p.vz / v * (9 + i) * .6, 1, 1, '#fff'); C.globalAlpha = 1; }
-  for (const f of fx) { if (f.conf) continue; const x = wx(f.x), y = wy(f.z) - f.y * PY, k = f.t / f.l; if (f.ring) { const r = Math.round(2 + f.r * k); C.globalAlpha = 1 - k; ell(x, Math.round(y - 2), r, Math.max(2, Math.round(r * .6)), f.c); C.globalAlpha = 1; } else R(x, y, k < .6 ? 2 : 1, k < .4 ? 2 : 1, f.c); }
+  for (const f of fx) { if (f.conf || f.fw) continue; const x = wx(f.x), y = wy(f.z) - f.y * PY, k = f.t / f.l; if (f.ring) { const r = Math.round(2 + f.r * k); C.globalAlpha = 1 - k; ell(x, Math.round(y - 2), r, Math.max(2, Math.round(r * .6)), f.c); C.globalAlpha = 1; } else R(x, y, k < .6 ? 2 : 1, k < .4 ? 2 : 1, f.c); }
   if (hu && c && M.state !== 'goal') { const x = wx(c.x), y = wy(c.z) - 34 - Math.round(c.y * PY) + Math.round(Math.sin(time * 6)); for (let i = 0; i < 4; i++) { R(x - 4 + i, y + i, 8 - i * 2 + 1, 1, '#47e584'); } R(x - 5, y - 1, 11, 1, OUT); yellowTag(c, x + (str(c.name, x, y - 8, '#fff', 1, 'c') >> 1) + 3, y - 9); if (M.state === 'play' && ball.owner && ball.owner !== c && ball.owner.team === c.team && offside(c)) str('IMPEDIDO', x, y - 17, '#ff7a6b', 1, 'c');
     if (CFG.assist) { if (M.charge >= 0 && M.curl) str('CURVA', x, y + 42, '#ff5ad0', 1, 'c'); } else if (M.charge >= 0) { const w = 28, v = M.charge; R(x - 15, y + 42, w + 2, 6, OUT); R(x - 14, y + 43, w, 4, '#3a4358'); R(x - 14, y + 43, Math.round(w * v), 4, M.ck !== 'K' ? { J: '#4cc9ff', L: '#b8f04a', I: '#ffd23f' }[M.ck] : M.curl ? '#ff5ad0' : v > .9 ? '#ff3d2e' : v > .65 ? '#ff9a3c' : '#ffd23f'); if (M.ck === 'K') R(x - 14 + Math.round(w * .88), y + 42, 1, 6, '#fff'); else { const q = mine() && aimed(c), kd = kindOf(); if (q) { const i = x - 15 + Math.round(w * dPow(kd, dist(c, q) + (kd === 'thru' ? 7 : 0))); R(i - 1, y + 40, 4, 10, OUT); R(i, y + 41, 2, 8, '#fff'); } } str(M.ck === 'K' ? 'CHUTE' : { pass: 'PASSE', thru: 'ENFIADA', lob: 'LANCAMENTO', throw: 'LATERAL' }[kindOf()], x, y + 34, '#fff', 1, 'c'); if (M.curl) str('CURVA', x, y + 50, '#ff5ad0', 1, 'c'); }
     if (mine() && M.state !== 'play' && hyp(IN.x, IN.z) > .2) for (let i = 3; i < 12; i++) R(wx(c.x + IN.x * i * .5), wy(c.z + IN.z * i * .5), 2, 1, '#ffd23f'); }
@@ -290,6 +293,11 @@ function hud() {
 }
 function overlay() {
   for (const f of fx) if (f.conf) R(f.x * VW + Math.sin(f.t * 3 + f.w) * 5, (f.y + f.t * f.v) * VH, Math.sin(f.t * 8 + f.w) > 0 ? 3 : 2, 2, f.c);
+  for (const f of fx) { if (!f.fw || f.t < 0) continue; const X = Math.round(f.x * VW), Y = Math.round(f.y * VH);
+    if (f.t < .35) { const k = f.t / .35, y = Math.round(Y + (1 - k) * VH * .3); R(X, y, 2, 3, '#fff2b0'); R(X, y + 3, 1, 4, '#ffb34766'); continue; }   // o rojão subindo
+    const k = (f.t - .35) / (f.l - .35), r = 4 + k * 24, a = Math.max(0, 1 - k * k); C.globalAlpha = a;
+    for (let i = 0; i < 14; i++) { const ang = i / 14 * 6.283, x = X + Math.cos(ang) * r, y = Y + Math.sin(ang) * r + k * k * 10; R(x, y, 2, 2, i % 2 ? f.c : '#ffffff'); R(x - Math.cos(ang) * 4, y - Math.sin(ang) * 4, 1, 1, f.c); }
+    if (k < .2) { R(X - 3, Y - 3, 6, 6, '#ffffff'); } C.globalAlpha = 1; }
   if (msg && !rep) { const k = Math.min(1, msg.t / .18), e = msg.T - msg.t < .2 ? (msg.T - msg.t) / .2 : 1, big = msg.a.startsWith('GOOO'), s = big ? MG ? 6 : 8 : msg.low ? 3 : 5, h = Math.round((s * 5 + 30) * Math.min(k, e)), y = Math.round(VH * (msg.low || (M.kv && s < 8 ? .17 : .36))); C.globalAlpha = .85; R(0, y - h / 2, VW, h, '#0b1120'); C.globalAlpha = 1; R(0, y - h / 2, VW, 2, '#ffd23f'); R(0, y + h / 2 - 2, VW, 2, '#ffd23f'); if (k === 1 && e === 1) { str(msg.a, VW / 2 + (msg.t < .3 ? rnd(-2, 2) : 0), y - s * 2.5 - (msg.b ? 5 : 0), big && Math.floor(time * 8) & 1 ? '#47e584' : '#fff', s, 'c'); if (msg.b) str(msg.b, VW / 2, y + s * 2.5 + 1, '#ffd23f', 1, 'c'); } }
   if (wipe > 0) { const k = 1 - wipe / .55, w = VW + 80, x = Math.round(lerp(-w, VW, k)); R(x, 0, w, VH, '#2450e0'); R(x - 14, 0, 10, VH, '#ffd23f'); R(x + w + 4, 0, 10, VH, '#47e584'); str('THE CLUB', x + w / 2, VH / 2 - 12, '#fff', 5, 'c'); }
   if (flashT > 0) { C.globalAlpha = flashT * 3; R(0, 0, VW, VH, '#fff'); C.globalAlpha = 1; }

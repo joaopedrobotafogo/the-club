@@ -12,7 +12,7 @@ import type { ClubLite } from "@/lib/game/match";
 import type { Player } from "@/lib/game/types";
 import type { KitDesign } from "@/lib/game/pixel";
 
-type Lineup = { club_id: string; formation: string; starters: string[]; bench: string[]; tactic?: { subs?: unknown[] } | null };
+type Lineup = { club_id: string; formation: string; starters: string[]; bench: string[]; slots?: string[] | null; tactic?: { subs?: unknown[] } | null };
 export type GameClock = { min: number; sec: number; half: number; ht: boolean; end: boolean; home: number; away: number };
 type Entrada = { status: string; mode: string; host: boolean; host_sid: string | null; minute: number; minutes: number; home_goals: number; away_goals: number };
 type FromGame =

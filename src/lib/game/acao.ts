@@ -1,5 +1,6 @@
 // Monta a partida do FUT7 com os dados do The Club: os 7 titulares (formação e posição),
 // nomes, números, a aparência montada, os atributos (0–99 → 1–10 do jogo) e os uniformes.
+import { slotPenalty } from "@/lib/game/posicoes";
 import type { Player } from "./types";
 import type { KitDesign } from "./pixel";
 import { SKINS, HAIR_COLORS, BOOT_COLORS } from "./pixel";
@@ -14,12 +15,14 @@ export type FutTeam = { club: string; name: string; abbr: string; form: string; 
   style?: "def" | "eq" | "of"; coach?: boolean; crest?: string | null };
 export type FutConfig = {
   role: "host" | "client"; myPid: string | null; minutes: number; halfSec: number; tod: string; tv: string; serie: string; occ: number;
-  imp: string; atmo: string; trophy: boolean; tvBrand: { name: string; col: string } | null; diff?: string; solo?: boolean;
+  imp: string; atmo: string; trophy: boolean; festa?: number; fase?: string | null; tvBrand: { name: string; col: string } | null; diff?: string; solo?: boolean;
   teams: [FutTeam, FutTeam]; humans: string[]; resume: { half: number; clock: number; score: [number, number] } | null;
 };
 /** o que o banco diz do jogo (match_tick.fut): horário, peso, emissora, estilo e quem tem técnico de verdade */
 export type MatchFut = {
   tod: "dia" | "tarde" | "noite"; imp: "amistoso" | "liga" | "final"; atmo: "amistoso" | "liga" | "final"; trophy: boolean;
+  /** tamanho da festa (0 normal, 1 decisivo, 2 final) e o nome da fase para o placar da TV */
+  festa?: number; fase?: string | null;
   tv: "cazetv" | "donos" | "ge" | "espn"; serie: string;
   style: { home: "def" | "eq" | "of"; away: "def" | "eq" | "of" }; coach: { home: boolean; away: boolean };
 };
@@ -31,10 +34,16 @@ const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 /** 30 → 1 … 90 → 10 (o jogador recém-criado tem ~45 nos atributos da posição ≈ 3,3) */
 const scale = (x: number) => Math.round(clamp(1 + ((x - 30) * 9) / 60, 1, 10) * 10) / 10;
 
-export function futStats(p: Player): FutStats {
+/** perda = overall que ele perde jogando fora da posição (posicoes.ts): os atributos caem na mesma proporção */
+export function futStats(p: Player, perda = 0): FutStats {
   const a = p.attrs as unknown as Record<string, number>;
   const v = (k: string) => a[k] ?? 40;
   const gk = p.position === "GOL";
+  if (perda > 0) {
+    const f = clamp(((p.overall || 60) - perda) / (p.overall || 60), 0.45, 1), base = futStats(p);
+    return { vel: Math.max(1, Math.round(base.vel * f * 10) / 10), chute: Math.max(1, Math.round(base.chute * f * 10) / 10),
+      passe: Math.max(1, Math.round(base.passe * f * 10) / 10), defesa: Math.max(1, Math.round(base.defesa * f * 10) / 10) };
+  }
   return {
     vel: scale(v("velocidade") * 0.6 + v("agilidade") * 0.25 + v("conducao") * 0.15),
     chute: scale(v("chute") * 0.45 + v("precisao") * 0.4 + v("cabeceio") * 0.15),
@@ -73,9 +82,13 @@ export function futForm(f: string | null | undefined) {
 }
 const LINE: Record<string, number> = { GOL: 0, ZAG: 1, LAT: 1, VOL: 2, MEI: 2, PON: 3, ATA: 3 };
 
+/** a prancheta do técnico mandou as posições: os titulares já vêm em ordem (goleiro, defesa, meio, ataque, da esquerda pra direita) */
+const prancheta = (starters: unknown[], slots?: string[] | null): slots is string[] => !!slots && slots.length === 7 && starters.length === 7;
+
 /** distribui os 7 titulares nas posições do FUT7 (goleiro, linha de trás, meio e frente) */
-export function futRoles(starters: Player[], form: string): string[] {
+export function futRoles(starters: Player[], form: string, fixos?: string[] | null): string[] {
   const lines = FORM_ROLES[form];
+  if (prancheta(starters, fixos)) return ["GOL", ...lines.flat()];
   const roles: string[] = new Array(starters.length).fill("");
   const gkI = starters.findIndex((p) => p.position === "GOL");
   const gi = gkI >= 0 ? gkI : 0;
@@ -101,17 +114,18 @@ export function futKit(k: KitDesign | null | undefined, club: ClubLite): FutKit 
 }
 
 
-export function buildFutTeam(club: ClubLite, lineup: { formation: string; starters: string[]; bench: string[] }, players: Record<string, Player>,
+export function buildFutTeam(club: ClubLite, lineup: { formation: string; starters: string[]; bench: string[]; slots?: string[] | null }, players: Record<string, Player>,
                              kit: KitDesign | null | undefined, gkKit: KitDesign | null | undefined): FutTeam {
   const form = futForm(lineup.formation);
   const st = lineup.starters.map((id) => players[id]).filter(Boolean).slice(0, 7);
-  const roles = futRoles(st, form);
+  const slots = prancheta(st, lineup.slots) && lineup.starters.length === 7 ? lineup.slots : null;
+  const roles = futRoles(st, form, slots);
   const used = new Set<number>();
   const fp: FutPlayer[] = st.map((p, i) => {
     let num = p.shirt_number ?? ROLE_NUM[roles[i]] ?? i + 2;
     while (used.has(num)) num++;
     used.add(num);
-    return { pid: p.id, name: futName(p.nickname), num, role: roles[i], stats: futStats(p), look: futLook(p), energy: clamp((p.condition ?? 100) / 100, 0.55, 1) };
+    return { pid: p.id, name: futName(p.nickname), num, role: roles[i], stats: futStats(p, slots ? slotPenalty(p, slots[i]) : 0), look: futLook(p), energy: clamp((p.condition ?? 100) / 100, 0.55, 1) };
   });
   const bench: FutBench[] = lineup.bench.map((id) => players[id]).filter(Boolean).slice(0, 5).map((p, i) => {
     let num = p.shirt_number ?? 12 + i;
@@ -155,7 +169,7 @@ export function futConfig(o: {
   const away = f ? { ...o.away, style: f.style.away, coach: f.coach.away } : o.away;
   return {
     role: o.role, myPid: o.myPid, minutes: o.minutes, halfSec, tod: f?.tod ?? (["dia", "tarde", "noite"] as const)[sorteio(`hora:${o.matchId}`) % 3], tv: tvs[sorteio(`tv:${o.matchId}`) % tvs.length],
-    tvBrand: null, imp: f?.imp ?? "liga", atmo: f?.atmo ?? f?.imp ?? "liga", trophy: !!f?.trophy,
+    tvBrand: null, imp: f?.imp ?? "liga", atmo: f?.atmo ?? f?.imp ?? "liga", trophy: !!f?.trophy, festa: f?.festa ?? 0, fase: f?.fase ?? null,
     serie: o.serie ?? f?.serie ?? "A", occ, teams: [home, away], humans: o.humans, resume, solo: o.solo,
   };
 }

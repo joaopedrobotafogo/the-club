@@ -12,7 +12,7 @@ import type { ClubLite, MatchLobbyState } from "@/lib/game/match";
 import type { KitDesign } from "@/lib/game/pixel";
 import type { Player } from "@/lib/game/types";
 
-type Lineup = { club_id: string; formation: string; starters: string[]; bench: string[]; tactic?: { subs?: unknown[] } | null };
+type Lineup = { club_id: string; formation: string; starters: string[]; bench: string[]; slots?: string[] | null; tactic?: { subs?: unknown[] } | null };
 
 export function MatchLobby({ matchId, lobby, home, away, userId, coachClub, lineups, players, kits, styles, offset, onChanged }: {
   matchId: string; lobby: MatchLobbyState; home: ClubLite; away: ClubLite; userId: string | null;

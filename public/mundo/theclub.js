@@ -179,7 +179,9 @@
     if (it && it.cedo) { chegarCedo(); return; }
     if (it && it.craque) { abrirPapo(it.craque); return; }
     if (it && it.kind === 'place') { lugar(it); return; }
-    if (it && it.kind === 'house' && casaBase() !== it.id) { toast(`${HOUSES[it.id].nome}: compre no menu (Tab) → Casa`); return; }
+    if (it && it.kind === 'house' && casaBase() !== it.id) { toast(`${HOUSES[it.id].nome}: compre no app ClubHome do celular`); return; }
+    if (it && it.garagem) { delete intCache.garagem; enterInterior('garagem', INT && INT.ret ? INT.ret : { x: player.x, y: player.y }); return; }   // garagem é montada de novo: os carros mudam
+    if (it && it.carro) { const id = it.carro; PROFILE.usando.veiculo = id; saveProfile(); exitInterior(); setTimeout(() => deliverVehicle(id, true), 450); return; }
     return origDo(it);
   };
   async function lugar(it) {
@@ -262,6 +264,12 @@
     if (state !== 'locked' || !it) {
       const el = origCard(canvas, n, s, state, onUse, price);
       if (isHouse && state === 'own') { const b = el.querySelector('.btn'); if (b) b.textContent = 'Morar aqui'; }
+      return el;
+    }
+    // casa que não é sua: a compra agora é no app ClubHome do celular
+    if (isHouse) {
+      const el = origCard(canvas, n, s, 'own', onUse, price), b = el.querySelector('.btn');
+      if (b) { b.className = 'btn gold'; b.textContent = 'Comprar no ClubHome'; b.onclick = () => { closeAll(); openPhone(); setTimeout(() => abrirApp('clubhome'), 150); }; }
       return el;
     }
     // não tem: botão de comprar (2 toques pra confirmar)
@@ -947,14 +955,21 @@
   };
 
   // ---------------- celular: os apps abrem de verdade ----------------
-  const APPS = { clubgram: '/celular/clubgram', clubbank: '/celular/banco', autoclub: '/celular/autoclub', clubfy: '/celular/clubfy', clubshop: '/celular/clubshop' };
+  const APPS = { clubgram: '/celular/clubgram', clubbank: '/celular/banco', autoclub: '/celular/autoclub', clubfy: '/celular/clubfy', clubshop: '/celular/clubshop', clubhome: '/celular/clubhome' };
   const phone = $('phone'), pbody = phone.querySelector('.pbody');
   // 5º app na tela do celular: aperta as fileiras pra caber
-  PH_APPS.push({ id: 'clubshop', nome: 'ClubShop' });
-  PH_CELL.splice(0, PH_CELL.length, [31, 84], [89, 84], [31, 128], [89, 128], [31, 172]);
+  PH_APPS.push({ id: 'clubshop', nome: 'ClubShop' }, { id: 'clubhome', nome: 'ClubHome' });   // 6º app: ClubHome (casas e apartamentos)
+  PH_CELL.splice(0, PH_CELL.length, [31, 84], [89, 84], [31, 128], [89, 128], [31, 172], [89, 172]);
   PH.icons = null; PH.wall = null;
   const antesDoIcone = phIcon;
   phIcon = function (id) {
+    if (id === 'clubhome') {   // ClubHome: casinha de pixel branca com telhado dourado
+      const [c, g] = cv(30, 30);
+      for (let y = 0; y < 30; y++) for (let x = 0; x < 30; x++) if (phInRR(x, y, 30, 8)) { g.fillStyle = phMix(['#35c27a', '#0f5132'], y / 29); g.fillRect(x, y, 1, 1); }
+      phPattern(g, ['.......##.......', '......####......', '.....##rr##.....', '....##rrrr##....', '...##rrrrrr##...', '..##rrrrrrrr##..', '.##rrrrrrrrrr##.', '..############..', '..#ww#####dd##..', '..#ww#####dd##..', '..########dd##..', '..########dd##..', '..############..'], 7, 8,
+        { '#': '#ffffff', r: '#f2c230', w: '#7fd4ff', d: '#0f5132' });
+      return c;
+    }
     if (id !== 'clubshop') return antesDoIcone(id);
     const [c, g] = cv(30, 30);
     for (let y = 0; y < 30; y++) for (let x = 0; x < 30; x++) if (phInRR(x, y, 30, 8)) { g.fillStyle = phMix(['#ff8a3d', '#e0356b'], (x + y) / 58); g.fillRect(x, y, 1, 1); }
@@ -1320,6 +1335,56 @@
     $('topR').prepend(out);
   }
   addEventListener('orientationchange', () => setTimeout(placeMini, 300));
+
+  // ---------------- garagem: cada casa tem a sua (casa melhor = garagem maior e mais bonita) ----------------
+  // Mesmas vagas do banco (house_garage). Carro e moto ocupam vaga; bicicleta e patinete não.
+  const VAGAS = { kitnet: 1, loft: 1, apto: 2, sobrado: 2, quintal: 3, sitio: 3, praia: 4, cobertura: 4, fazenda: 5, mansao: 6, ilha: 8 };
+  const SEM_VAGA = new Set(['bike', 'patinete']);
+  const vagasDaCasa = () => VAGAS[PROFILE.casa] || 1;
+  const ESTILO = [   // 1 vaga · 2 vagas · 3-4 · 5-6 · 8 (a ilha vira showroom)
+    { floor: 'concrete', f1: '#8d9096', wall: '#a2a7ae', wallTex: 'plain', side: '#3a3f47', linha: '#e8e8e8', luz: '#e6f0ff', nome: '#c3c8cf' },
+    { floor: 'concrete', f1: '#a7abb2', wall: '#e9ecef', wallTex: 'panel', side: '#2f3640', linha: '#f2c230', luz: '#f2f6ff', nome: '#3a6fd8' },
+    { floor: 'tile', f1: '#3a4150', f2: '#343a48', wall: '#1f2633', wallTex: 'panel', side: '#141922', linha: '#47e584', luz: '#bfe3ff', nome: '#47e584' },
+    { floor: 'marble', f1: '#f1ede4', f2: '#ddd6c8', wall: '#2b2118', wallTex: 'panel', side: '#1a130c', linha: '#d4a62a', luz: '#fff1c4', nome: '#ffd166' },
+  ];
+  SCENES.garagem = function () {
+    const n = vagasDaCasa(), cols = Math.min(n, 4), rows = Math.ceil(n / cols), lvl = n >= 8 ? 3 : n >= 5 ? 2 : n >= 3 ? 1 : 0, e = ESTILO[lvl];
+    const casa = HOUSES[PROFILE.casa];
+    const S = mkRoom({ id: 'garagem', name: 'Sua Garagem', sub: `${n} vaga${n > 1 ? 's' : ''}${casa ? ' • ' + casa.nome : ''}`, w: Math.max(10, 4 + cols * 3), h: 3 + rows * 4 + 3,
+      floor: e.floor, f1: e.f1, f2: e.f2, wall: e.wall, wallTex: e.wallTex, side: e.side, isHouse: 1, mat: '#3a3f47' });
+    const g = S.g, W = S.W, wh = 3 * TS, bw = 48, bh = 60, x0 = Math.round((W - cols * bw) / 2);
+    // parede do fundo: placa e, nas maiores, neon e prateleiras
+    const t = 'GARAGEM'; if (lvl >= 2) wNeon(g, t, (W - textW(t)) >> 1, 14, e.nome); else ptext(g, t, (W - textW(t)) >> 1, 14, e.nome);
+    if (lvl >= 1) { for (const sx of [10, W - 40]) { rect(g, '#5b4636', sx, 26, 30, 2); rect(g, '#c0392b', sx + 3, 21, 5, 5); rect(g, '#2f80ed', sx + 11, 22, 6, 4); rect(g, '#f2c230', sx + 20, 20, 6, 6); } }
+    if (lvl >= 3) for (let x = 20; x < W - 20; x += 36) { rect(g, '#d4a62a', x, 4, 10, 2); rect(g, '#fff1c4', x + 3, 6, 4, 2); }
+    if (lvl === 0) { rect(g, '#6b6f76', 12, 18, 22, 22); rect(g, '#8d9096', 14, 20, 18, 4); rect(g, '#8d9096', 14, 28, 18, 4); }   // armário de ferramentas
+    const carros = (PROFILE.veiculos || []).filter((v) => VEH[v] && !SEM_VAGA.has(v)).slice(0, n);
+    for (let i = 0; i < n; i++) {
+      const bx = x0 + (i % cols) * bw, by = wh + 10 + Math.floor(i / cols) * (bh + 4), cx = bx + bw / 2, cy = by + bh / 2;
+      rect(g, e.linha, bx, by, 2, bh); rect(g, e.linha, bx + bw - 2, by, 2, bh); rect(g, '#2a2a2a', cx - 10, by + 4, 20, 3);
+      if (lvl >= 2) rect(g, shade(e.f1, .06), bx + 2, by, bw - 4, bh);   // vaga com piso destacado
+      ptext(g, String(i + 1), cx - 2, by + bh - 8, e.linha);
+      if (lvl >= 2 || i % 2 === 0) S.light(cx, by + 14, lvl >= 3 ? 46 : 54, e.luz);
+      const id = carros[i];
+      if (!id) { ptext(g, 'LIVRE', cx - textW('LIVRE') / 2, cy - 2, shade(e.f1, -.3)); continue; }
+      const T = VEH[id], spr = vehSprites(id, false), img = spr[rotIdx(-Math.PI / 2)], D = spr.D;
+      S.deco(img, cx - D / 2, cy - D / 2, cy + T.L / 2);
+      S.block(cx - T.W / 2, cy - T.L / 2, T.W, T.L);
+      S.act(cx, cy + T.L / 2 + 8, 'flavor', { title: '🚗 ' + T.nome, label: PROFILE.usando.veiculo === id ? 'Sair com ele' : 'Sair com este', carro: id });
+    }
+    return S;
+  };
+  // portão da garagem em cada casa: na parede de baixo, à direita da porta
+  for (const k of ['casa_kitnet', 'casa_apto', 'casa_quintal', 'casa_praia', 'casa_mansao']) {
+    const orig = SCENES[k]; if (!orig) continue;
+    SCENES[k] = function () {
+      const S = orig(), g = S.g, x = Math.round(S.W / 2 + 26), H = S.H;
+      rect(g, '#1a1a20', x, H - 10, 34, 10); for (let i = 0; i < 4; i++) rect(g, i % 2 ? '#8d939b' : '#c3c8cf', x + 1, H - 9 + i * 2, 32, 2); rect(g, '#f2c230', x + 1, H - 10, 32, 1);
+      for (let i = 0; i < 32; i += 4) rect(g, '#1a1a20', x + 1 + i, H - 2, 2, 1);
+      S.act(x + 17, H - 26, 'flavor', { title: '🚗 Garagem', label: 'Ir pra garagem', garagem: 1 });
+      return S;
+    };
+  }
 
   // avisa o site que a cidade está pronta pra receber os dados
   if (TOP) TOP.postMessage({ type: 'theclub:pronto' }, location.origin);

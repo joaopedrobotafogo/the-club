@@ -25,7 +25,7 @@ import { crowdStart, crowdStop, crowdGoal, crowdLevel, crowdLoop, crowdChant } f
 
 type Talk = { label: string; lines: string[]; eff: { perdendo: number; empatando: number; ganhando: number } };
 
-type Lineup = { club_id: string; formation: string; starters: string[]; bench: string[]; tactic?: { ordered?: boolean; subs?: { out: string; in: string; minute: number }[]; instr?: Record<string, string>; out?: string[] } | null };
+type Lineup = { club_id: string; formation: string; starters: string[]; bench: string[]; slots?: string[] | null; tactic?: { ordered?: boolean; subs?: { out: string; in: string; minute: number }[]; instr?: Record<string, string>; out?: string[] } | null };
 type Stat = { player_id: string; club_id: string; goals: number; assists: number; shots: number; tackles: number; saves: number; key_passes: number; rating: number; xp_gained: number;
   passes?: number | null; passes_ok?: number | null; heat?: string | null; fatigue?: number | null; fut_rating?: number | null };
 
@@ -97,7 +97,7 @@ export default function PartidaAoVivo({ params }: { params: Promise<{ id: string
 
   const loadLineups = useCallback(async () => {
     const sb = supabase();
-    const { data: lu } = await sb.from("lineups").select("club_id,formation,starters,bench,tactic").eq("match_id", id);
+    const { data: lu } = await sb.from("lineups").select("club_id,formation,starters,bench,tactic,slots").eq("match_id", id);
     const lus = (lu as Lineup[]) ?? [];
     setLineups(lus);
     const pids = lus.flatMap((l) => [...l.starters, ...l.bench]);
