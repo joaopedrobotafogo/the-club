@@ -155,6 +155,8 @@ export default function MeuJogador() {
               <div>
                 <h2 className="font-pixel text-xl">Atributos</h2>
                 <p className="text-xs text-muted">Ganhe 3 pontos a cada nível. Nível {me.level} • {me.xp}/{xpToNext(me.level)} XP</p>
+                {(me.craque_points ?? 0) > 0 && <p className="mt-1 text-xs text-gold">⭐ {me.craque_points} dos seus pontos vieram do posto de craque (+5 de overall). Gaste nos atributos principais da posição. Se deixar de ser o craque, perde esses pontos e o que subiu com eles.</p>}
+                {(me.craque_points ?? 0) === 0 && Object.keys(me.craque_attrs ?? {}).length > 0 && <p className="mt-1 text-xs text-gold">⭐ Parte dos seus atributos subiu com os pontos de craque. Se deixar de ser o craque, você perde essa parte.</p>}
               </div>
               {me.attr_points > 0 && (
                 <div className="flex items-center gap-3">
