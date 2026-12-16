@@ -7,13 +7,16 @@ import { PageTitle, Ovr, Toast, Empty } from "@/components/ui/bits";
 import { PlayerFace } from "@/components/player/PlayerFace";
 import { Crest, type CrestClub } from "@/components/club/Crest";
 import { errMsg, supabase } from "@/lib/supabase/client";
-import { brl } from "@/lib/game/attributes";
+import { brl, eur } from "@/lib/game/attributes";
+
+/** o caixa do clube é em real e a transferência em euro: câmbio fixo do jogo */
+const EUR_BRL = 6;
 import type { Appearance, KitDesign } from "@/lib/game/pixel";
 
 type Found = { id: string; nickname: string; age: number; position: string; overall: number; market_value: number; appearance: Appearance; photo_url: string | null;
   human: boolean; listed: boolean; club_id: string | null; club: string | null; club_tag: string | null; division: string | null; crest?: CrestClub | null; salary: number | null; release: number | null; ends: number | null; ask: number; open: boolean };
 type Offer = { id: string; status: string; kind: string; fee: number; salary: number; seasons: number; counter_fee: number | null; counter_salary: number | null; counter_by: string | null;
-  reply: string | null; message: string | null; release: boolean; current_salary: number;
+  reply: string | null; message: string | null; release: boolean; valid_until?: string | null; current_salary: number;
   player: { id: string; nickname: string; position: string; overall: number; age: number; appearance: Appearance; photo_url: string | null; human: boolean; market_value: number };
   buyer: ({ id: string; name: string; tag: string } & CrestClub) | null; seller: ({ id: string; name: string; tag: string } & CrestClub) | null };
 type Listavel = { id: string; nickname: string; position: string; overall: number; age: number; market_value: number; listed: boolean; human: boolean; appearance: Appearance; photo_url: string | null };
@@ -115,7 +118,7 @@ export default function Mercado() {
               <option value="todos">Todos</option><option value="listados">À venda</option><option value="livres">Sem clube</option><option value="humanos">Amigos (humanos)</option>
             </select>
             <select className="input" value={f.max} onChange={(e) => setF({ ...f, max: e.target.value })} aria-label="Valor máximo">
-              <option value="">Qualquer valor</option>{[100000, 300000, 600000, 1000000, 2000000, 5000000].map((v) => <option key={v} value={v}>até {brl(v)}</option>)}
+              <option value="">Qualquer valor</option>{[50000, 200000, 500000, 1000000, 3000000, 10000000, 50000000].map((v) => <option key={v} value={v}>até {eur(v)}</option>)}
             </select>
             <input className="input" type="number" min={0} max={99} placeholder="Overall mínimo" value={f.ovr} onChange={(e) => setF({ ...f, ovr: e.target.value })} aria-label="Overall mínimo" />
           </div>
@@ -128,7 +131,7 @@ export default function Mercado() {
                     <p className="flex items-center gap-1.5 truncate font-semibold">{p.nickname}
                       {p.human && <span className="chip bg-grass text-ink">amigo</span>}{p.listed && <span className="chip bg-gold text-ink">à venda</span>}</p>
                     <p className="flex items-center gap-1 truncate text-xs text-muted">{p.crest && <Crest club={p.crest} size={14} />}{p.position} • {p.age} anos • {p.club ? `${p.club}${p.division ? ` (Série ${p.division})` : ""}` : "Sem clube"}</p>
-                    <p className="text-xs">Valor <b>{brl(p.market_value)}</b>{p.salary ? <> • ganha {brl(p.salary)}/mês</> : null}</p>
+                    <p className="text-xs">Valor <b>{eur(p.market_value)}</b>{p.salary ? <> • ganha {brl(p.salary)}/mês</> : null}</p>
                   </div>
                   <Ovr value={p.overall} />
                   {mk?.can_negotiate && (p.open
@@ -149,7 +152,7 @@ export default function Mercado() {
           </div>
           <div className="space-y-2">
             <h2 className="font-pixel flex items-center gap-2 text-lg"><Inbox size={18} /> Propostas pelos nossos jogadores</h2>
-            {mk.received.length === 0 ? <Empty>Ninguém fez proposta pelos seus jogadores ainda.</Empty> : mk.received.map((o) => <OfferCard key={o.id} o={o} side="seller" act={act} kit={camisa(o.seller?.id, o.player.position)} />)}
+            {mk.received.filter((o) => OPEN.includes(o.status)).length === 0 ? <Empty>Nenhuma proposta pendente pelos seus jogadores.</Empty> : mk.received.filter((o) => OPEN.includes(o.status)).map((o) => <OfferCard key={o.id} o={o} side="seller" act={act} kit={camisa(o.seller?.id, o.player.position)} />)}
           </div>
           {mk.can_list && mk.club && (
             <div className="space-y-2 lg:col-span-2">
@@ -194,7 +197,7 @@ export default function Mercado() {
               <PlayerFace photo={o.player.photo_url} appearance={o.player.appearance} kit={camisa(o.seller?.id, o.player.position)} goalkeeper={o.player.position === "GOL"} size={40} />
               <div className="min-w-0 flex-1"><p className="truncate font-semibold">{o.player.nickname} <span className="text-xs text-muted">{o.player.position} • {o.player.overall}</span></p>
                 <p className="flex items-center gap-1 truncate text-xs text-muted">{o.seller && <Crest club={o.seller} size={14} />}{o.seller?.name ?? "Sem clube"} → {o.buyer && <Crest club={o.buyer} size={14} />}<b className="text-chalk">{o.buyer?.name}</b></p></div>
-              <p className="font-jersey text-2xl text-gold">{o.fee ? brl(o.fee) : "livre"}</p>
+              <p className="font-jersey text-2xl text-gold">{o.fee ? eur(o.fee) : "livre"}</p>
             </div>
           ))}
         </section>
@@ -225,11 +228,12 @@ function OfferCard({ o, side, act, kit }: { kit?: KitDesign; o: Offer; side: "bu
         <span className={`chip ${st.cls}`}>{st.t}</span>
       </div>
       <div className="mt-2 grid grid-cols-3 gap-2 text-center text-xs">
-        <div className="rounded bg-bg2 p-1.5"><p className="text-muted">Transferência</p><p className="font-bold">{o.fee ? brl(o.fee) : "livre"}</p></div>
+        <div className="rounded bg-bg2 p-1.5"><p className="text-muted">Transferência</p><p className="font-bold">{o.fee ? eur(o.fee) : "livre"}</p></div>
         <div className="rounded bg-bg2 p-1.5"><p className="text-muted">Salário</p><p className="font-bold">{brl(o.salary)}</p><p className="text-[10px] text-muted">hoje {brl(o.current_salary)}</p></div>
         <div className="rounded bg-bg2 p-1.5"><p className="text-muted">Contrato</p><p className="font-bold">{o.seasons} temp.</p></div>
       </div>
-      {o.status === "contraproposta" && <p className="mt-2 rounded bg-gold/15 p-2 text-sm"><b>{o.counter_by === "clube" ? "O clube pede" : "O jogador pede"}:</b> {o.counter_by === "clube" ? brl(o.counter_fee ?? 0) : `${brl(o.counter_salary ?? 0)} por mês`}</p>}
+      {o.status === "contraproposta" && <p className="mt-2 rounded bg-gold/15 p-2 text-sm"><b>{o.counter_by === "clube" ? "O clube pede" : "O jogador pede"}:</b> {o.counter_by === "clube" ? eur(o.counter_fee ?? 0) : `${brl(o.counter_salary ?? 0)} por mês`}</p>}
+      {open && o.valid_until && <p className="mt-2 text-[11px] text-gold">Vale até {o.valid_until.slice(8, 10)}/{o.valid_until.slice(5, 7)}</p>}
       {o.message && <p className="mt-2 text-xs italic text-muted">“{o.message}”</p>}
       {o.reply && o.status !== "contraproposta" && <p className="mt-1 text-xs text-muted">{o.reply}</p>}
 
@@ -243,7 +247,7 @@ function OfferCard({ o, side, act, kit }: { kit?: KitDesign; o: Offer; side: "bu
       )}
       {buyerTurn && (
         <div className="mt-2 flex flex-wrap gap-2">
-          <button className="btn btn-green !min-h-9" onClick={() => act(o.id, "aceitar")}>Aceitar {o.counter_by === "clube" ? brl(o.counter_fee ?? 0) : `${brl(o.counter_salary ?? 0)}/mês`}</button>
+          <button className="btn btn-green !min-h-9" onClick={() => act(o.id, "aceitar")}>Aceitar {o.counter_by === "clube" ? eur(o.counter_fee ?? 0) : `${brl(o.counter_salary ?? 0)}/mês`}</button>
           <button className="btn btn-ghost !min-h-9 text-red" onClick={() => act(o.id, "cancelar")}>Desistir</button>
         </div>
       )}
@@ -256,12 +260,13 @@ function OfferModal({ p, budget, room, onClose, onDone, kit }: { kit?: KitDesign
   const [fee, setFee] = useState(String(p.club_id ? p.ask : 0));
   const [salary, setSalary] = useState(String(Math.round(Math.max(p.salary ?? 2000, 1500) * 1.15 / 100) * 100));
   const [seasons, setSeasons] = useState(2);
+  const [validDays, setValidDays] = useState(5);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   async function send(release = false) {
     setBusy(true); setErr(null);
-    const { data, error } = await supabase().rpc("make_offer", { p_player: p.id, p_fee: Number(fee) || 0, p_salary: Number(salary) || 0, p_seasons: seasons, p_message: note || null, p_release: release });
+    const { data, error } = await supabase().rpc("make_offer", { p_player: p.id, p_fee: Number(fee) || 0, p_salary: Number(salary) || 0, p_seasons: seasons, p_message: note || null, p_release: release, p_valid_days: validDays });
     setBusy(false);
     if (error) { setErr(errMsg(error)); return; }
     const r = data as { status: string; reply: string | null };
@@ -272,15 +277,15 @@ function OfferModal({ p, budget, room, onClose, onDone, kit }: { kit?: KitDesign
       <div className="panel w-full max-w-lg overflow-hidden">
         <div className="flex items-center gap-3 border-b-2 border-ink bg-panel2 p-4">
           <PlayerFace photo={p.photo_url} appearance={p.appearance} kit={kit} goalkeeper={p.position === "GOL"} size={56} />
-          <div className="min-w-0 flex-1"><p className="font-pixel truncate text-2xl">{p.nickname}</p><p className="truncate text-xs text-muted">{p.position} • {p.age} anos • {p.club ?? "Sem clube"} • valor {brl(p.market_value)}</p></div>
+          <div className="min-w-0 flex-1"><p className="font-pixel truncate text-2xl">{p.nickname}</p><p className="truncate text-xs text-muted">{p.position} • {p.age} anos • {p.club ?? "Sem clube"} • valor {eur(p.market_value)}</p></div>
           <Ovr value={p.overall} size="lg" />
           <button onClick={onClose} className="text-muted hover:text-chalk" aria-label="Fechar"><X /></button>
         </div>
         <div className="space-y-3 p-4">
           {p.club_id && (
-            <label className="block"><span className="label">Valor da transferência</span>
+            <label className="block"><span className="label">Valor da transferência (em euros)</span>
               <input className="input mt-1" type="number" min={0} step={1000} value={fee} onChange={(e) => setFee(e.target.value)} />
-              <span className="mt-1 block text-[11px] text-muted">{p.human ? "O clube dele decide." : <>O {p.club} pede cerca de <b className="text-gold">{brl(p.ask)}</b>.</>} Seu caixa: {brl(budget)}</span>
+              <span className="mt-1 block text-[11px] text-muted">{p.human ? "O clube dele decide." : <>O {p.club} pede cerca de <b className="text-gold">{eur(p.ask)}</b>.</>} Seu caixa: {brl(budget)} (≈ {eur(Math.round(budget / EUR_BRL))})</span>
             </label>
           )}
           <div className="grid grid-cols-[1fr_auto] gap-2">
@@ -292,13 +297,17 @@ function OfferModal({ p, budget, room, onClose, onDone, kit }: { kit?: KitDesign
               <select className="input mt-1" value={seasons} onChange={(e) => setSeasons(Number(e.target.value))}>{[1, 2, 3, 4].map((n) => <option key={n} value={n}>{n} temp.</option>)}</select>
             </label>
           </div>
+          <label className="block"><span className="label">Validade da proposta</span>
+            <select className="input mt-1" value={validDays} onChange={(e) => setValidDays(Number(e.target.value))}>{[1, 3, 5, 7, 10, 15].map((n) => <option key={n} value={n}>{n} {n === 1 ? "dia" : "dias"} do jogo</option>)}</select>
+            <span className="mt-1 block text-[11px] text-muted">Passou o prazo sem resposta, a proposta vence sozinha.</span>
+          </label>
           <label className="block"><span className="label">Recado (opcional)</span>
             <input className="input mt-1" maxLength={140} placeholder={p.human ? "Vem jogar com a gente!" : "Projeto do clube…"} value={note} onChange={(e) => setNote(e.target.value)} />
           </label>
           {err && <p className="rounded bg-red/15 p-2 text-sm text-red">{err}</p>}
           <div className="flex flex-wrap gap-2">
             <button className="btn btn-gold flex-1" disabled={busy} onClick={() => send(false)}><Handshake size={16} /> {p.club_id ? "Enviar proposta" : "Oferecer contrato"}</button>
-            {p.club_id && p.release ? <button className="btn btn-ghost" disabled={busy} onClick={() => send(true)} title="Paga a multa e só o jogador precisa aceitar">Pagar multa {brl(p.release)}</button> : null}
+            {p.club_id && p.release ? <button className="btn btn-ghost" disabled={busy} onClick={() => send(true)} title="Paga a multa e só o jogador precisa aceitar">Pagar multa {eur(p.release)}</button> : null}
           </div>
         </div>
       </div>
