@@ -23,7 +23,7 @@ export type Player = {
   first_name: string; last_name: string; nickname: string; age: number; nationality: string;
   shirt_number: number | null; foot: "D" | "E" | "A"; height_cm: number; weight_kg: number;
   position: Position; specialization: string | null; personality: string; appearance: Appearance; attrs: Attrs;
-  overall: number; level: number; xp: number; attr_points: number; condition: number; morale: number;
+  overall: number; level: number; xp: number; attr_points: number; craque_points?: number; craque_attrs?: Partial<Record<string, number>>; condition: number; morale: number;
   popularity: number; respect: number; prestige: number; market_value: number; injured_until: string | null; yellow_acc?: number; suspended_games?: number; learned_positions?: string[] | null;
   is_coach: boolean; created_at: string;
   career?: "jogador" | "treinador"; money?: number; wardrobe?: Record<string, string> | null;

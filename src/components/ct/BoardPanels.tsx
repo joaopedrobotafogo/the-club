@@ -128,7 +128,7 @@ export function ElencoTreinador({ club, players, captainId, isCoach, msg, onCapt
     <div className="space-y-5">
       {!isCoach && <p className="rounded-md bg-panel2 px-3 py-2 text-sm text-muted">Só o treinador mexe aqui. Você pode ver como o time está organizado.</p>}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-        {pick("craque", "Craque (+5 overall)", "Ganha +5 nos jogos.")}
+        {pick("craque", "Craque (+5 overall)", "Ganha pontos de atributo pra subir 5 de overall. Se deixar de ser o craque, perde o que subiu com eles.")}
         <label className="block">
           <span className="label">Capitão (+2 overall)</span>
           <select disabled={!isCoach} value={captainId ?? ""} onChange={(e) => onCaptain(e.target.value)} className="input !py-1.5">
