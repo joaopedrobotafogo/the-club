@@ -1,36 +1,61 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# The Club
 
-## Getting Started
+Jogo de futebol social em pixel art. No ar em https://theclubgame.vercel.app
 
-First, run the development server:
+## Rodar no seu computador
+
+Precisa de [Node.js](https://nodejs.org) e [Git](https://git-scm.com). Python 3 só para mexer na partida.
 
 ```bash
+git clone https://github.com/joaopedrobotafogo/the-club.git
+cd the-club
+npm install
+cp .env.example .env.local
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Abra http://localhost:3000.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+**Atenção:** o jogo no seu computador usa o mesmo banco do site. O que você fizer com a sua conta (passar o dia, comprar, assinar) vale de verdade.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Onde fica cada coisa
 
-## Learn More
+| Pasta | O que tem |
+| --- | --- |
+| `src/app` | Páginas do site (`/jogo`, `/celular`, `/entrar`...) |
+| `src/components` | Pedaços das telas |
+| `src/lib` | Regras do jogo, desenhos em pixel (`pixel`) e página inicial 3D (`landing`) |
+| `public/mundo` | A cidade: `index.html` é o mapa, `theclub.js` e `theclub.css` ligam a cidade ao jogo |
+| `jogo-pixel/src` | A partida de futebol |
+| `public/pixel-fut` | Partida já montada. **Não edite aqui**, é gerada |
+| `public/fut7` | Partida antiga, guardada |
+| `supabase/migrations` | Mudanças do banco de dados |
 
-To learn more about Next.js, take a look at the following resources:
+Mexeu na partida (`jogo-pixel/src`)? Rode `python3 jogo-pixel/build.py` para o site pegar a mudança.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Como trabalhar em dupla
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Antes de começar, pegue a versão mais nova e crie sua branch:
 
-## Deploy on Vercel
+```bash
+git checkout main
+git pull
+git checkout -b nome-da-mudanca
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Quando terminar:
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+npm run build
+git add .
+git commit -m "o que mudou"
+git push -u origin nome-da-mudanca
+```
+
+Depois abra um Pull Request no GitHub para o outro ver e juntar na `main`.
+
+## Combinados
+
+- Mandar para o GitHub **não** publica o site. Quem publica é o João.
+- Mudança no banco: crie um arquivo novo em `supabase/migrations` e avise o João, que aplica. Não altere os arquivos antigos.
+- Nunca mande `.env.local` nem senhas para o GitHub.

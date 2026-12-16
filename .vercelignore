@@ -1,0 +1,7 @@
+.next
+.next-prod
+node_modules
+.env*
+public/_sqltmp
+
+jogo-pixel

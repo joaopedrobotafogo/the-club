@@ -1,0 +1,362 @@
+{
+ "FLA": {
+  "title": "Clube de Regatas do Flamengo",
+  "missing": false,
+  "img": "Clube_de_Regatas_do_Flamengo_logo.svg",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/96/Clube_de_Regatas_do_Flamengo_logo.svg/330px-Clube_de_Regatas_do_Flamengo_logo.svg.png?utm_source=pt.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ "PAL": {
+  "title": "Sociedade Esportiva Palmeiras",
+  "missing": false,
+  "img": "Sociedade_Esportiva_Palmeiras_logo_(1_red_star).svg",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/68/Sociedade_Esportiva_Palmeiras_logo_%281_red_star%29.svg/330px-Sociedade_Esportiva_Palmeiras_logo_%281_red_star%29.svg.png?utm_source=pt.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ "BOT": {
+  "title": "Botafogo de Futebol e Regatas",
+  "missing": false,
+  "img": "Botafogo_de_Futebol_e_Regatas_logo.svg",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/52/Botafogo_de_Futebol_e_Regatas_logo.svg/330px-Botafogo_de_Futebol_e_Regatas_logo.svg.png?utm_source=pt.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ "COR": {
+  "title": "Sport Club Corinthians Paulista",
+  "missing": false,
+  "img": "Corinthians_simbolo.png",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/pt/thumb/b/b4/Corinthians_simbolo.png/330px-Corinthians_simbolo.png?utm_source=pt.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ "SAO": {
+  "title": "São Paulo Futebol Clube",
+  "missing": false,
+  "img": "São_Paulo_Futebol_Clube_logo_(2022).svg",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f4/S%C3%A3o_Paulo_Futebol_Clube_logo_%282022%29.svg/330px-S%C3%A3o_Paulo_Futebol_Clube_logo_%282022%29.svg.png?utm_source=pt.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ "CAM": {
+  "title": "Clube Atlético Mineiro",
+  "missing": false,
+  "img": "Clube_Atlético_Mineiro_logo.svg",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/27/Clube_Atl%C3%A9tico_Mineiro_logo.svg/330px-Clube_Atl%C3%A9tico_Mineiro_logo.svg.png?utm_source=pt.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ "FLU": {
+  "title": "Fluminense Football Club",
+  "missing": false,
+  "img": "Fluminense_Football_Club.svg",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/12/Fluminense_Football_Club.svg/330px-Fluminense_Football_Club.svg.png?utm_source=pt.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ "GRE": {
+  "title": "Grêmio Foot-Ball Porto Alegrense",
+  "missing": false,
+  "img": "Gremio_logo.svg",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/08/Gremio_logo.svg/330px-Gremio_logo.svg.png?utm_source=pt.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ "INT": {
+  "title": "Sport Club Internacional",
+  "missing": false,
+  "img": "Sport_Club_Internacional_logo.svg",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c5/Sport_Club_Internacional_logo.svg/330px-Sport_Club_Internacional_logo.svg.png?utm_source=pt.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ "CRU": {
+  "title": "Cruzeiro Esporte Clube",
+  "missing": false,
+  "img": "Cruzeiro_Esporte_Clube_(logo).svg",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/90/Cruzeiro_Esporte_Clube_%28logo%29.svg/330px-Cruzeiro_Esporte_Clube_%28logo%29.svg.png?utm_source=pt.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ "VAS": {
+  "title": "Club de Regatas Vasco da Gama",
+  "missing": false,
+  "img": "EscudoDoVascoDaGama.svg",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/pt/thumb/8/8b/EscudoDoVascoDaGama.svg/330px-EscudoDoVascoDaGama.svg.png?utm_source=pt.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ "SAN": {
+  "title": "Santos Futebol Clube",
+  "missing": false,
+  "img": "Santos_Futebol_Clube_logo_(with_stars_and_crown).png",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0e/Santos_Futebol_Clube_logo_%28with_stars_and_crown%29.png/330px-Santos_Futebol_Clube_logo_%28with_stars_and_crown%29.png?utm_source=pt.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ "BAH": {
+  "title": "Esporte Clube Bahia",
+  "missing": false,
+  "img": "Esporte_Clube_Bahia_logo.svg",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2c/Esporte_Clube_Bahia_logo.svg/330px-Esporte_Clube_Bahia_logo.svg.png?utm_source=pt.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ "CAP": {
+  "title": "Club Athletico Paranaense",
+  "missing": false,
+  "img": "Athletico_Paranaense_(Logo_2019).svg",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/43/Athletico_Paranaense_%28Logo_2019%29.svg/330px-Athletico_Paranaense_%28Logo_2019%29.svg.png?utm_source=pt.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ "RBB": {
+  "title": "Red Bull Bragantino",
+  "missing": false,
+  "img": "RedBullBragantino.png",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/pt/thumb/9/9e/RedBullBragantino.png/330px-RedBullBragantino.png?utm_source=pt.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ "FOR": {
+  "title": "Fortaleza Esporte Clube",
+  "missing": false,
+  "img": "Fortaleza_Esporte_Clube_logo.svg",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3d/Fortaleza_Esporte_Clube_logo.svg/330px-Fortaleza_Esporte_Clube_logo.svg.png?utm_source=pt.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ "VIT": {
+  "title": "Esporte Clube Vitória",
+  "missing": false,
+  "img": "Esporte_Clube_Vitória_(2024).svg",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/15/Esporte_Clube_Vit%C3%B3ria_%282024%29.svg/330px-Esporte_Clube_Vit%C3%B3ria_%282024%29.svg.png?utm_source=pt.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ "CFC": {
+  "title": "Coritiba Foot Ball Club",
+  "missing": false,
+  "img": "Coritiba_Foot_Ball_Club_logo.svg",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bd/Coritiba_Foot_Ball_Club_logo.svg/330px-Coritiba_Foot_Ball_Club_logo.svg.png?utm_source=pt.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ "SPO": {
+  "title": "Sport Club do Recife",
+  "missing": false,
+  "img": "Sport-clube-recife.svg",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/pt/thumb/1/1a/Sport-clube-recife.svg/330px-Sport-clube-recife.svg.png?utm_source=pt.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ "CEA": {
+  "title": "Ceará Sporting Club",
+  "missing": false,
+  "img": "Ceará_Sporting_Club_logo.svg",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/38/Cear%C3%A1_Sporting_Club_logo.svg/330px-Cear%C3%A1_Sporting_Club_logo.svg.png?utm_source=pt.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ "MIR": {
+  "title": "Mirassol Futebol Clube",
+  "missing": false,
+  "img": "Mirassol_Futebol_Clube_logo_(3_stars).png",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fd/Mirassol_Futebol_Clube_logo_%283_stars%29.png/330px-Mirassol_Futebol_Clube_logo_%283_stars%29.png?utm_source=pt.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ "REM": {
+  "title": "Clube do Remo",
+  "missing": false,
+  "img": "Clube_do_Remo.svg",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/70/Clube_do_Remo.svg/330px-Clube_do_Remo.svg.png?utm_source=pt.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ "CHA": {
+  "title": "Associação Chapecoense de Futebol",
+  "missing": false,
+  "img": "Logo_Associação_Chapecoense_de_Futebol.svg",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4e/Logo_Associa%C3%A7%C3%A3o_Chapecoense_de_Futebol.svg/330px-Logo_Associa%C3%A7%C3%A3o_Chapecoense_de_Futebol.svg.png?utm_source=pt.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ "GOI": {
+  "title": "Goiás Esporte Clube",
+  "missing": false,
+  "img": "Goiás_Esporte_Clube_logo.svg",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4a/Goi%C3%A1s_Esporte_Clube_logo.svg/330px-Goi%C3%A1s_Esporte_Clube_logo.svg.png?utm_source=pt.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ "JUV": {
+  "title": "Esporte Clube Juventude",
+  "missing": false,
+  "img": "Esporte_Clube_Juventude_logo.svg",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2d/Esporte_Clube_Juventude_logo.svg/330px-Esporte_Clube_Juventude_logo.svg.png?utm_source=pt.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ "AME": {
+  "title": "América Futebol Clube (Belo Horizonte)",
+  "missing": false,
+  "img": "América_Futebol_Clube_(Belo_Horizonte,_Minas_Gerais)_logo.svg",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a8/Am%C3%A9rica_Futebol_Clube_%28Belo_Horizonte%2C_Minas_Gerais%29_logo.svg/330px-Am%C3%A9rica_Futebol_Clube_%28Belo_Horizonte%2C_Minas_Gerais%29_logo.svg.png?utm_source=pt.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ "CUI": {
+  "title": "Cuiabá Esporte Clube",
+  "missing": false,
+  "img": "Cuiabá_Esporte_Clube.svg",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/96/Cuiab%C3%A1_Esporte_Clube.svg/330px-Cuiab%C3%A1_Esporte_Clube.svg.png?utm_source=pt.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ "ACG": {
+  "title": "Atlético Clube Goianiense",
+  "missing": false,
+  "img": "Atlético_Goianiense_logo_(sem_estrelas).png",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/91/Atl%C3%A9tico_Goianiense_logo_%28sem_estrelas%29.png/330px-Atl%C3%A9tico_Goianiense_logo_%28sem_estrelas%29.png?utm_source=pt.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ "CRI": {
+  "title": "Criciúma Esporte Clube",
+  "missing": false,
+  "img": "Criciúma_EC_2025_crest.svg",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9b/Crici%C3%BAma_EC_2025_crest.svg/330px-Crici%C3%BAma_EC_2025_crest.svg.png?utm_source=pt.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ "PON": {
+  "title": "Associação Atlética Ponte Preta",
+  "missing": false,
+  "img": "Logo_AA_Ponte_Preta.svg",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/07/Logo_AA_Ponte_Preta.svg/330px-Logo_AA_Ponte_Preta.svg.png?utm_source=pt.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ "AVA": {
+  "title": "Avaí Futebol Clube",
+  "missing": false,
+  "img": "Avaí_Futebol_Clube_logo.svg",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8c/Ava%C3%AD_Futebol_Clube_logo.svg/330px-Ava%C3%AD_Futebol_Clube_logo.svg.png?utm_source=pt.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ "NOV": {
+  "title": "Grêmio Novorizontino",
+  "missing": false,
+  "img": "Grêmio_Novorizontino.svg",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1b/Gr%C3%AAmio_Novorizontino.svg/330px-Gr%C3%AAmio_Novorizontino.svg.png?utm_source=pt.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ "PAY": {
+  "title": "Paysandu Sport Club",
+  "missing": false,
+  "img": "PaysanduSC.png",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/pt/thumb/2/2f/PaysanduSC.png/330px-PaysanduSC.png?utm_source=pt.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ "CRB": {
+  "title": "Clube de Regatas Brasil",
+  "missing": false,
+  "img": "Clube_de_Regatas_Brasil_logo.svg",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fe/Clube_de_Regatas_Brasil_logo.svg/330px-Clube_de_Regatas_Brasil_logo.svg.png?utm_source=pt.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ "NAU": {
+  "title": "Clube Náutico Capibaribe",
+  "missing": false,
+  "img": "Simbolo-escudo-nautico.png",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/pt/thumb/d/de/Simbolo-escudo-nautico.png/330px-Simbolo-escudo-nautico.png?utm_source=pt.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ "VIL": {
+  "title": "Vila Nova Futebol Clube",
+  "missing": false,
+  "img": "Vila_Nova_Logo_Oficial.svg",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c3/Vila_Nova_Logo_Oficial.svg/330px-Vila_Nova_Logo_Oficial.svg.png?utm_source=pt.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ "OPE": {
+  "title": "Operário Ferroviário Esporte Clube",
+  "missing": false,
+  "img": "Operário_Ferroviário_Esporte_Clube_logo.svg",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f0/Oper%C3%A1rio_Ferrovi%C3%A1rio_Esporte_Clube_logo.svg/330px-Oper%C3%A1rio_Ferrovi%C3%A1rio_Esporte_Clube_logo.svg.png?utm_source=pt.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ "GUA": {
+  "title": "Guarani Futebol Clube",
+  "missing": false,
+  "img": "Guarani_Futebol_Clube_logo.svg",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/04/Guarani_Futebol_Clube_logo.svg/330px-Guarani_Futebol_Clube_logo.svg.png?utm_source=pt.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ "SCZ": {
+  "title": "Santa Cruz Futebol Clube",
+  "missing": false,
+  "img": "Santa_Cruz_Futebol_Clube_logo.svg",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/69/Santa_Cruz_Futebol_Clube_logo.svg/330px-Santa_Cruz_Futebol_Clube_logo.svg.png?utm_source=pt.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ "LEC": {
+  "title": "Londrina Esporte Clube",
+  "missing": false,
+  "img": "Londrina_EC.png",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/pt/thumb/9/96/Londrina_EC.png/330px-Londrina_EC.png?utm_source=pt.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ "BFC": {
+  "title": "Botafogo Futebol Clube (Ribeirão Preto)",
+  "missing": false,
+  "img": "Botafogo_Futebol_Clube.svg",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3e/Botafogo_Futebol_Clube.svg/330px-Botafogo_Futebol_Clube.svg.png?utm_source=pt.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ "FIG": {
+  "title": "Figueirense Futebol Clube",
+  "missing": false,
+  "img": "Figueirense_Futebol_Clube.svg",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/05/Figueirense_Futebol_Clube.svg/330px-Figueirense_Futebol_Clube.svg.png?utm_source=pt.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ "SBE": {
+  "title": "São Bernardo Futebol Clube",
+  "missing": false,
+  "img": "São_Bernardo_FC_2020_crest.png",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/88/S%C3%A3o_Bernardo_FC_2020_crest.png/330px-S%C3%A3o_Bernardo_FC_2020_crest.png?utm_source=pt.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ "ATH": {
+  "title": "Athletic Club (Minas Gerais)",
+  "missing": false,
+  "img": "Athletic_Club_(Minas_Gerais).svg",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f8/Athletic_Club_%28Minas_Gerais%29.svg/330px-Athletic_Club_%28Minas_Gerais%29.svg.png?utm_source=pt.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ "ITU": {
+  "title": "Ituano Futebol Clube",
+  "missing": false,
+  "img": "Ituano_Futebol_Clube_logo.svg",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5d/Ituano_Futebol_Clube_logo.svg/330px-Ituano_Futebol_Clube_logo.svg.png?utm_source=pt.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ "AFE": {
+  "title": "Associação Ferroviária de Esportes",
+  "missing": false,
+  "img": "Associação_Ferroviária_de_Esportes_logo.svg",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/20/Associa%C3%A7%C3%A3o_Ferrovi%C3%A1ria_de_Esportes_logo.svg/330px-Associa%C3%A7%C3%A3o_Ferrovi%C3%A1ria_de_Esportes_logo.svg.png?utm_source=pt.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ "INL": {
+  "title": "Associação Atlética Internacional (Limeira)",
+  "missing": false,
+  "img": "Inter_de_Limeira.svg",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b4/Inter_de_Limeira.svg/330px-Inter_de_Limeira.svg.png?utm_source=pt.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ "AMA": {
+  "title": "Amazonas Futebol Clube",
+  "missing": false,
+  "img": "AmazonasFC.png",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/pt/thumb/7/74/AmazonasFC.png/330px-AmazonasFC.png?utm_source=pt.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ "VRE": {
+  "title": "Volta Redonda Futebol Clube",
+  "missing": false,
+  "img": "Volta_Redonda_Futebol_Clube.svg",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/08/Volta_Redonda_Futebol_Clube.svg/330px-Volta_Redonda_Futebol_Clube.svg.png?utm_source=pt.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ "MGA": {
+  "title": "Maringá Futebol Clube (2010)",
+  "missing": false,
+  "img": "Escudo_do_Maringá_FC_2026.png",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b0/Escudo_do_Maring%C3%A1_FC_2026.png/330px-Escudo_do_Maring%C3%A1_FC_2026.png?utm_source=pt.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ "BPB": {
+  "title": "Botafogo Futebol Clube (João Pessoa)",
+  "missing": false,
+  "img": "BotafogoPB_logo.png",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b8/BotafogoPB_logo.png/330px-BotafogoPB_logo.png?utm_source=pt.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ "CAX": {
+  "title": "Sociedade Esportiva e Recreativa Caxias do Sul",
+  "missing": false,
+  "img": "Escudo_Oficial_da_Sociedade_Esportiva_e_Recreativa_Caxias_do_Sul.svg",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/92/Escudo_Oficial_da_Sociedade_Esportiva_e_Recreativa_Caxias_do_Sul.svg/330px-Escudo_Oficial_da_Sociedade_Esportiva_e_Recreativa_Caxias_do_Sul.svg.png?utm_source=pt.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ "YPI": {
+  "title": "Ypiranga Futebol Clube (Erechim)",
+  "missing": false,
+  "img": "Ypiranga_Futebol_Clube.png",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/14/Ypiranga_Futebol_Clube.png/330px-Ypiranga_Futebol_Clube.png?utm_source=pt.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ "CON": {
+  "title": "Associação Desportiva Confiança",
+  "missing": false,
+  "img": "Associação_Desportiva_Confiança_logo.svg",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/18/Associa%C3%A7%C3%A3o_Desportiva_Confian%C3%A7a_logo.svg/330px-Associa%C3%A7%C3%A3o_Desportiva_Confian%C3%A7a_logo.svg.png?utm_source=pt.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ "BRU": {
+  "title": "Brusque Futebol Clube",
+  "missing": false,
+  "img": "Brusque_Futebol_Clube_logo.svg",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/ba/Brusque_Futebol_Clube_logo.svg/330px-Brusque_Futebol_Clube_logo.svg.png?utm_source=pt.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ "FLO": {
+  "title": "Floresta Esporte Clube",
+  "missing": false,
+  "img": "Floresta_Esporte_Clube.png",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/pt/thumb/8/86/Floresta_Esporte_Clube.png/330px-Floresta_Esporte_Clube.png?utm_source=pt.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ "MAC": {
+  "title": "Maranhão Atlético Clube",
+  "missing": false,
+  "img": "Maranhão_Atlético_Clube.png",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/pt/thumb/6/6d/Maranh%C3%A3o_Atl%C3%A9tico_Clube.png/330px-Maranh%C3%A3o_Atl%C3%A9tico_Clube.png?utm_source=pt.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ "ITB": {
+  "title": "Associação Olímpica de Itabaiana",
+  "missing": false,
+  "img": "Associação_Olímpica_de_Itabaiana_logo.png",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b8/Associa%C3%A7%C3%A3o_Ol%C3%ADmpica_de_Itabaiana_logo.png/330px-Associa%C3%A7%C3%A3o_Ol%C3%ADmpica_de_Itabaiana_logo.png?utm_source=pt.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ "BAR": {
+  "title": "Barra Futebol Clube (Santa Catarina)",
+  "missing": false,
+  "img": "Barra_FC_2021_crest.png",
+  "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/40/Barra_FC_2021_crest.png/330px-Barra_FC_2021_crest.png?utm_source=pt.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+ },
+ "ANA": {
+  "title": "Anápolis Futebol Clube",
+  "missing": false,
+  "img": null,
+  "thumb": null
+ }
+}

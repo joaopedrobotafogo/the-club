@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="The Club Pixel">
+<title>The Club · Partida Pixel</title>
+<style>
+/*FONTS*/
+*{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#0b1120;color:#eef2f8;font-family:'Pixelify Sans',monospace;touch-action:none}
+#cv{position:fixed;left:0;top:0;image-rendering:pixelated;display:block}
+.hidden{display:none!important}
+.screen{position:fixed;inset:0;z-index:5;display:flex;background:#0b1120b8;overflow:auto;scrollbar-width:thin;scrollbar-color:#4a78c4 #0b1120;padding:16px}
+.box{margin:auto;width:min(860px,100%);background:linear-gradient(#1d2a45,#18223a);box-shadow:0 0 0 3px #0b1120,0 0 0 6px #4a78c4,0 0 0 9px #0b1120,9px 9px 0 6px #0006;padding:20px 24px}
+h1{font:400 24px/1.4 'Press Start 2P',monospace;text-shadow:3px 3px 0 #0b1120;margin-bottom:12px}
+h1 em{color:#47e584;font-style:normal}
+.row{display:flex;gap:6px;align-items:center;margin:6px 0;flex-wrap:wrap}
+.row>span{width:92px;color:#94a1ba;font-size:17px}
+button{font:600 16px 'Pixelify Sans',monospace;color:#eef2f8;background:#2a3853;border:0;box-shadow:inset 0 -3px 0 #0005,0 0 0 2px #0b1120;padding:4px 10px 6px;cursor:pointer}
+button:active{transform:translateY(2px)} button:focus-visible{outline:3px solid #4cc9ff;outline-offset:2px}
+button.pf{outline:3px solid #4cc9ff;outline-offset:2px}
+button.on{background:#47e584;color:#0b1120}
+.go{font:400 16px 'Press Start 2P',monospace;background:#ffd23f;color:#0b1120;padding:11px 24px 14px;margin:8px 8px 0 0}
+.keys{display:grid;grid-template-columns:1fr 1fr;gap:0 22px;font-size:15px;margin-top:12px;border-top:3px solid #2a3853;padding-top:8px}
+.keys b{color:#ffd23f;font-weight:600}.keys h2{font:400 10px 'Press Start 2P';color:#4cc9ff;margin:4px 0}
+.keys p{line-height:1.22}
+#st{font-size:19px;line-height:1.6;white-space:pre}
+#touch{position:fixed;inset:0;z-index:3;display:none}
+.touch #touch{display:block}.touch .keys .pc{display:none}
+#zone{position:absolute;left:0;bottom:0;width:48%;height:80%}
+#stick{position:absolute;width:120px;height:120px;left:26px;bottom:34px;background:rgb(255 255 255/calc(var(--op,.4)*.45));box-shadow:0 0 0 3px rgb(255 255 255/var(--bd,.7));pointer-events:none}
+#stick i{position:absolute;left:38px;top:38px;width:44px;height:44px;background:rgb(255 255 255/min(1,var(--op,.4) + .2));box-shadow:0 0 0 2px #0003}
+.tb{position:absolute;width:80px;height:80px;font-size:15px;line-height:1.05;background:rgb(255 255 255/var(--op,.4));color:var(--tx,#fff);text-shadow:var(--ts);padding:0 2px;box-shadow:inset 0 -4px 0 #0002,0 0 0 3px rgb(255 255 255/var(--bd,.7));touch-action:none}
+.tb small{display:block;font-size:10px;font-weight:400;margin-top:3px} .tb.dn{background:rgb(255 255 255/min(1,var(--op,.4) + .3));box-shadow:0 0 0 4px #fff}
+#bR{right:calc(18px + env(safe-area-inset-right));bottom:18px;width:92px;height:92px;}#bC{right:calc(18px + env(safe-area-inset-right));bottom:126px;width:92px;}#bP{right:calc(126px + env(safe-area-inset-right));bottom:18px}#bE{right:calc(126px + env(safe-area-inset-right));bottom:114px;}
+.op{display:none}.touch .op{display:flex}.op .tb{position:static;width:76px;height:48px;pointer-events:none}.pv{background:#2f8a45;padding:8px;margin-left:6px}.op button:not(.tb){min-width:52px}
+#pz,#fs{position:fixed;top:10px;right:calc(10px + env(safe-area-inset-right));z-index:4;width:40px;height:38px;padding:0}
+#fs{right:calc(58px + env(safe-area-inset-right));z-index:6;display:grid;place-items:center}
+#fs i{width:18px;height:18px;--c:#eef2f8;background:linear-gradient(var(--c),var(--c)) 0 0/7px 3px,linear-gradient(var(--c),var(--c)) 0 0/3px 7px,linear-gradient(var(--c),var(--c)) 100% 0/7px 3px,linear-gradient(var(--c),var(--c)) 100% 0/3px 7px,linear-gradient(var(--c),var(--c)) 0 100%/7px 3px,linear-gradient(var(--c),var(--c)) 0 100%/3px 7px,linear-gradient(var(--c),var(--c)) 100% 100%/7px 3px,linear-gradient(var(--c),var(--c)) 100% 100%/3px 7px;background-repeat:no-repeat}
+#fs.on i{--c:#0b1120}
+#fsm{position:fixed;z-index:7;top:58px;right:10px;width:min(300px,90vw);background:#ffd23f;color:#0b1120;padding:10px 12px;font-size:16px;box-shadow:0 0 0 3px #0b1120}
+@media(max-width:620px){.keys{grid-template-columns:1fr}h1{font-size:17px}}
+@media(max-height:560px){.box{padding:12px 18px}h1{font-size:16px;margin-bottom:4px}.row{margin:4px 0}.go{margin-top:6px;padding:10px 20px 12px}}
+.wide{width:min(1040px,100%)}
+.hd{display:flex;align-items:center;gap:12px;margin-bottom:12px;padding-right:112px;min-height:44px}
+.hd h1{margin:0;flex:1;font-size:20px}
+.hd button,.btm button{min-height:44px;padding:4px 14px 6px}
+.mg{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.card{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;text-align:left;padding:10px 12px;background:#18223a;box-shadow:inset 0 0 0 3px #2a3853,0 0 0 2px #0b1120;min-width:0}
+.card:hover{box-shadow:inset 0 0 0 3px #4a78c4,0 0 0 2px #0b1120;background:#1d2a45}
+.card.gold{box-shadow:inset 0 0 0 3px #ffd23f,0 0 0 2px #0b1120}
+.card .ct{display:grid;gap:4px;min-width:0}
+.nm{font:400 11px/1.3 'Press Start 2P',monospace;color:#eef2f8;overflow-wrap:anywhere}
+.sb{font:600 15px/1.15 'Pixelify Sans',monospace;color:#94a1ba}
+.rc{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:2px}
+.rc b{font:400 9px/1 'Press Start 2P',monospace;color:#ffd23f}.rc small{font:600 13px 'Pixelify Sans',monospace;color:#6b7893}
+.pz{width:52px;height:52px;image-rendering:pixelated;background:#111a2c;box-shadow:0 0 0 2px #0b1120;display:block}
+.stars{display:inline-flex;gap:3px}
+.st{display:block;width:13px;height:13px;background:#2a3853;clip-path:polygon(50% 0,63% 35%,100% 38%,71% 61%,81% 100%,50% 77%,19% 100%,29% 61%,0 38%,37% 35%)}
+.st.on{background:#ffd23f}
+.info{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:6px 24px}
+.info h2,.rs h2{font:400 10px/1.4 'Press Start 2P',monospace;color:#4cc9ff;margin:10px 0 6px}
+.info p.ds{font-size:18px;line-height:1.25;margin:8px 0}
+.info .top{display:flex;gap:12px;align-items:center}
+.info .big{font:400 14px/1.4 'Press Start 2P',monospace}
+.hw{list-style:none;font-size:17px;line-height:1.3}.hw li{padding:3px 0 3px 14px;position:relative}.hw li:before{content:'';position:absolute;left:0;top:11px;width:6px;height:6px;background:#47e584}
+.dv{display:flex;gap:4px;margin:4px 0 6px;flex-wrap:wrap}.dv button{min-height:38px;padding:2px 10px 4px;font-size:15px}
+.gl{list-style:none;font-size:17px}.gl li{display:flex;align-items:center;gap:10px;padding:3px 0}.gl b{font:400 10px 'Press Start 2P',monospace;color:#ffd23f;margin-left:auto}
+.btm .row{margin:0 12px 0 0}.btm{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}.btm .go{margin:0}
+.rs{text-align:center}.rs .stars{gap:8px;margin:6px 0}.rs .st{width:38px;height:38px}
+.rs .pt{font:400 30px/1.2 'Press Start 2P',monospace;color:#ffd23f;text-shadow:3px 3px 0 #0b1120;margin:4px 0}
+.rs .nw{font:400 12px/1.4 'Press Start 2P',monospace;color:#ff4f7b;animation:bk .5s steps(2) infinite}
+@keyframes bk{50%{opacity:.25}}@media(prefers-reduced-motion:reduce){.rs .nw{animation:none}}
+.rs .dots{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:8px 0}.dots i{width:16px;height:16px;background:#47e584;box-shadow:0 0 0 2px #0b1120}.dots i.no{background:#ff4f7b}
+.rs .pn{font:400 14px/1.6 'Press Start 2P',monospace;margin:6px 0}.rs .sub{font-size:17px;color:#94a1ba;margin:2px 0}
+.rs .btm,.mp .btm{justify-content:center}
+.mp .box{width:min(460px,100%);text-align:center}.mp .btm{flex-direction:column;align-items:stretch}.mp .btm button{font-size:18px}
+#minis{margin-top:8px;font:400 16px 'Press Start 2P',monospace;background:#4cc9ff;color:#0b1120;padding:11px 24px 14px;margin-right:8px}
+@media(min-height:620px){.pz{width:104px;height:104px}.nm{font-size:13px}.sb{font-size:17px}.card{padding:14px 16px;gap:16px}.mg{gap:16px}.st{width:16px;height:16px}.rc b{font-size:11px}}
+@media(max-width:700px){.info{grid-template-columns:1fr}.mg{grid-template-columns:1fr 1fr}.hd{padding-right:0;margin-top:44px}}
+@media(max-width:420px){.mg{grid-template-columns:1fr}}
+@media(max-height:560px){#mlist,#minfo,#mres{padding:8px}#mlist .box,#minfo .box,#mres .box{padding:10px 14px}.hd{margin-bottom:8px}.hd h1{font-size:15px}.mg{gap:8px}.card{padding:8px 10px;gap:10px}.nm{font-size:10px}.sb{font-size:14px}.info p.ds{font-size:16px;margin:4px 0}.hw{font-size:15px}.gl{font-size:15px}.info h2{margin:6px 0 3px}.gl li{padding:1px 0}.hw li{padding:1px 0 1px 14px}.hw li:before{top:8px}.dv{margin:2px 0 4px}.dv button{min-height:34px}.hd button,.btm button{min-height:40px}.btm .go{padding:8px 18px 10px}.btm{margin-top:6px}.rs .pt{font-size:22px}.rs .st{width:30px;height:30px}.rs .dots{margin:4px 0}.rs h1{margin-bottom:2px}.rs .pn{font-size:12px;margin:2px 0}}
+#lk{position:fixed;left:0;right:0;bottom:0;z-index:6;background:#0b1120;box-shadow:0 -3px 0 #ffd23f;padding:10px max(12px,env(safe-area-inset-left)) max(10px,env(safe-area-inset-bottom))}
+#lkt{font:400 12px/1.4 'Press Start 2P',monospace;color:#ffd23f;margin-bottom:8px}
+#lkg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#lkg button{text-align:left;min-height:44px;padding:6px 10px 8px;font-size:18px;line-height:1.1;touch-action:manipulation;min-width:0}
+#lkg button:hover,#lkg button.pf{background:#3a4d75}#lkg b{color:#ffd23f;margin-right:6px}
+#lkg small{display:block;font-size:14px;font-weight:400;color:#b7c3da;margin-top:3px}
+.touch #lkg b{display:none}.lk #touch{display:none}
+@media(max-height:420px),(max-width:560px){#lk{padding-top:7px}#lkt{font-size:9px;margin-bottom:6px}#lkg{gap:6px}#lkg button{font-size:15px;padding:4px 8px 6px}#lkg small{display:none}}
+@media(max-height:260px){#lkg button{min-height:34px;font-size:13px;padding:2px 6px 4px}#lkt{font-size:8px;margin-bottom:4px}}
+body.auto .fm,body:not(.auto) .fa{display:none}
+.club #pz,.club #fs,.club #mquit,.club #mrest{display:none!important}
+</style></head><body>
+<canvas id="cv"></canvas>
+<div id="touch"><div id="zone"></div><div id="stick"><i></i></div>
+<button class="tb" id="bR">CORRER<small>↔ penteada · 2x lambreta</small></button><button class="tb" id="bC">CHUTE<small>↓ colocado</small></button><button class="tb" id="bP">PASSE</button><button class="tb" id="bE">ENFIADA<small>↑ lançar</small></button></div>
+<button id="fs" aria-label="Tela cheia" title="Tela cheia"><i></i></button><div id="fsm" class="hidden">No iPhone: toque em Compartilhar e em "Adicionar à Tela de Início". Abrindo por lá, o jogo fica em tela cheia.</div>
+<button id="pz" class="hidden" aria-label="Pausar">II</button>
+<div class="screen" id="menu"><div class="box"><h1>THE CLUB <em>PIXEL</em></h1>
+<div class="row" data-o="size"><span>Formato</span><button data-v="11">11 x 11</button><button data-v="7">Fut7</button></div>
+<div class="row" data-o="kit0"><span>Seu time</span></div><div class="row" data-o="kit1"><span>Rival</span></div>
+<div class="row" data-o="level"><span>Nível</span><button data-v="0">Amador</button><button data-v="1">Profissional</button><button data-v="2">Craque</button></div>
+<div class="row" data-o="mins"><span>Duração</span><button data-v="2">2 min</button><button data-v="4">4 min</button><button data-v="8">8 min</button></div>
+<div class="row" data-o="assist"><span>Força</span><button data-v="1">Automática</button><button data-v="0">Manual</button></div>
+<div class="row op" data-o="op"><span>Botões</span><button data-v="20">20%</button><button data-v="40">40%</button><button data-v="60">60%</button><button data-v="80">80%</button><button data-v="100">100%</button><div class="pv"><div class="tb" style="display:grid;place-items:center">CHUTE</div></div></div>
+<div class="row" data-o="cam"><span>Câmera</span><button data-v="0">TV (longe)</button><button data-v="1">Perto</button></div>
+<button class="go" id="play">JOGAR</button><button id="minis">MINIGAMES</button><button id="watch">Só assistir</button>
+<div class="row" id="ct"><span>Controles</span><button data-c="kb">Teclado</button><button data-c="touch">Celular</button><button data-c="pad">Controle</button></div>
+<div class="keys" data-c="kb"><div><h2>COM A BOLA</h2><p><b>WASD</b> ou setas movem · <b>Shift</b> corre</p><p><b>Botão esquerdo</b> (ou F) chute · <b>2x</b> colocado</p><p><b>Botão direito</b> (ou C) passe</p><p><b>E</b> bola enfiada · <b>Q</b> lançamento</p><p><b>Espaço</b> penteada · <b>2x Espaço</b> lambreta</p><p class="fa"><b>Força automática</b>: é só mirar e apertar</p><p class="fm"><b>Segure para dar força e solte</b></p></div>
+<div><h2>SEM A BOLA</h2><p><b>Botão direito</b> segure para marcar</p><p><b>Esquerdo</b> bote · <b>Shift + esquerdo</b> carrinho</p><h2>BOLA NO ALTO</h2><p><b>Esquerdo 1x</b> antes de ela chegar: cabeçada</p><p><b>Esquerdo 2x</b>: voleio</p></div></div>
+<div class="keys" data-c="touch"><div><h2>COM A BOLA</h2><p><b>Correr</b>: segure · <b>arraste</b>: penteada · <b>2x</b>: lambreta</p><p><b>Passe</b> · <b>Chute</b> · <b>Enfiada</b></p><p><b>Chute para baixo</b>: colocado</p><p><b>Enfiada para cima</b>: lançamento</p><p class="fa"><b>Força automática</b>: é só mirar e apertar</p><p class="fm"><b>Segure para dar força e solte</b></p></div>
+<div><h2>SEM A BOLA</h2><p><b>Correr</b> · <b>Carrinho</b> · <b>Marcar</b> (segure)</p><h2>BOLA NO ALTO</h2><p><b>Chute 1x</b> antes de ela chegar: cabeçada</p><p><b>Chute 2x</b>: voleio</p></div></div>
+<div class="keys" data-c="pad"><div><h2>COM A BOLA</h2><p><b>X</b> passe · <b>Triângulo</b> enfiada · <b>Bola</b> lançamento</p><p><b>Quadrado</b> chute · <b>L2 + Quadrado</b> colocado</p><p><b>R2</b> corre · <b>R1</b> pedalada · <b>L1</b> lambreta</p><p>Xbox: A, Y, B e X; RT, RB, LB e LT</p><p class="fa"><b>Força automática</b>: é só mirar e apertar</p><p class="fm"><b>Segure para dar força e solte</b></p></div>
+<div><h2>SEM A BOLA</h2><p><b>R2</b> corre · <b>L2</b> marca</p><p><b>R2 + Quadrado</b> carrinho</p><h2>BOLA NO ALTO</h2><p><b>Quadrado 1x</b> antes de ela chegar: cabeçada</p><p><b>Quadrado 2x</b>: voleio</p></div></div>
+</div></div>
+<div id="lk" class="hidden" role="dialog" aria-label="Vestiário: o que você fala pro time?"><p id="lkt"></p><div id="lkg"></div></div>
+<div class="screen hidden" id="pause"><div class="box"><h1 id="pt">PAUSA</h1><div id="st"></div><div class="row" data-o="assist"><span>Força</span><button data-v="1">Automática</button><button data-v="0">Manual</button></div><div class="row op" data-o="op"><span>Botões</span><button data-v="20">20%</button><button data-v="40">40%</button><button data-v="60">60%</button><button data-v="80">80%</button><button data-v="100">100%</button><div class="pv"><div class="tb" style="display:grid;place-items:center">CHUTE</div></div></div><button class="go" id="cont">CONTINUAR</button><button id="quit">Menu</button></div></div>
+<div class="screen hidden" id="mlist"><div class="box wide"><div class="hd"><button id="mback" data-back>&larr; Menu</button><h1>MINI<em>GAMES</em></h1></div><div class="mg" id="mgrid"></div></div></div>
+<div class="screen hidden" id="minfo"><div class="box"><div class="hd"><button id="ibk" data-back>&larr; Minigames</button><h1 id="inm"></h1></div>
+<div class="info"><div><div class="top"><canvas class="pz" id="ipz" width="52" height="52"></canvas><div><div class="big" id="irec"></div><div id="ist"></div></div></div><p class="ds" id="ids"></p></div>
+<div><h2>CONTROLES</h2><div class="dv" id="idv"><button data-d="kb">Teclado</button><button data-d="touch">Celular</button><button data-d="pad">Controle</button></div><ul class="hw" id="ihw"></ul><h2>METAS</h2><ul class="gl" id="igl"></ul></div></div>
+<div class="btm"><div class="row" data-o="level"><span>Nível</span><button data-v="0">Amador</button><button data-v="1">Profissional</button><button data-v="2">Craque</button></div><button class="go" id="igo">COMEÇAR</button></div></div></div>
+<div class="screen hidden" id="mres"><div class="box rs"><h1 id="rt">FIM</h1><div id="rst"></div><div class="pt" id="rpt"></div><div class="nw hidden" id="rnw">NOVO RECORDE!</div><div class="pn hidden" id="rpn"></div><div class="dots" id="rdt"></div><div class="sub" id="rsb"></div><div class="btm"><button class="go" id="ragain">JOGAR DE NOVO</button><button class="go" id="rnext" style="background:#47e584">PROXIMO</button><button id="rlist" data-back>Minigames</button></div></div></div>
+<div class="screen hidden mp" id="mpause"><div class="box"><h1>PAUSA</h1><div class="sub" id="mpn" style="margin-bottom:10px;font-size:18px;color:#94a1ba"></div><div class="btm"><button class="go" id="mcont" data-back>CONTINUAR</button><button id="mrest">Recomeçar</button><button id="mquit">Sair</button></div></div></div>
+<script>/*SIM*/
+/*MINI*/
+/*TV*/
+/*VIEW*/
+/*KICK*/
+/*LOCKER*/
+/*MENUS*/
+/*CLUB*/</script></body></html>

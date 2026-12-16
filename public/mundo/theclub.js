@@ -1,0 +1,1325 @@
+/* =====================================================================
+   THE CLUB — ponte entre o MUNDO ABERTO (index.html, feito pelo amigo do João) e o jogo.
+   O index.html fica quase igual ao do amigo: tudo do The Club mora aqui e no theclub.css,
+   assim dá pra trocar o index.html por uma versão nova dele e só colar as 2 linhas do fim.
+
+   Conversa com a tela Vida (window.parent):
+     mundo → site  {type:'theclub:req', id, op, args}   op: lugar | cassino | treino | comprar | usar
+     site  → mundo {type:'theclub:res', id, ok, data, msg}
+     site  → mundo {type:'theclub:dados', d}            d = mundo_status() do banco
+     site  → mundo {type:'theclub:toast', msg}
+   ===================================================================== */
+(() => {
+  'use strict';
+  const TOP = window.parent !== window ? window.parent : null;
+  document.documentElement.classList.add('tc');
+
+  // ---------------- ids do The Club ↔ ids da cidade ----------------
+  const OUR2W = { apartamento: 'apto', casa: 'quintal', casa_praia: 'praia', seda: 'sedan', esportivo: 'sport', importado: 'lux',
+    jaqueta: 'couro', praia_grife: 'kit_praia', smoking_ouro: 'smoking_dourado', agasalho: 'treino' };
+  const W2OUR = Object.fromEntries(Object.entries(OUR2W).map(([a, b]) => [b, a]));
+  const toW = (id) => OUR2W[id] || id;
+  const toO = (id) => W2OUR[id] || id;
+  const OCC = { Clube: 'treino', Terno: 'social', Festa: 'festa', Praia: 'praia', Cassino: 'cassino' };
+  const HOUSE_TIER = ['kitnet', 'loft', 'apto', 'sobrado', 'quintal', 'sitio', 'praia', 'cobertura', 'fazenda', 'mansao', 'ilha'];
+  // aparência do personagem do The Club (src/lib/game/pixel.ts)
+  const SKINS = ['#ffdcb8', '#f3c48c', '#e0a96a', '#c68642', '#8d5524', '#5a3519'];
+  const HAIR = ['#17151c', '#3b2314', '#6b4423', '#b5874d', '#ecc879', '#c1442e', '#d8d8de', '#f4ecc8', '#f06aa8', '#3f7fe0', '#3fae6a'];
+  const STYLE = { curto: 'short', espetado: 'short', topete: 'short', raspado: 'buzz', moicano: 'buzz', afro: 'afro', cacheado: 'afro', longo: 'long', careca: 'bald',
+    degrade: 'buzz', risca: 'buzz', lado: 'short', franja: 'short', reto: 'flat', black_alto: 'flat', dreads: 'dread', trancas: 'dread', coque: 'bun', rabo: 'tail', mullet: 'long', ondulado: 'long' };
+  const PLACE_NAME = { futevolei: 'Futevôlei', treino_cedo: 'Treino cedo', churrasco: 'Churrasco', pagode: 'Pagode', balada: 'Balada', vip: 'Festa VIP', cassino: 'Cassino', nada: 'Descanso' };
+  const CASINO = new Set(['poker', 'blackjack', 'slots']);
+
+  const brl = (v) => { const a = Math.abs(v), s = v < 0 ? '-' : '';
+    if (a >= 1e6) return `${s}R$ ${(a / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mi`;
+    if (a >= 1e4) return `${s}R$ ${Math.round(a / 1e3).toLocaleString('pt-BR')} mil`;
+    return `${s}R$ ${Math.round(a).toLocaleString('pt-BR')}`; };
+
+  let D = null;          // último mundo_status()
+  let money = 0;         // dinheiro confirmado pelo banco
+  let catalog = {};      // id do The Club → item da loja
+  let first = true;
+  let synced = null;     // o que o banco já sabe que você está usando
+
+  // antes dos dados chegarem: nada de "modo teste" nem bicicleta de mentira
+  PROFILE = Object.assign({}, PROFILE, { modoTeste: false, veiculos: [], acessorios: [], casa: null,
+    usando: Object.assign({}, PROFILE.usando, { veiculo: null, acessorios: [] }) });
+
+  // ---------------- pedidos pro site ----------------
+  let seq = 0; const waits = {};
+  function req(op, args) {
+    return new Promise((res, rej) => {
+      if (!TOP) { rej(new Error('Abra a cidade pelo The Club (Vida)')); return; }
+      const id = ++seq; waits[id] = { res, rej };
+      TOP.postMessage({ type: 'theclub:req', id, op, args }, location.origin);
+      setTimeout(() => { if (waits[id] && op !== 'lugar') { delete waits[id]; rej(new Error('O The Club não respondeu')); } }, 20000);
+    });
+  }
+  addEventListener('message', (e) => {
+    if (e.origin !== location.origin) return;
+    const m = e.data; if (!m || typeof m !== 'object') return;
+    if (m.type === 'theclub:res') { const w = waits[m.id]; if (!w) return; delete waits[m.id]; m.ok ? w.res(m.data) : w.rej(new Error(m.msg || 'Não deu certo')); }
+    else if (m.type === 'theclub:dados') aplicar(m.d);
+    else if (m.type === 'theclub:toast') toast(m.msg);
+    else if (m.type === 'theclub:soltar') soltarControles();
+  });
+  // o perfil só vem do The Club
+  window.TheClubMundo.setProfile = () => {};
+
+  // ---------------- dados do banco → cidade ----------------
+  function aplicar(d) {
+    if (document.getElementById('loading')) { setTimeout(() => aplicar(d), 60); return; }   // cidade ainda montando
+    D = d; money = d.me.money;
+    if (ctArte) pintarCt();
+    if (INICIO_CT && !ctFeito) setTimeout(entrarNoCt, 0);
+    catalog = Object.fromEntries((d.catalogo || []).map((i) => [i.id, i]));
+    // seu boneco
+    const ap = d.me.appearance || {};
+    const sk = SKINS[ap.skin ?? 1] || SKINS[1], hc = HAIR[ap.hairColor ?? 0] || HAIR[0];
+    Object.assign(PLAYER_LOOK, { skin: sk, skinD: shade(sk, -0.16), hair: hc, hairD: shade(hc, -0.3), hairL: shade(hc, 0.25), style: STYLE[ap.hair] || 'short' });
+    // uniforme nas cores do seu clube
+    const col = d.club && d.club.colors;
+    if (col) Object.assign(OUTFITS.treino, { nome: 'Uniforme do ' + (d.club.short || 'clube'), c: col.primary, cD: shade(col.primary, -0.2), collar: col.secondary || '#ffffff' });
+    // o que você tem
+    const items = new Set(d.items || []);
+    const has = (ourId) => items.has(ourId) || (catalog[ourId] && catalog[ourId].price === 0);
+    const roupas = Object.keys(OUTFITS).filter((w) => has(toO(w)));
+    const veiculos = Object.keys(VEH).filter((w) => items.has(toO(w)));
+    const acessorios = Object.keys(ACCS).filter((w) => items.has(w));
+    const casas = Object.keys(HOUSES).filter((w) => items.has(toO(w)));
+    const wr = d.me.wardrobe || {};
+    const casa = wr.casa && casas.includes(toW(wr.casa)) ? toW(wr.casa) : casas.sort((a, b) => HOUSE_TIER.indexOf(b) - HOUSE_TIER.indexOf(a))[0] || null;
+    const prev = PROFILE.usando || {};
+    const roupa = roupas.includes(prev.roupa) ? prev.roupa : 'treino';
+    const veiculo = wr.veiculo !== undefined ? (veiculos.includes(toW(wr.veiculo)) ? toW(wr.veiculo) : null) : (veiculos[veiculos.length - 1] || null);
+    const acc = String(wr.acessorios || '').split(',').filter((a) => acessorios.includes(a));
+    const oldVeh = PROFILE.usando && PROFILE.usando.veiculo;
+    PROFILE = Object.assign({}, PROFILE, { nome: d.me.nickname, casa, veiculos, roupas, acessorios, modoTeste: false, fichas: money,
+      recordes: PROFILE.recordes || {}, amigos: d.amigos || [], usando: { roupa, acessorios: acc, veiculo } });
+    synced = snap();
+    origSave();
+    refreshPlayer();
+    // carro: tira o que você não tem; entrega o seu na primeira vez ou quando trocou
+    if (myVeh && !veiculos.includes(myVeh.type)) { if (player.inVeh) { player.inVeh = null; } myVeh = null; }
+    if (veiculo && !player.inVeh && (first ? !myVeh : veiculo !== oldVeh)) deliverVehicle(veiculo, false);
+    if (!veiculo && oldVeh && myVeh && !player.inVeh && !first) myVeh = null;   // deixou o carro em casa
+    first = false;
+    hudDraw();
+    if (menuOpen()) renderMenu();
+  }
+
+  const snap = () => ({ roupa: PROFILE.usando.roupa, veiculo: PROFILE.usando.veiculo || '', acc: (PROFILE.usando.acessorios || []).slice().sort().join(','), casa: PROFILE.casa || '' });
+  // cada vez que a cidade salva o perfil, conta pro banco o que mudou
+  const origSave = saveProfile;
+  saveProfile = function () {
+    origSave();
+    if (!D || !synced) return;
+    const now = snap(), was = synced; synced = now;
+    const fail = (e) => toast(e.message);
+    if (now.roupa !== was.roupa && OUTFITS[now.roupa]) {
+      const o = OUTFITS[now.roupa];
+      D.me.wardrobe = Object.assign({}, D.me.wardrobe, { [OCC[o.cat]]: toO(now.roupa) });
+      req('usar', { kind: 'roupa', occasion: OCC[o.cat], item: toO(now.roupa) }).catch(fail);
+      refreshPlayer();
+    }
+    if (now.veiculo !== was.veiculo) req('usar', { kind: 'veiculo', value: now.veiculo ? toO(now.veiculo) : '' }).catch(fail);
+    if (now.acc !== was.acc) req('usar', { kind: 'acessorios', value: now.acc }).catch(fail);
+    if (now.casa !== was.casa && now.casa) req('usar', { kind: 'casa', value: toO(now.casa) }).catch(fail);
+  };
+
+  // ---------------- HUD do The Club ----------------
+  const hud = document.createElement('div'); hud.id = 'tcHud'; $('topL').appendChild(hud);
+  const bar = (l, v, c) => `<div class="tcBar"><b>${l}</b><i><s style="width:${Math.max(0, Math.min(100, v))}%;background:${c}"></s></i><em>${v}</em></div>`;
+  const dayTxt = (slot) => slot ? (PLACE_NAME[slot.action === 'festa' ? slot.data && slot.data.place : slot.action] || PLACE_NAME[slot.data && slot.data.place] || 'Feito') : 'Livre';
+  function dateLabel(iso) {
+    if (!iso) return '';
+    const [y, m, dd] = iso.split('-').map(Number); const dt = new Date(y, m - 1, dd);
+    return dt.toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' }).replace('.', '');
+  }
+  function hudDraw() {
+    if (!D) { hud.innerHTML = '<div class="tcMoney">…</div>'; return; }
+    const m = D.me;
+    hud.innerHTML = `<div class="tcMoney"><span>${brl(money)}</span><small>${dateLabel(D.day)}</small></div>`
+      + `<div class="tcBars">${bar('CON', m.condition, m.condition < 50 ? '#ff4f7b' : '#47e584')}${bar('MOR', m.morale, '#ffd23f')}${bar('POP', m.popularity, '#b07cf7')}</div>`
+      + `<div class="tcDay"><span class="${D.manha ? 'on' : ''}">MANHÃ <b>${dayTxt(D.manha)}</b></span><span class="${D.noite ? 'on' : ''}">NOITE <b>${dayTxt(D.noite)}</b></span></div>`
+      + (D.match_soon ? '<div class="tcWarn">JOGO CHEGANDO</div>' : '');
+    placeMini();
+  }
+  // no celular o minimapa fica embaixo do HUD
+  function placeMini() {
+    if (!document.body.classList.contains('touch')) return;
+    const r = $('topL').getBoundingClientRect();
+    $('miniWrap').style.top = Math.round(r.bottom + 14) + 'px';
+  }
+  addEventListener('resize', placeMini);
+  hudDraw();
+
+  // ---------------- toque: joystick nunca fica preso ----------------
+  // Se o dedo sai da cidade (janela do site por cima, troca de app, tela cheia), a cidade não recebe o "soltou"
+  // e o boneco andava sozinho. Solta tudo nesses casos.
+  function soltarControles() {
+    try { joy.on = false; joy.x = 0; joy.y = 0; } catch (_) {}
+    try { touchRun = false; } catch (_) {}
+    keys.clear();
+    const st = $('stick'); if (st) st.style.display = 'none';
+  }
+  addEventListener('blur', soltarControles);
+  addEventListener('pagehide', soltarControles);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) soltarControles(); });
+  document.addEventListener('pointerleave', soltarControles);
+  addEventListener('pointercancel', soltarControles);
+  document.addEventListener('fullscreenchange', soltarControles);
+
+  // ---------------- lugares: manhã e noite contam no The Club ----------------
+  let asking = false;
+  const origDo = doInteract;
+  doInteract = function (it) {
+    if (it && it.ct) { soltarControles(); try { parent.postMessage({ type: 'theclub:ct', href: it.ct }, location.origin); } catch (_) {} return; }
+    if (it && it.kind === 'place' && it.id === 'treino') { entrarPeloPortao(); return; }
+    if (it && it.cedo) { chegarCedo(); return; }
+    if (it && it.craque) { abrirPapo(it.craque); return; }
+    if (it && it.kind === 'place') { lugar(it); return; }
+    if (it && it.kind === 'house' && casaBase() !== it.id) { toast(`${HOUSES[it.id].nome}: compre no menu (Tab) → Casa`); return; }
+    return origDo(it);
+  };
+  async function lugar(it) {
+    if (window.NATAL && it.id === 'praia') { toast('❄️ A praia está coberta de neve. O futevôlei volta dia 26!'); return; }
+    const cedo = foraDeHora(it.id); if (cedo) { toast(cedo); return; }
+    if (asking) return; asking = true; soltarControles();
+    try {
+      const r = await req('lugar', { place: it.id });
+      if (r && r.entrar && it.id !== 'praia') enterInterior(it.id === 'treino' ? 'ct' : it.id, { x: it.x, y: it.y + 10 });   // porta do CT leva pro CT inteiro
+    } catch (e) { toast(e.message); }
+    finally { asking = false; soltarControles(); }
+  }
+
+  async function chegarCedo() {
+    if (D && D.manha) { toast('Sua manhã de hoje já foi'); return; }
+    const tarde = foraDeHora('praia'); if (tarde) { toast('Agora é tarde pra chegar cedo: já passou da hora'); return; }
+    soltarControles();
+    try { await req('lugar', { place: 'treino' }); } catch (e) { toast(e.message); }
+    soltarControles();
+  }
+
+  // ---------------- minijogos ----------------
+  const origStart = startMinigame;
+  startMinigame = function (id) {
+    soltarControles();
+    if (CASINO.has(id)) {
+      if (!D || !D.noite || D.noite.action !== 'cassino') { toast('O cassino é a sua noite: entre pela porta do cassino'); return; }
+      if (money < 10) { toast('Você está sem dinheiro pra apostar'); return; }
+      PROFILE.fichas = money;
+    }
+    if (id === 'treino' && D) {
+      if (D.me.career === 'treinador') { toast('Treinador não bate pênalti: ele comanda o treino'); return; }
+      if (D.treino.today >= D.treino.limit) toast(`Você já treinou ${D.treino.limit}x hoje: esse não vale XP`);
+    }
+    origStart(id);
+    if (MG && CASINO.has(id) && MG.wallet) MG.wallet = () => brl(PROFILE.fichas);
+  };
+  const origReport = mgReport;
+  mgReport = function (id, data) {
+    origReport(id, data);
+    if (CASINO.has(id)) cassinoSync(id);
+    else if (id === 'treino' && D && D.treino.today < D.treino.limit && D.me.career !== 'treinador') {
+      req('treino', { gols: data.gols, pontos: data.pontos })
+        .then((r) => toast(`Treino de finalização: +${r.xp_gained} XP${r.level_ups ? ' • SUBIU DE NÍVEL!' : ''}`))
+        .catch((e) => toast(e.message));
+    }
+  };
+  const origEnd = endMinigame;
+  endMinigame = function () { const id = MG && MG.id; origEnd(); if (CASINO.has(id)) cassinoSync(id); };
+  // as fichas são o seu dinheiro: manda a diferença pro banco, uma de cada vez
+  let line = Promise.resolve();
+  function cassinoSync(game) {
+    line = line.then(async () => {
+      const delta = Math.round((PROFILE.fichas || 0) - money);
+      if (!delta) return;
+      try {
+        const r = await req('cassino', { game, delta });
+        money = r.money;
+        if (r.clamped) { PROFILE.fichas = money; toast(delta > 0 ? 'Limite de ganho da noite: o cassino não paga mais hoje' : 'Você só perde o que tem'); }
+        for (const m of r.msgs || []) toast(m);
+      } catch (e) { toast(e.message); PROFILE.fichas = money; }
+      hudDraw();
+    });
+  }
+
+  // ---------------- menu (Tab): compra de verdade, preços do The Club ----------------
+  const NAME = {};
+  for (const [id, o] of Object.entries(OUTFITS)) NAME[o.nome] = id;
+  for (const [id, a] of Object.entries(ACCS)) NAME[a.nome] = id;
+  for (const [id, v] of Object.entries(VEH)) NAME[v.nome] = id;
+  for (const [id, h] of Object.entries(HOUSES)) NAME[h.nome] = id;
+  const origCard = card;
+  card = function (canvas, n, s, state, onUse, price) {
+    const wid = NAME[String(n).replace(/ · sua$/, '')] || (n.startsWith('Uniforme do') ? 'treino' : null);
+    const our = wid && toO(wid), it = our && catalog[our];
+    const isHouse = wid && HOUSES[wid] && !OUTFITS[wid];
+    const owned = it && (it.price === 0 || (D && D.items.includes(our)));
+    if (state === 'locked' && owned) state = 'own';
+    if (it) price = it.price ? brl(it.price) : 'Grátis';
+    if (state !== 'locked' || !it) {
+      const el = origCard(canvas, n, s, state, onUse, price);
+      if (isHouse && state === 'own') { const b = el.querySelector('.btn'); if (b) b.textContent = 'Morar aqui'; }
+      return el;
+    }
+    // não tem: botão de comprar (2 toques pra confirmar)
+    const el = origCard(canvas, n, s, 'own', onUse, price);
+    const b = el.querySelector('.btn');
+    const pode = money >= it.price;
+    b.className = 'btn gold'; b.textContent = `Comprar · ${brl(it.price)}`; b.disabled = !pode;
+    if (!pode) b.title = `Faltam ${brl(it.price - money)}`;
+    let armed = 0;
+    b.onclick = async () => {
+      if (!armed) { armed = setTimeout(() => { armed = 0; b.textContent = `Comprar · ${brl(it.price)}`; }, 3000); b.textContent = 'Confirmar compra?'; return; }
+      clearTimeout(armed); b.disabled = true; b.textContent = 'Comprando…';
+      try { await req('comprar', { item: our }); toast(`Comprou: ${it.name}!`); }
+      catch (e) { toast(e.message); b.disabled = false; b.textContent = `Comprar · ${brl(it.price)}`; armed = 0; }
+    };
+    return el;
+  };
+  const origMenu = renderMenu;
+  renderMenu = function () {
+    origMenu();
+    const head = document.querySelector('#menuHead h2'); if (head && D) head.innerHTML = `THE CLUB <small>${brl(money)}</small>`;
+    if (curTab !== 'mundo') return;
+    const body = $('menuBody');
+    const mt = $('mt'); if (mt) { const row = mt.closest('.row'); const sec = row && row.previousElementSibling; row && row.remove(); if (sec && sec.classList.contains('sec')) sec.remove(); }
+    const rst = $('rst'); if (rst) rst.remove();
+    body.querySelectorAll('.sec').forEach((s) => { if (/Integra/.test(s.textContent)) { s.nextElementSibling && s.nextElementSibling.remove(); s.remove(); } });
+  };
+
+  // ---------------- CT do clube: mapa próprio, no mesmo pixel art da cidade ----------------
+  // Mesmo CT do site (campo, academia, vestiário, diretoria, ala médica, imprensa), agora andando.
+  // Cada porta abre a página daquele prédio por cima (theclub:ct). Portão de baixo = rua.
+  function ctCores() {
+    const c = D && D.club && D.club.colors;
+    return [(c && (c.primary || c[0])) || '#2fa35a', (c && (c.secondary || c[1])) || '#ffffff'];
+  }
+  const CT_F = { x: 224, y: 44, w: 320, h: 152 };
+  const CT_PLACAR = { x: 324, y: 238 };
+  function ctPredios(c1) {
+    return [
+      { nome: 'ACADEMIA', title: '🏋️ Academia', label: 'Entrar: força e alongamento', href: '/jogo/ct/treino', x: 24, by: 262, W: 192, H: 96, roof: '#b4473a', wall: '#ece6da', tex: 'brick', door: '#7a4a2a' },
+      { nome: 'VESTIARIO', title: '👕 Vestiário', label: 'Entrar: escalação, camisas e resenha', href: '/jogo/ct/vestiario', x: 556, by: 262, W: 188, H: 96, roof: '#2f6fd6', wall: '#f4f4f4', tex: 'siding', door: '#245ab0' },
+      { nome: 'DIRETORIA', title: '💼 Diretoria', label: 'Entrar: pedidos, cofre, salários e obras', href: '/jogo/ct/gestao', x: 296, by: 424, W: 176, H: 104, roof: c1, wall: '#f4efe6', tex: 'stone', door: '#5a3a22', crest: 1 },
+      { nome: 'ALA MEDICA', title: '🩺 Ala médica', label: 'Entrar: tratamento e recuperação', href: '/jogo/ct/medico', x: 30, by: 432, W: 184, H: 92, roof: '#d8dee4', wall: '#ffffff', tex: 'plain', door: '#4a78c4', cross: 1 },
+      { nome: 'IMPRENSA', title: '🎙️ Imprensa', label: 'Entrar: campanhas, patrocínio e TV', href: '/jogo/ct/imprensa', x: 556, by: 432, W: 184, H: 92, roof: '#4a5568', wall: '#dfe6ee', tex: 'plain', door: '#2a2e36', antena: 1 },
+    ];
+  }
+  function ctLinhas(g, x, y, w, h) { rect(g, '#f4f4f4', x, y, w, 2); rect(g, '#f4f4f4', x, y + h - 2, w, 2); rect(g, '#f4f4f4', x, y, 2, h); rect(g, '#f4f4f4', x + w - 2, y, 2, h); }
+  SCENES.ct = function () {
+    const r = mulberry(4242); const [c1, c2] = ctCores();
+    const nome = (D && D.club && (D.club.short || D.club.name)) || 'clube';
+    const S = mkRoom({ id: 'ct', name: 'CT do ' + nome, sub: 'Ande e entre nos prédios pela porta', w: 48, h: 31, wallH: 1, floor: 'grass', f1: '#4f9a43', side: '#2e5a26', outdoor: 1, mat: '#8a8f98' });
+    const g = S.g, W = S.W, H = S.H;
+    // cerca viva no fundo
+    rect(g, '#2e6a2a', 0, 0, W, 16); for (let x = -4; x < W + 8; x += 12) { disc(g, x, 12, 8, '#2f7a34'); disc(g, x + 5, 9, 5, '#3c8f3d'); }
+    // caminhos
+    const via = (x, y, w, h) => paintFloor(g, x, y, w, h, 'concrete', '#cfcac0');
+    via(6, 270, W - 12, 22); via(6, 440, W - 12, 22); via(374, 196, 20, 76); via(374, 460, 20, H - 460);
+    via(240, 290, 20, 152); via(508, 290, 20, 152);
+    // arquibancada + campo
+    for (let i = 0; i < 3; i++) { rect(g, '#8a8f98', CT_F.x, 20 + i * 7, CT_F.w, 6); for (let x = CT_F.x + 2; x < CT_F.x + CT_F.w - 2; x += 5) rect(g, (x / 5 + i) % 3 ? c1 : c2, x, 21 + i * 7, 3, 3); }
+    rect(g, '#5a5e66', CT_F.x, 40, CT_F.w, 4);
+    S.block(CT_F.x, 16, CT_F.w, 24);   // arquibancada
+    for (let x = 0; x < CT_F.w; x += 20) rect(g, (x / 20) % 2 ? '#3a9a48' : '#45a853', CT_F.x + x, CT_F.y, Math.min(20, CT_F.w - x), CT_F.h);
+    const mx = CT_F.x + CT_F.w / 2, my = CT_F.y + CT_F.h / 2;
+    ctLinhas(g, CT_F.x + 6, CT_F.y + 6, CT_F.w - 12, CT_F.h - 12); rect(g, '#f4f4f4', mx - 1, CT_F.y + 6, 2, CT_F.h - 12);
+    for (let a = 0; a < 64; a++) { const t = a / 64 * Math.PI * 2; rect(g, '#f4f4f4', Math.round(mx + Math.cos(t) * 24) - 1, Math.round(my + Math.sin(t) * 24) - 1, 2, 2); }
+    disc(g, mx, my, 2, '#f4f4f4');
+    ctLinhas(g, CT_F.x + 6, my - 40, 52, 80); ctLinhas(g, CT_F.x + CT_F.w - 58, my - 40, 52, 80);
+    disc(g, CT_F.x + 44, my, 2, '#f4f4f4'); disc(g, CT_F.x + CT_F.w - 44, my, 2, '#f4f4f4');
+    S.put(makeGoal(), CT_F.x + 2, my + 20, 0); S.put(makeGoal(), CT_F.x + CT_F.w - 16, my + 20, 0);
+    S.block(CT_F.x + 2, my - 20, 4, 40); S.block(CT_F.x + CT_F.w - 6, my - 20, 4, 40);
+    // placar
+    S.block(CT_PLACAR.x - 26, 200, 52, 24);
+    rect(g, '#3a3f48', CT_PLACAR.x - 2, 222, 4, 14); rect(g, '#111', CT_PLACAR.x - 26, 200, 52, 24); rect(g, '#1d1e22', CT_PLACAR.x - 24, 202, 48, 20);
+    ptext(g, 'JOGOS', CT_PLACAR.x - textW('JOGOS') / 2, 205, '#47e584'); ptext(g, '0 X 0', CT_PLACAR.x - textW('0 X 0') / 2, 214, '#ffd23f');
+    // bandeira do clube
+    rect(g, '#cfd4dc', 204, 28, 2, 60); S.block(204, 76, 4, 12); rect(g, c1, 206, 30, 20, 7); rect(g, c2, 206, 37, 20, 6);
+    // prédios
+    for (const p of ctPredios(c1)) {
+      const rh = Math.round(p.H * 0.27), sw = textW(p.nome) + 14, wins = [];
+      for (let x = 12; x + 18 < p.W - 8; x += 30) if (Math.abs(x + 9 - p.W / 2) > 22) wins.push([x, rh + 16, 18, 14]);
+      const spr = makeHouse({ W: p.W, H: p.H, roofH: rh, roofType: 'flat', roof: p.roof, wall: p.wall, tex: p.tex, wins, doorW: 20, doorH: 24, door: p.door,
+        sign: { t: p.nome, x: (p.W - sw) >> 1, y: rh + 2, w: sw, bg: '#111a2c', fg: '#ffd23f', glow: '#ffd23f' },
+        extra: (gg) => {
+          if (p.cross) { rect(gg, '#e23b3b', p.W - 26, 4, 6, 16); rect(gg, '#e23b3b', p.W - 31, 9, 16, 6); }
+          if (p.crest) wCrest(gg, 10, 4);
+          if (p.antena) { rect(gg, '#9aa3b2', p.W - 20, 0, 2, 14); rect(gg, '#e23b3b', p.W - 21, 0, 4, 3); }
+        } });
+      S.put(spr.day, p.x, p.by, p.H);   // prédio inteiro é parede (não dá pra passar por trás do telhado)
+      const dx = p.x + p.W / 2;
+      S.act(dx, p.by + 10, 'flavor', { title: p.title, label: p.label, ct: p.href });
+      S.light(dx, p.by, 50, '#ffe3a0');
+    }
+    S.act(CT_PLACAR.x, CT_PLACAR.y, 'flavor', { title: '🏟️ Campo', label: 'Ver jogos e partidas', ct: '/jogo/partidas' });
+    S.act(120, 224, 'flavor', { title: '⏰ Chegar cedo', label: 'Treino extra antes de todo mundo (usa a manhã)', cedo: 1 });
+    rect(g, '#3a3f48', 119, 208, 3, 16); rect(g, '#111', 104, 198, 33, 12); ptext(g, '07:00', 121 - textW('07:00') / 2, 202, '#ffd23f'); S.block(104, 198, 33, 26);
+    // árvores e postes
+    for (const [x, by, k] of [[20, 80, 'round'], [92, 66, 'pine'], [150, 108, 'round'], [44, 150, 'bush'], [600, 70, 'round'], [676, 96, 'pine'], [730, 60, 'round'], [640, 150, 'bush'],
+      [230, 250, 'bush'], [520, 250, 'bush'], [14, 488, 'round'], [740, 488, 'round'], [280, 490, 'bush'], [480, 490, 'bush']]) S.put(makeTree(x + by, k), x, by, 6);
+    for (const x of [120, 300, 460, 660]) S.put(makeLamp(), x, 270, 4);
+    // gente no CT (uniforme do clube)
+    const jog = () => { const l = randLook(r, 'player'); l.outfit = Object.assign({}, l.outfit, { c: c1, cD: shade(c1, -.2), collar: c2 }); return l; };
+    for (const [x, y, d] of [[396, 60, 1], [318, 136, 2], [424, 186, 1], [340, 186, 2], [520, 150, 1]]) S.npc(x, y, d, 'stand', jog());
+    const gk2 = randLook(r, 'player'); gk2.outfit = Object.assign({}, gk2.outfit, { c: '#2fd0e0', cD: '#1a9aa8', collar: '#111' });
+    S.npc(CT_F.x + 20, my - 4, 2, 'stand', gk2, { turnT: 1e9 });
+    const gk = randLook(r, 'player'); gk.outfit = Object.assign({}, gk.outfit, { c: '#f2a33a', cD: '#c07a20', collar: '#111' });
+    S.npc(CT_F.x + CT_F.w - 22, my + 4, 2, 'stand', gk, { turnT: 1e9 });
+    const tec = randLook(r, 'city'); tec.outfit = { top: 'jacket', c: '#1d1e22', cD: '#111', inner: c1, pants: '#1d1e22', pantsD: '#111', len: 'long', shoes: '#f4f4f4' };
+    S.npc(214, 160, 1, 'stand', tec, { turnT: 1e9 });
+    S.npc(640, 452, 0, 'stand', randLook(r, 'city'));
+    S.npc(130, 452, 0, 'stand', randLook(r, 'city'));
+    // ---- áreas de treino no gramado: cada uma é um treino ----
+    const placa = (t, x, y) => { const w = textW(t) + 6; rect(g, '#111a2c', x - (w >> 1), y, w, 9); rect(g, '#ffd23f', x - (w >> 1), y + 8, w, 1); ptext(g, t, x - (w >> 1) + 3, y + 2, '#ffd23f'); };
+    const cone = (x, y) => { rect(g, '#ff7a1a', x - 1, y - 5, 2, 2); rect(g, '#ff7a1a', x - 2, y - 3, 4, 2); rect(g, '#f4f4f4', x - 2, y - 2, 4, 1); rect(g, '#d85a10', x - 3, y - 1, 6, 2); };
+    // dribles: zigue-zague de cones
+    for (let i = 0; i < 6; i++) cone(332 + i * 12, 60 + (i % 2) * 10);
+    placa('DRIBLE', 350, 48);
+    // defesa: manequins (sólidos)
+    const manequim = (() => { const [c, gg] = cv(10, 24); rect(gg, '#ffd23f', 2, 2, 6, 6); rect(gg, '#2f6fd6', 1, 8, 8, 10); rect(gg, '#ffd23f', 1, 11, 8, 2); rect(gg, '#555', 4, 18, 2, 4); rect(gg, '#333', 2, 22, 6, 2); outline(c, '#15171c'); return c; })();
+    for (const x of [430, 448, 466]) S.put(manequim, x, 66, 4);
+    placa('DEFESA', 452, 48);
+    // passes: arcos no chão
+    for (const [x, y, c] of [[350, 176, '#ff4f7b'], [384, 184, '#ffd23f'], [418, 176, '#47e584']]) { for (let a = 0; a < 24; a++) { const t = a / 24 * Math.PI * 2; rect(g, c, Math.round(x + Math.cos(t) * 7), Math.round(y + Math.sin(t) * 3), 1, 1); } }
+    placa('PASSE', 384, 156);
+    // goleiro: bolas do lado da trave esquerda
+    S.deco(BALL, CT_F.x + 10, my + 28, my + 32); S.deco(BALL, CT_F.x + 16, my + 32, my + 36); S.deco(BALL, CT_F.x + 6, my + 34, my + 38);
+    placa('GOLEIRO', CT_F.x + 30, my + 40);
+    placa('FINALIZACAO', CT_F.x + 66, my - 34);
+    placa('PENALTI', CT_F.x + CT_F.w - 44, my - 34);
+    placa('FALTA', CT_F.x + CT_F.w - 70, my + 40);
+    for (const a of CT_AREAS) S.act(a.x, a.y, 'flavor', { title: a.title, label: a.label, ct: '/jogo/ct/treino?tipo=' + a.tipo });
+    S.light(mx, my, 160, '#fff6d8');
+    return S;
+  };
+  // cada área do campo = um treino (abre a tela daquele treino)
+  const CT_AREAS = [
+    { tipo: 'dribles', x: 362, y: 80, title: '🔶 Dribles', label: 'Treinar dribles nos cones' },
+    { tipo: 'defesa', x: 448, y: 80, title: '🛡️ Defesa', label: 'Treinar defesa nos manequins' },
+    { tipo: 'passes', x: 384, y: 172, title: '🎯 Passes', label: 'Treinar passes nos arcos' },
+    { tipo: 'goleiro', x: CT_F.x + 26, y: CT_F.y + CT_F.h / 2 + 30, title: '🧤 Goleiro', label: 'Treinar no gol' },
+    { tipo: 'penaltis', x: CT_F.x + CT_F.w - 44, y: CT_F.y + CT_F.h / 2 - 14, title: '⚪ Pênaltis', label: 'Bater pênaltis (igual na partida)' },
+    { tipo: 'finalizacao', x: CT_F.x + 66, y: CT_F.y + CT_F.h / 2 - 14, title: '⚽ Finalização', label: 'Treinar finalização' },
+  ];
+  GAMESPOTS.ct = () => [[CT_F.x + CT_F.w - 70, CT_F.y + CT_F.h / 2 + 30, 'treino', '🥅 Cobrança de falta', 'Minijogo: pênaltis e faltas']];
+  // /jogo/ct abre a cidade já dentro do CT
+  const INICIO_CT = new URLSearchParams(location.search).get('inicio') === 'ct';
+  let ctFeito = false;
+  function entrarNoCt() {
+    if (!INICIO_CT || ctFeito || INT || player.inVeh) return;
+    const it = interacts.find((i) => i.kind === 'place' && i.id === 'treino');
+    if (!it) return;
+    ctFeito = true; player.x = it.x; player.y = it.y + 10; camX = player.x; camY = player.y;
+    enterInterior('ct', { x: it.x, y: it.y + 10 });
+  }
+
+  // ---------------- móveis: mesa, caça-níquel e cama não dá pra atravessar ----------------
+  // O jogo só travava o "pé" do móvel (em quadrados de 16px). Aqui vale o contorno do desenho, ponto a ponto.
+  const origMkRoom = mkRoom;
+  mkRoom = function (o) {
+    const S = origMkRoom(o); S.rects = [];
+    const put = S.put;
+    S.put = (img, x, by, foot = 10) => {
+      put(img, x, by, foot);
+      if (!foot || o.id === 'ct' || (foot <= 8 && img.height > 24)) return;   // árvore, planta e abajur: só o pé
+      const alt = Math.max(foot, Math.round(img.height * 0.7));
+      S.rects.push([x + 2, by - alt, img.width - 4, alt - 1]);
+    };
+    return S;
+  };
+  const naMobilia = (S, px, py) => (S.rects || []).some(([x, y, w, h]) => px >= x && px < x + w && py >= y && py < y + h);
+
+  // ---------------- sem lustres: fica só a luz ----------------
+  CHAND.width = CHAND.width;   // apaga o desenho do lustre
+  const comLuz = (id, pontos, ajuste) => {
+    const cena = SCENES[id];
+    SCENES[id] = function () { const S = cena(); for (const [x, y] of pontos(S)) S.light(x, y, 56, '#ffe3a0'); if (ajuste) ajuste(S); return S; };
+  };
+  comLuz('cassino', (S) => [[S.W / 2, 212], [127, 140]], (S) => S.rects.push([8, 48, 114, 46]));   // sem passar por trás dos caça-níqueis
+  comLuz('casa_mansao', (S) => [[S.W / 2, 130], [S.W / 2 - 160, 146], [S.W / 2 + 160, 146]]);
+  const origChurrasco = SCENES.churrasco;
+  SCENES.churrasco = function () {   // a árvore da entrada vai um pouco pro lado: tapava o boneco
+    const S = origChurrasco();
+    const arvore = S.statics.find((o) => o.x === 186 && o.key === 240);
+    if (arvore) { arvore.x = 136; S.solid[14 * S.Wt + 11] = 0; S.block(146, 232, 20, 6); }
+    return S;
+  };
+  // a porta de todo lugar fica livre (no churrasco a árvore nascia em cima de quem entrava)
+  for (const id of Object.keys(SCENES)) {
+    const cena = SCENES[id];
+    SCENES[id] = function () {
+      const S = cena();
+      for (let ty = S.Ht - 3; ty < S.Ht; ty++) for (const tx of [S.Wt / 2 - 1, S.Wt / 2]) S.solid[ty * S.Wt + tx] = 0;
+      return S;
+    };
+  }
+
+  // ---------------- praia: sem quadrados azuis e nadando de verdade ----------------
+  const praiaY = (HR[NH] + 7) * TS;
+  const costa = (px) => shoreArr[Math.max(0, Math.min(WW - 1, px | 0))];
+  // o chão marcava o mar em quadrados de 16px; o que sobrava pra cima da linha da água aparecia quando a onda voltava
+  (function areia() {
+    if (document.getElementById('loading')) { setTimeout(areia, 80); return; }
+    const g = groundCanvas.getContext('2d'), y0 = seaTop, h = WH - y0;
+    const img = g.getImageData(0, y0, WW, h), d = new Uint32Array(img.data.buffer);
+    const SD = (window.NATAL ? ['#dbe6f1', '#e6eef7', '#f1f7fc', '#e6eef7'] : ['#ecd39a', '#e6cc92', '#f0d9a4', '#e3c88c']).map((c) => u32(c));
+    for (let yy = 0; yy < h; yy++) {
+      const py = y0 + yy;
+      for (let px = 0; px < WW; px++) {
+        if (ground[(py >> 4) * MW + (px >> 4)] !== T_.SEA || py > shoreArr[px] + 2) continue;
+        const v = hash2(px >> 2, py >> 2) * 0.6 + hash2(px, py) * 0.4;
+        d[yy * WW + px] = SD[v < 0.3 ? 0 : v < 0.55 ? 1 : v < 0.8 ? 2 : 3];
+      }
+    }
+    g.putImageData(img, 0, y0);
+  })();
+
+  let aPe = false;   // só o boneco andando entra no mar (carro não)
+  const noMar = (px, py) => px >= TS && px < WW - TS && py > costa(px) && py < Math.min(WH - 4, costa(px) + 100);
+  const fundo = () => (INT || player.inVeh ? 0 : player.y - costa(player.x));
+  const afundado = () => {
+    const d = fundo(); if (d <= 1) return 0;
+    if (d < 16) return Math.max(1, Math.round(d * 0.75));                  // entrando: a água vai subindo
+    return 12 + Math.round(Math.sin(performance.now() / 320));             // no fundo: só a cabeça, boiando
+  };
+  const molhados = new WeakMap();
+  const origGetSheet = getSheet;
+  getSheet = function (L) {
+    const s = origGetSheet(L), n = L === player.look ? afundado() : 0;
+    if (!n) return s;
+    let m = molhados.get(s); if (!m) molhados.set(s, (m = []));
+    if (!m[n]) {
+      const [c, g] = cv(s.width, s.height);
+      for (let r = 0; r < 4; r++) g.drawImage(s, 0, r * CH, s.width, 27 - n, 0, r * CH + n, s.width, 27 - n);
+      m[n] = c;
+    }
+    return m[n];
+  };
+  const origDrawChar = drawChar;
+  drawChar = function (n, cx, cy) {
+    if (n !== player || !afundado()) return origDrawChar(n, cx, cy);
+    const t = performance.now(), x = Math.round(n.x - cx), y = Math.round(n.y - cy);
+    ctx.drawImage(getSheet(n.look), (n.moving ? (n.anim / 5 | 0) % 4 : 0) * CW, n.dir * CH, CW, CH, x - 10, y - 25, CW, CH);
+    ctx.strokeStyle = 'rgba(232,250,255,.55)'; ctx.lineWidth = 1;
+    for (const k of [0, 0.5]) {   // ondinhas abrindo em volta
+      const f = (t / 1300 + k) % 1;
+      ctx.globalAlpha = 1 - f; ctx.beginPath(); ctx.ellipse(x, y + 1, 7 + f * 9, 2 + f * 3, 0, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    ctx.drawImage(SWIM, x - 8, y - 2);
+    if (n.moving) { ctx.fillStyle = '#f4fbff'; const k = (t / 90 | 0) % 3; ctx.fillRect(x - 10 + k, y - 3 - k, 2, 2); ctx.fillRect(x + 9 - k, y - 1 - k, 2, 2); }
+  };
+
+  // ---------------- roupa certa pra cada lugar ----------------
+  const LUGAR_ROUPA = { cassino: 'cassino', balada: 'festa', vip: 'festa', pagode: 'festa', churrasco: 'praia', ct: 'clube', treino: 'clube' };
+  const PADRAO = { praia: 'regata', festa: 'camiseta', cassino: 'blazer' };
+  const lugarAtual = () => (INT ? LUGAR_ROUPA[INT.id] || '' : player.y > praiaY && !window.NATAL ? 'praia' : '');
+  function roupaDoLugar() {
+    const l = lugarAtual(); if (!l) return null;
+    if (l === 'clube') {   // agasalho do seu clube
+      const col = D && D.club && D.club.colors; if (!col) return null;
+      const c = col.primary || '#2fa35a', c2 = col.secondary || '#ffffff';
+      return { id: 'agasalho_' + c + c2, outfit: { nome: 'Agasalho do clube', top: 'jacket', c, cD: shade(c, -0.22), inner: c2, pants: shade(c, -0.45), pantsD: shade(c, -0.6), len: 'long', shoes: '#f4f4f4' } };
+    }
+    const meu = D && D.me.wardrobe && D.me.wardrobe[l];
+    const id = meu && OUTFITS[toW(meu)] ? toW(meu) : PADRAO[l];
+    return { id, outfit: OUTFITS[id] };
+  }
+  const origLook = playerLook;
+  playerLook = function () {
+    const L = origLook(), r = roupaDoLugar();
+    if (r) { L.outfit = r.outfit; L.outfitId = r.id; }
+    return L;
+  };
+  let vestido = '';
+  function vestir() { const l = lugarAtual(); if (l !== vestido) { vestido = l; refreshPlayer(); } }
+
+  // ---------------- física: nada de atravessar ----------------
+  // O jogo testava as batidas sempre no mapa da rua, mesmo dentro dos lugares (CT, cassino, casas, festas):
+  // dentro, o boneco atravessava tudo. Dentro de um lugar, vale o mapa do lugar.
+  const origSolidPx = isSolidPx;
+  isSolidPx = function (px, py) {
+    if (INT) return iSolid(INT, px, py) || naMobilia(INT, px, py);
+    if (aPe && noMar(px, py)) return false;
+    return origSolidPx(px, py);
+  };
+  // gente também é sólida: não deixa chegar mais perto de quem está parado ou andando
+  const origUpdatePlayer = updatePlayer;
+  const R_GENTE = 9;
+  updatePlayer = function (dt) {
+    const ox = player.x, oy = player.y;
+    aPe = !player.inVeh;
+    origUpdatePlayer(dt);
+    aPe = false;
+    vestir();
+    if (player.inVeh || (ox === player.x && oy === player.y)) return;
+    if (fundo() > 8) { player.x = ox + (player.x - ox) * 0.6; player.y = oy + (player.y - oy) * 0.6; }   // na água anda mais devagar
+    const lista = INT ? INT.npcs : (typeof npcs !== 'undefined' ? npcs : []);
+    const dist = (x, y, n) => Math.hypot(x - n.x, (y - n.y) * 1.5);
+    for (const n of lista) {
+      if (!n || n.kind === 'pet' || n.kind === 'human' || n.swim) continue;   // jogador online não trava o caminho
+      const d = dist(player.x, player.y, n);
+      if (d >= R_GENTE || d >= dist(ox, oy, n)) continue;   // longe, ou se afastando: tudo bem
+      if (dist(player.x, oy, n) >= R_GENTE) player.y = oy;    // escorrega de lado
+      else if (dist(ox, player.y, n) >= R_GENTE) player.x = ox;
+      else { player.x = ox; player.y = oy; }
+    }
+  };
+
+  // ---------------- entrada do CT na parede do mapa: nome e cores do seu clube ----------------
+  let ctArte = null;   // peças já colocadas no mapa (pra repintar quando o clube chega)
+  function letreiro(g, t, cx, y, max, cor, sombra) {   // letra grande: a fonte do jogo ampliada 2x
+    const w = textW(t) + 2, k = w * 2 <= max ? 2 : 1;
+    const [c, cg] = cv(w, 9); ptext(cg, t, 1, 1, cor);
+    const [c0, sg] = cv(w, 9); ptext(sg, t, 1, 1, sombra);
+    const x = Math.round(cx - (w * k) / 2);
+    g.imageSmoothingEnabled = false;
+    g.drawImage(c0, x + k, y + k + (k === 1 ? 3 : 0), w * k, 9 * k); g.drawImage(c, x, y + (k === 1 ? 3 : 0), w * k, 9 * k);
+  }
+  function escudinho(g, x, y, c1, c2) {
+    rect(g, '#f4f4f4', x, y, 22, 18); rect(g, '#f4f4f4', x + 2, y + 18, 18, 3); rect(g, '#f4f4f4', x + 6, y + 21, 10, 2);
+    rect(g, c1, x + 2, y + 2, 18, 15); rect(g, c1, x + 4, y + 17, 14, 2); rect(g, c1, x + 8, y + 19, 6, 2);
+    rect(g, c2, x + 9, y + 2, 4, 17); disc(g, x + 11, y + 9, 4, '#f4f4f4'); disc(g, x + 11, y + 9, 2, '#1c1512');
+  }
+  function duasLinhas(nome) {   // quebra o nome do clube em até duas linhas
+    const p = nome.split(/(?<=-)| /).filter(Boolean);
+    if (p.length < 2) return [nome];
+    let k = 1; while (k < p.length - 1 && textW(p.slice(0, k + 1).join(' ')) <= textW(nome) / 2 + 6) k++;
+    return [p.slice(0, k).join(' '), p.slice(k).join(' ')];
+  }
+  // escudo de verdade do clube (vem do site); enquanto não carrega, um escudo nas cores
+  const escudoImg = { url: '', img: null };
+  function escudoDoClube() {
+    const url = (D && D.escudo) || '';
+    if (url !== escudoImg.url) {
+      escudoImg.url = url; escudoImg.img = null;
+      if (url) { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => { if (escudoImg.url === url) { escudoImg.img = im; if (ctArte) pintarCt(); } }; im.src = url; }
+    }
+    return escudoImg.img;
+  }
+  function pedra(g, x, y, w, h, cor, r) {
+    wallTex(g, x, y, w, h, cor, 'stone', r); rect(g, shade(cor, .28), x, y, 2, h); rect(g, shade(cor, -.3), x + w - 3, y, 3, h);
+  }
+  function refletores(g, x, w, lit) {
+    rect(g, '#2a2f3a', x, 0, w, 8); for (let i = x + 3; i + 5 <= x + w - 2; i += 8) rect(g, lit ? '#fff6c8' : '#cfd8e6', i, 2, 5, 4);
+  }
+  // torre do portão: escudo grande e o nome do clube na própria parede
+  function fazTorre(nome, c1, c2) {
+    const linhas = duasLinhas(nome), H = 106, img = escudoDoClube();
+    const res = dayNight(64, H, (g, lit, r) => {
+      refletores(g, 8, 48, lit); rect(g, '#2a2f3a', 30, 8, 4, 4);
+      pedra(g, 2, 12, 60, H - 12, c1, r);
+      rect(g, '#f4f4f4', 0, 12, 64, 4); rect(g, c2, 0, 16, 64, 2);
+      disc(g, 32, 42, 23, shade(c1, -.4)); disc(g, 32, 42, 22, '#f4f4f4');
+      if (!img) escudinho(g, 21, 30, c1, c2);
+      rect(g, shade(c1, -.5), 3, 68, 58, 32); rect(g, c2, 3, 68, 58, 1); rect(g, c2, 3, 99, 58, 1);
+      linhas.forEach((t, i) => letreiro(g, t, 32, (linhas.length > 1 ? 70 : 77) + i * 14, 56, '#ffffff', '#10141f'));
+      rect(g, '#8a8f98', 0, H - 5, 64, 5);
+      if (lit) rect(g, 'rgba(255,220,130,.16)', 8, 20, 48, 46);
+    });
+    if (img) for (const k of ['day', 'night']) {   // depois do contorno, pra não mexer no desenho do escudo
+      const g = res[k].getContext('2d'), e = Math.min(36 / img.width, 36 / img.height), w = Math.round(img.width * e), h = Math.round(img.height * e);
+      g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(img, 32 - (w >> 1), 42 - (h >> 1), w, h);
+    }
+    return res;
+  }
+  function fazTorreBaixa(c1, c2) {
+    return dayNight(48, 46, (g, lit, r) => {
+      refletores(g, 8, 32, lit); pedra(g, 2, 8, 44, 38, c1, r);
+      rect(g, '#f4f4f4', 0, 8, 48, 4); rect(g, c2, 0, 12, 48, 2);
+      rect(g, shade(c1, -.5), 8, 18, 32, 20); letreiro(g, 'CT', 24, 19, 30, '#ffd23f', '#10141f');
+      rect(g, '#8a8f98', 0, 41, 48, 5);
+    });
+  }
+  function fazFolha(c2) {   // folha do portão aberta, encostada na beira da rua
+    return dayNight(30, 16, (g) => {
+      rect(g, '#2a2f3a', 0, 3, 30, 2); rect(g, '#2a2f3a', 0, 12, 30, 2);
+      for (let x = 1; x < 30; x += 5) { rect(g, '#3a404c', x, 1, 2, 14); rect(g, c2, x, 0, 2, 2); }
+    }, 'rgba(0,0,0,0)');
+  }
+  function fazMuro(h, c1, c2) {
+    return dayNight(16, h, (g) => {
+      rect(g, '#e6e2d8', 0, 0, 16, h); rect(g, c1, 0, 0, 5, h); rect(g, c2, 5, 0, 2, h);
+      for (let y = 15; y < h; y += 16) rect(g, '#c9c5ba', 7, y, 9, 1);
+    });
+  }
+  function fazVao() {   // a rua some pra dentro do CT
+    return dayNight(34, 64, (g) => {
+      for (let i = 0; i < 34; i++) rect(g, `rgba(8,10,18,${(i / 34).toFixed(2)})`, i, 0, 1, 64);
+    }, 'rgba(0,0,0,0)');
+  }
+  function pecasCt() {
+    const [c1, c2] = ctCores();
+    const nome = String((D && D.club && (D.club.short || D.club.name)) || 'THE CLUB').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().slice(0, 18);
+    const x = CT_GATE.x, topo = CT_GATE.y - 32, base = CT_GATE.y + 32;   // bordas da avenida
+    const lista = [];
+    const poe = (spr, px, by) => lista.push({ spr, x: px, by });
+    poe(fazVao(), x - 34, base); lista[0].chao = 1;
+    const muro = fazMuro(80, c1, c2);
+    poe(muro, x - 16, topo - 90); poe(muro, x - 16, base + 112);
+    const folha = fazFolha(c2);
+    poe(folha, x - 44, topo + 14); poe(folha, x - 44, base);
+    poe(fazTorre(nome, c1, c2), x - 64, topo + 2);
+    poe(fazTorreBaixa(c1, c2), x - 48, base + 40);
+    return { lista, nome };
+  }
+  function pintarCt() {
+    const { lista, nome } = pecasCt();
+    if (!ctArte) ctArte = lista.map((p) => { const o = placeSprite(p.spr, p.x, p.by, p.opt); if (p.chao) o.key = CT_GATE.y - 40; return o; });   // o vão fica por baixo de quem passa
+    else lista.forEach((p, i) => { ctArte[i].img = p.spr.day; ctArte[i].imgN = p.spr.night; });
+    const z = zones.find((q) => q.name.startsWith('CT ')); if (z) z.name = 'CT ' + nome;
+    try { mapArt = null; } catch (_) {}
+  }
+  const origBuildWorld = buildWorld;
+  buildWorld = function () { origBuildWorld(); pintarCt(); };
+
+  // chegou no portão (a pé ou de carro), já entra; o carro fica estacionado na avenida
+  let portaoLivre = false;
+  function entrarPeloPortao() {
+    if (player.inVeh) {
+      const v = player.inVeh; v.x = CT_GATE.x - 100; v.y = CT_GATE.y + 16; v.ang = 0; v.speed = 0;
+      player.inVeh = null;
+    }
+    soltarControles(); portaoLivre = false;
+    enterInterior('ct', { x: CT_GATE.x - 76, y: CT_GATE.y - 8 });
+  }
+  const antesDoPortao = updatePlayer;
+  updatePlayer = function (dt) {
+    antesDoPortao(dt);
+    if (INT || fading) return;
+    const falta = CT_GATE.x - player.x, naRua = Math.abs(player.y - CT_GATE.y) < 34;
+    if (!naRua || falta > 62) portaoLivre = true;
+    else if (portaoLivre && falta < (player.inVeh ? 44 : 30)) entrarPeloPortao();
+  };
+
+  // ---------------- estacionamento VIP e a fila dos craques ----------------
+  // As falas são inventadas pro jogo, só resenha.
+  const CRAQUES = [
+    { nome: 'NEYMAR', titulo: '🤙 Neymar', pele: ['#c98b5c', '#a66c42'], cab: ['#d1a24e', '#a87d33', '#ecc778'], st: 'short', roupa: { top: 'tee', c: '#1d1e22', pants: '#2f5ea8', len: 'long', chain: 1 }, oi: 'Fala, parça! Tá na fila também?', f: {
+      futebol: 'Drible é alegria. Se o marcador ficou bravo, é porque deu certo.', noite: 'Festa boa é com os parças. Mas em véspera de jogo, cama cedo, hein!', time: 'O {clube}? Joga bonito que a torcida compra o seu barulho.', conselho: 'Cabeça erguida. Vão te criticar de qualquer jeito, então se diverte.', selecao: 'Aquele pênalti do ouro olímpico em 2016... até hoje eu arrepio.', resenha: 'Meu cabelo já mudou mais que o seu time de formação.' } },
+    { nome: 'RONALDINHO', titulo: '😁 Ronaldinho Gaúcho', pele: ['#9a6239', '#7b4a29'], cab: ['#2a1d16', '#170f0a', '#40302a'], st: 'long', roupa: { top: 'tee', c: '#f2c81e', pants: '#f4f4f4', len: 'long', chain: 1 }, oi: 'E aí, craque! Bora de resenha?', f: {
+      futebol: 'Olha pra um lado e toca pro outro. O resto é sorriso.', noite: 'Onde tiver um pandeiro, eu já tô dentro.', time: 'O {clube} precisa de alegria. Entra sorrindo que o gol sai.', conselho: 'Brinca com a bola como na rua. Quando virar obrigação, pesou.', selecao: 'Em 2002, contra a Inglaterra, eu quis chutar, sim. Pode anotar.', resenha: 'Quer aprender o elástico? Primeiro aprende o samba.' } },
+    { nome: 'ROMARIO', titulo: '🎯 Romário', pele: ['#9a6239', '#7b4a29'], cab: ['#2a1d16', '#170f0a', '#40302a'], st: 'buzz', roupa: { top: 'tee', c: '#2f6fd6', pattern: 'floral', pc: '#f4f4f4', pants: '#d9c49a', len: 'long' }, oi: 'Fala, peixe! Chegou tarde, hein?', f: {
+      futebol: 'Na área é um toque só. Quem pensa muito é o zagueiro.', noite: 'A noite nunca me atrapalhou. Mas eu era o Baixinho, né, peixe.', time: 'No {clube}, fica perto do gol que a bola te acha.', conselho: 'Treina o que você faz bem até ninguém conseguir parar.', selecao: '1994 foi nosso. Falei que ia buscar e fui.', resenha: 'Mil gols, peixe. Quer que eu conte um por um? A fila anda.' } },
+    { nome: 'RENATO', titulo: '🕶️ Renato Gaúcho', pele: ['#e8b48a', '#c88f66'], cab: ['#8d8d8d', '#6a6a6a', '#b4b4b4'], st: 'long', oculos: 1, roupa: { top: 'jacket', c: '#f4f4f4', inner: '#2f6fd6', pants: '#22242a', len: 'long' }, oi: 'Opa! Veio pedir aula pro professor?', f: {
+      futebol: 'Quem sabe joga. Quem não sabe fica estudando na Europa.', noite: 'Praia de manhã, resenha à noite. Disciplina é isso.', time: 'O {clube} comigo no banco era campeão. Tá dado o recado.', conselho: 'Confiança, garoto. Metade do jogo se ganha no vestiário.', selecao: 'Jogador como eu hoje valeria uma fortuna. Várias.', resenha: 'Tenho estátua em Porto Alegre. Você tem o quê? Brincadeira!' } },
+    { nome: 'ADRIANO', titulo: '👑 Adriano Imperador', pele: ['#6e4226', '#53301a'], cab: ['#2a1d16', '#170f0a', '#40302a'], st: 'buzz', roupa: { top: 'tee', c: '#c8323a', pants: '#22242a', len: 'short' }, oi: 'Salve! Aqui é o Imperador.', f: {
+      futebol: 'De canhota, de longe: fecha o olho e solta a bomba.', noite: 'Gosto mesmo é de estar com os meus, lá da Vila Cruzeiro.', time: 'Dá tudo pelo {clube}, mas não esquece de cuidar da cabeça.', conselho: 'Família em primeiro lugar. Fama passa.', selecao: 'Copa América 2004, gol no último lance da final. Inesquecível.', resenha: 'Churrasco e chinelo no pé: luxo é isso.' } },
+    { nome: 'RONALDO', titulo: '⚡ Ronaldo Fenômeno', pele: ['#c98b5c', '#a66c42'], cab: ['#2a1d16', '#170f0a', '#40302a'], st: 'bald', roupa: { top: 'jacket', c: '#24479a', inner: '#f2f2f2', pants: '#1d1f24', len: 'long' }, oi: 'E aí, fenômeno em formação?', f: {
+      futebol: 'Arranca pra cima. Zagueiro correndo de costas sofre.', noite: 'Festa é ótima pra comemorar. Então ganha antes.', time: 'O {clube} tem futuro? Já pensei até em comprar clube, sabia?', conselho: 'Lesão, crítica, tudo passa. Volta mais forte.', selecao: 'Dois gols na final de 2002. Depois de tudo, foi demais.', resenha: 'Aquele cabelo de 2002 foi estratégia. Só falaram dele.' } },
+    { nome: 'VAMPETA', titulo: '🤸 Vampeta', pele: ['#9a6239', '#7b4a29'], cab: ['#2a1d16', '#170f0a', '#40302a'], st: 'bald', roupa: { top: 'tee', c: '#2fa35a', pattern: 'floral', pc: '#f2c81e', pants: '#f4f4f4', len: 'short' }, oi: 'Meu rei! Senta que lá vem história.', f: {
+      futebol: 'Volante bom rouba a bola e ainda ri do atacante.', noite: 'Eu não vou à festa. A festa é que me chama.', time: 'Me contrata no {clube} que a resenha do vestiário eu garanto.', conselho: 'Leva a sério o jogo e leve o resto.', selecao: 'Penta, meu filho! E cambalhota na rampa do Planalto.', resenha: 'Tenho mais história que jogo na carreira.' } },
+    { nome: 'GABIGOL', titulo: '💪 Gabigol', pele: ['#c98b5c', '#a66c42'], cab: ['#d1a24e', '#a87d33', '#ecc778'], st: 'short', oculos: 1, roupa: { top: 'tee', c: '#111111', pants: '#c8323a', len: 'short', chain: 1 }, oi: 'Hoje tem gol? Então tem festa.', f: {
+      futebol: 'Atacante vive de gol. Fez, levanta o braço e mostra o muque.', noite: 'Só entro se tiver música alta e motivo pra comemorar.', time: 'No {clube}, decide nos minutos finais que viram a sua história.', conselho: 'Faz a sua marca. A torcida tem que copiar sua comemoração.', selecao: 'Lima, 2019: dois gols no fim. Quem viu, viu.', resenha: 'A plaquinha tá no carro. Sempre anda comigo.' } },
+  ];
+  const TEMAS = [['futebol', '⚽ Futebol'], ['noite', '🎉 Noite'], ['time', '🏟️ Meu clube'], ['conselho', '💡 Conselho'], ['selecao', '🏆 Glórias'], ['resenha', '😂 Resenha']];
+  const filaX = (i) => Math.round((53 + i * 2.55) * TS), FILA_Y = 27 * TS + 10;
+
+  function fazLetreiroVip() {
+    return dayNight(132, 40, (g, lit) => {
+      for (const x of [16, 112]) rect(g, '#8a8f98', x, 30, 4, 10);
+      rect(g, '#f2c94c', 0, 0, 132, 32); rect(g, '#1a1024', 2, 2, 128, 28);
+      for (let x = 6; x < 128; x += 8) { rect(g, lit ? '#fff6c8' : '#f2c94c', x, 3, 2, 2); rect(g, lit ? '#fff6c8' : '#f2c94c', x, 27, 2, 2); }
+      letreiro(g, 'VIP', 66, 5, 120, lit ? '#ff9ad5' : '#ff5fb4', '#4a1038');
+      ptext(g, 'ESTACIONAMENTO', 66 - textW('ESTACIONAMENTO') / 2, 20, lit ? '#8ff6ff' : '#4fd8ea');
+    });
+  }
+  function fazGuarita() {
+    return dayNight(34, 40, (g, lit) => {
+      rect(g, '#f2c94c', 0, 0, 34, 9); rect(g, '#5a2a8a', 2, 9, 30, 31); rect(g, lit ? '#ffe9a0' : '#8fd0f0', 6, 13, 22, 12);
+      disc(g, 17, 20, 4, '#e0a96a'); rect(g, '#111', 12, 24, 10, 2); rect(g, '#3a1a5a', 2, 28, 30, 3);
+      ptext(g, 'VALET', 17 - textW('VALET') / 2, 2, '#2a1040'); ptext(g, 'R$', 17 - textW('R$') / 2, 33, '#f2c94c');
+    });
+  }
+  function fazPlaquinha(t, cor, bolinha) {
+    const x = bolinha ? 7 : 3, w = textW(t) + x + 3;
+    return dayNight(w, 9, (g) => { rect(g, 'rgba(12,10,26,.86)', 0, 0, w, 9); if (bolinha) rect(g, bolinha, 2, 3, 3, 3); ptext(g, t, x, 2, cor || '#ffd23f'); }, 'rgba(0,0,0,0)');
+  }
+  const antesDoVip = buildWorld;
+  buildWorld = function () {
+    antesDoVip();
+    placeSprite(fazLetreiroVip(), 57 * TS - 66, 10 * TS + 6, {});
+    placeSprite(fazGuarita(), 52 * TS + 4, 25 * TS + 6, {}); setSolid(52, 24, 3, 1);
+    const corda = makeRope(); for (let x = 55; x < 71; x += 2) placeSprite(corda, x * TS, 25 * TS + 6, {});
+    CRAQUES.forEach((c, i) => {
+      c.ponto = addInteract({ x: filaX(i), y: FILA_Y + 8, r: 22, kind: 'flavor', title: c.titulo, label: 'Trocar uma ideia', craque: c });
+    });
+  };
+  const antesDoChao = renderGround;
+  renderGround = function () {
+    antesDoChao();
+    const g = groundCanvas.getContext('2d');
+    for (const y of [12, 19]) for (let i = 0; i <= 5; i++) rect(g, '#f2c94c', (48 + i * 3 + .9) * TS, y * TS - 6, 2, 38);   // vagas
+    rect(g, '#c04fff', 48 * TS, 10 * TS, 18 * TS, 2); rect(g, '#c04fff', 48 * TS, 24 * TS - 2, 18 * TS, 2);
+    for (let x = 53; x < 65; x += 3) {   // calçada da fama
+      const cx = x * TS + 8, cy = 30 * TS + 8;
+      g.fillStyle = '#e0b54a'; g.beginPath();
+      for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, raio = k % 2 ? 3 : 8; g.lineTo(cx + Math.cos(a) * raio, cy + Math.sin(a) * raio); }
+      g.fill();
+    }
+    mato(g);
+  };
+  // mata fechada na borda do mapa (só desenho: não muda o tamanho nem onde dá pra andar)
+  function mato(g) {
+    const r = mulberry(909), mini = miniBase.getContext('2d');
+    const naBorda = (x, y) => x <= 3 || x >= MW - 5 || y <= 3;
+    const livre = (x, y) => naBorda(x, y) && ground[y * MW + x] === T_.GRASS;
+    const folhas = ['#245c22', '#2e7029', '#3a8531', '#4c9c3a'];
+    const bola = (cx, cy, raio, cor) => { for (let j = -raio; j <= raio; j++) { const m = Math.sqrt(raio * raio - j * j) | 0; rect(g, cor, cx - m, cy + j, m * 2 + 1, 1); } };
+    for (let ty = 0; ty < MH; ty++) for (let tx = 0; tx < MW; tx++) {
+      if (!livre(tx, ty)) continue;
+      const X = tx * TS, Y = ty * TS;
+      rect(g, '#387a2e', X, Y, TS, TS);
+      for (let i = 0; i < 14; i++) {   // capim alto
+        const x = X + (r() * 15 | 0), y = Y + (r() * 11 | 0);
+        rect(g, folhas[(r() * 4) | 0], x, y, 1, 3 + (r() * 3 | 0));
+      }
+      if (r() < .8) {   // moita
+        const cx = X + 5 + (r() * 6 | 0), cy = Y + 6 + (r() * 5 | 0), raio = 4 + (r() * 3 | 0);
+        bola(cx + 1, cy + 2, raio, 'rgba(10,30,8,.35)'); bola(cx, cy, raio, folhas[0]); bola(cx - 1, cy - 1, raio - 2, folhas[1 + (r() * 2 | 0)]); bola(cx - 2, cy - 2, 1, folhas[3]);
+        if (r() < .12) rect(g, ['#ffd166', '#f4f4f4', '#ff6b6b'][(r() * 3) | 0], cx, cy - 1, 2, 2);
+      }
+      rect(mini, '#2f6b2a', tx, ty, 1, 1);
+    }
+  }
+  const antesDaTurma = spawnNPCs;
+  spawnNPCs = function () {
+    antesDaTurma();
+    CRAQUES.forEach((c, i) => {
+      const o = Object.assign({ cD: shade(c.roupa.c, -.22), pantsD: shade(c.roupa.pants, -.2), inner: '#f2f2f2', shoes: '#f4f4f4' }, c.roupa);
+      const look = { skin: c.pele[0], skinD: c.pele[1], hair: c.cab[0], hairD: c.cab[1], hairL: c.cab[2], style: c.st, outfit: o, acc: { oculos: !!c.oculos } };
+      c.npc = passeante(look, RONDAS[i % RONDAS.length], 13 + (i % 4) * 3, filaX(i), FILA_Y);
+      c.placa = fazPlaquinha(c.nome).day;
+      c.rua = c.npc;
+      npcs.push(c.npc);
+    });
+    maisGente();
+  };
+  // por onde os craques circulam (em quadradinhos): tapete, corredor do estacionamento e calçada da fama
+  const RONDAS = [[53, 26, 18, 2.5], [49, 13.5, 16, 4.5], [52, 29, 13, 3], [53, 26, 18, 5], [49, 21, 16, 5]];
+  function passeante(look, area, spd, x, y) {
+    return { kind: 'wander', x, y, tx: x, ty: y, wait: Math.random() * 3, spd, area, look, dir: 0, anim: Math.random() * 9, moving: false, hop: 0, emote: 0, face: 1 };
+  }
+  // mais gente na rua: passeando nos quarteirões e andando pelas calçadas
+  function maisGente() {
+    const r = mulberry(1906);
+    const ponto = (a) => { for (let k = 0; k < 30; k++) { const x = (a[0] + r() * a[2]) * TS, y = (a[1] + r() * a[3]) * TS; if (!isSolidPx(x, y)) return [x, y]; } return null; };
+    const grupo = (n, area, tipo) => { for (let i = 0; i < n; i++) { const p = ponto(area); if (p) npcs.push(passeante(randLook(r, tipo), area, 14 + r() * 14, p[0], p[1])); } };
+    grupo(7, [50, 13, 20, 20], 'fancy');   // chegando na festa VIP
+    grupo(4, [50, 13, 20, 20], 'city');
+    grupo(8, [9, 10, 33, 22], 'city');     // praça
+    grupo(6, [48.5, 46.3, 30, 12], 'fancy');   // cassino e balada
+    grupo(5, [9, 39, 17, 18], 'beach');    // churrasco
+    grupo(6, [28, 46, 13, 12], 'city');    // pagode
+    grupo(10, [3, HR[NH] + 7.5, MW - 7, 4], 'beach');   // areia
+    for (const [y, x0, x1] of [[8, 7, 42], [8, 47, 80], [33, 7, 42], [33, 47, 80], [38, 7, 42], [38, 47, 80], [59, 7, 80]]) {
+      for (let i = 0; i < 2; i++) {
+        npcs.push({ kind: 'line', a: [x0 * TS, y * TS + 10], b: [x1 * TS, y * TS + 10], t: r(), dirS: r() < 0.5 ? 1 : -1, spd: 20 + r() * 14, pause: 0,
+          look: randLook(r, 'city'), x: x0 * TS, y: y * TS + 10, dir: 0, anim: 0, moving: true, hop: 0, emote: 0 });
+      }
+    }
+  }
+
+  // a conversa
+  const papo = document.createElement('div'); papo.id = 'tcPapo'; papo.className = 'card hidden'; papo.setAttribute('role', 'dialog'); papo.setAttribute('aria-label', 'Conversa');
+  document.body.appendChild(papo);
+  let falandoCom = null;
+  function fimDoPapo() { if (!falandoCom) return; if (falandoCom.npc) falandoCom.npc.dir = 0; falandoCom = null; papo.classList.add('hidden'); }
+  function dizer(c, fala) {
+    const clube = (D && D.club && (D.club.short || D.club.name)) || 'seu time';
+    papo.querySelector('p').textContent = fala.replace('{clube}', clube);
+  }
+  function abrirPapo(c) {
+    falandoCom = c; soltarControles();
+    if (c.npc) { const dx = player.x - c.npc.x, dy = player.y - c.npc.y; c.npc.dir = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 1 : 2) : (dy < 0 ? 3 : 0); }
+    papo.innerHTML = '<h3></h3><p aria-live="polite"></p><div class="temas"></div>';
+    papo.querySelector('h3').textContent = c.titulo;
+    const caixa = papo.querySelector('.temas');
+    const botao = (rotulo, acao) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = rotulo; b.onclick = () => { b.blur(); acao(); }; caixa.appendChild(b); };
+    for (const [id, rotulo] of TEMAS) botao(rotulo, () => dizer(c, c.f[id]));
+    botao('👋 Falou!', fimDoPapo);
+    dizer(c, c.oi); papo.classList.remove('hidden');
+  }
+  addEventListener('keydown', (e) => { if (e.code === 'Escape' && falandoCom) { e.preventDefault(); e.stopImmediatePropagation(); fimDoPapo(); } }, true);
+  const antesDoNPC = updateNPC;
+  updateNPC = function (n, dt) {
+    if (n.craqueParado) { n.moving = false; return; }
+    if (n.rota) {   // a caminho da festa: vai direto, sem desviar de nada
+      const alvo = n.rota[0], dx = alvo[0] - n.x, dy = alvo[1] - n.y, d = Math.hypot(dx, dy), passo = 46 * dt;
+      if (d <= passo) { n.x = alvo[0]; n.y = alvo[1]; n.rota.shift(); if (!n.rota.length) n.foi = true; return; }
+      n.x += (dx / d) * passo; n.y += (dy / d) * passo; n.moving = true; n.anim += passo;
+      n.dir = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 1 : 2) : (dy < 0 ? 3 : 0);
+      return;
+    }
+    antesDoNPC(n, dt);
+  };
+  const antesDoQuadro = render;
+  render = function () {
+    antesDoQuadro();
+    if (INT) return;
+    nomes(Math.round(clamp(camX - VW / 2, 0, WW - VW)), Math.round(clamp(camY - VH / 2, 0, WH - VH)), (c) => c.npc && c.npc === c.rua);
+  };
+  function nomes(cx, cy, quem) {
+    for (const c of CRAQUES) if (quem(c)) ctx.drawImage(c.placa, Math.round(c.npc.x - c.placa.width / 2) - cx, Math.round(c.npc.y) - 34 - cy);
+  }
+  const antesDeDentro = renderInterior;
+  renderInterior = function () {
+    antesDeDentro();
+    const S = INT; if (!S) return;
+    const cx = S.W <= VW ? -Math.floor((VW - S.W) / 2) : Math.round(clamp(camX - VW / 2, 0, S.W - VW));
+    const cy = S.H <= VH ? -Math.floor((VH - S.H) / 2) : Math.round(clamp(camY - VH / 2, 0, S.H - VH));
+    nomes(cx, cy, (c) => c.npc && S.npcs.includes(c.npc));
+  };
+
+  // ---------------- de noite os craques vão pras festas: o lugar de cada um muda a cada dia ----------------
+  const FESTAS = { vip: 'Festa VIP', balada: 'Balada', pagode: 'Pagode' };
+  let eraNoite = null, noites = 0, chaveNoite = '';
+  const escuro = () => gameHour >= 18 || gameHour < 5;
+  function sortear(chave) {
+    let h = 7; for (const ch of chave) h = (h * 31 + ch.charCodeAt(0)) | 0;
+    const r = mulberry(h >>> 0), ordem = CRAQUES.map((_, i) => i);
+    for (let i = ordem.length - 1; i > 0; i--) { const j = (r() * (i + 1)) | 0; [ordem[i], ordem[j]] = [ordem[j], ordem[i]]; }
+    const lugares = Object.keys(FESTAS), comeca = (r() * 3) | 0;
+    ordem.forEach((i, k) => { CRAQUES[i].festa = lugares[(k + comeca) % 3]; });
+  }
+  function anoitecer(vendoSair) {
+    chaveNoite = 'noite-' + ((D && D.day) || 'previa-' + ++noites); sortear(chaveNoite);
+    for (const c of CRAQUES) {
+      const n = c.rua; c.ponto.r = 0;
+      if (!vendoSair) { const k = npcs.indexOf(n); if (k >= 0) npcs.splice(k, 1); c.npc = null; continue; }
+      // VIP entra pela porta; os outros saem pela calçada
+      n.foi = false; n.craqueParado = false;
+      n.rota = c.festa === 'vip' ? [[n.x, 27 * TS + 8], [73 * TS, 27 * TS + 8], [73 * TS, 22 * TS]] : [[n.x, 33 * TS + 8]];
+    }
+    const lista = Object.entries(FESTAS).map(([id, nome]) => nome + ': ' + CRAQUES.filter((c) => c.festa === id).map((c) => c.nome).join(', '));
+    toast('🌙 Os craques foram pra noite! ' + lista.join(' · '));
+  }
+  function amanhecer() {
+    chaveNoite = '';
+    for (const c of CRAQUES) {
+      const n = c.rua, i = CRAQUES.indexOf(c);
+      delete n.rota; n.foi = false; Object.assign(n, { x: filaX(i), y: FILA_Y, tx: filaX(i), ty: FILA_Y, wait: 1 });
+      if (!npcs.includes(n)) npcs.push(n);
+      c.npc = n; c.ponto.r = 22; c.festa = null;
+    }
+  }
+  // dentro da festa: entra quem foi sorteado pra lá
+  function povoar(S) {
+    const chave = escuro() && FESTAS[S.id] ? chaveNoite + S.id : '';
+    if (S.craquesDe === chave) return;
+    S.craquesDe = chave;
+    S.npcs = S.npcs.filter((n) => !n.craque);
+    S.interacts = S.interacts.filter((i) => !i.craque);
+    if (!chave) return;
+    const r = Math.random, a = S.area;
+    for (const c of CRAQUES.filter((q) => q.festa === S.id)) {
+      let x = S.W / 2, y = S.H / 2;
+      for (let k = 0; k < 60; k++) { const px = (a[0] + r() * a[2]) * TS, py = (a[1] + r() * a[3]) * TS; if (!bodySolid(px, py) && Math.hypot(px - player.x, py - player.y) > 30) { x = px; y = py; break; } }
+      c.npc = passeante(c.rua.look, a, 12, x, y); c.npc.craque = c;
+      S.npcs.push(c.npc);
+      S.interacts.push({ x, y: y + 6, r: 22, kind: 'flavor', title: c.titulo, label: 'Trocar uma ideia', craque: c });
+    }
+  }
+  function noiteDosCraques() {
+    const noite = escuro();
+    if (noite !== eraNoite) { const primeira = eraNoite === null; eraNoite = noite; fimDoPapo(); if (noite) anoitecer(!primeira && !INT); else if (!primeira) amanhecer(); }
+    else if (noite && D && D.day && chaveNoite !== 'noite-' + D.day) anoitecer(false);   // o dia do jogo virou
+    for (const c of CRAQUES) if (c.rua && c.rua.foi) { const k = npcs.indexOf(c.rua); if (k >= 0) npcs.splice(k, 1); c.rua.foi = false; delete c.rua.rota; c.npc = null; }
+    if (INT) {
+      povoar(INT);
+      for (const it of INT.interacts) if (it.craque && it.craque.npc) { it.x = it.craque.npc.x; it.y = it.craque.npc.y + 6; }
+    }
+  }
+  const antesDoPapo = updatePlayer;
+  updatePlayer = function (dt) {
+    noiteDosCraques();
+    for (const c of CRAQUES) if (c.npc) {
+      if (c.npc === c.rua) { c.ponto.x = c.npc.x; c.ponto.y = c.npc.y + 6; }
+      c.npc.craqueParado = !c.npc.rota && (falandoCom === c || (!player.inVeh && Math.hypot(player.x - c.npc.x, player.y - c.npc.y) < 24));
+    }
+    antesDoPapo(dt);
+    if (falandoCom && (!falandoCom.npc || Math.hypot(player.x - falandoCom.npc.x, player.y - falandoCom.npc.y) > 48)) fimDoPapo();   // saiu andando: acabou o papo
+  };
+
+  // ---------------- celular: os apps abrem de verdade ----------------
+  const APPS = { clubgram: '/celular/clubgram', clubbank: '/celular/banco', autoclub: '/celular/autoclub', clubfy: '/celular/clubfy', clubshop: '/celular/clubshop' };
+  const phone = $('phone'), pbody = phone.querySelector('.pbody');
+  // 5º app na tela do celular: aperta as fileiras pra caber
+  PH_APPS.push({ id: 'clubshop', nome: 'ClubShop' });
+  PH_CELL.splice(0, PH_CELL.length, [31, 84], [89, 84], [31, 128], [89, 128], [31, 172]);
+  PH.icons = null; PH.wall = null;
+  const antesDoIcone = phIcon;
+  phIcon = function (id) {
+    if (id !== 'clubshop') return antesDoIcone(id);
+    const [c, g] = cv(30, 30);
+    for (let y = 0; y < 30; y++) for (let x = 0; x < 30; x++) if (phInRR(x, y, 30, 8)) { g.fillStyle = phMix(['#ff8a3d', '#e0356b'], (x + y) / 58); g.fillRect(x, y, 1, 1); }
+    phPattern(g, ['....######....', '...##....##...', '...#......#...', '##############', '##############', '###wwww#######', '##ww##########', '##ww##########', '##ww##########', '###wwww#######', '##############', '.############.'], 8, 9, { '#': '#ffffff', w: '#e0356b' });
+    return c;
+  };
+  const frame = document.createElement('iframe'); frame.className = 'tcApp'; frame.title = 'App do celular'; frame.setAttribute('allow', 'autoplay; clipboard-write');
+  // barra do celular: voltar (dentro de um app) e fechar
+  const nav = document.createElement('div'); nav.className = 'tcNav';
+  const botaoNav = (classe, texto, acao) => { const b = document.createElement('button'); b.type = 'button'; b.className = classe; b.textContent = texto; b.onclick = (e) => { e.stopPropagation(); b.blur(); acao(); }; nav.appendChild(b); };
+  botaoNav('tcVoltar', '‹ Voltar', () => fecharApp());
+  botaoNav('tcFechar', '✕ Fechar', () => closePhone());
+  pbody.appendChild(frame);
+  function abrirApp(id) {
+    if (!APPS[id] || !PH.open) return;
+    phone.classList.add('app');
+    if (id === 'clubfy') { phone.classList.add('clubfy'); pintarRadio(); return; }   // a música toca na própria cidade, pra não parar ao fechar o celular
+    frame.src = APPS[id];
+  }
+  function fecharApp() { if (!phone.classList.contains('app')) return; phone.classList.remove('app', 'clubfy'); frame.src = 'about:blank'; phDraw(); }
+  $('phc').addEventListener('pointerup', (e) => { const i = phHit(e); if (i >= 0) setTimeout(() => abrirApp(PH_APPS[i].id), 90); });
+  const origClose = closePhone;
+  closePhone = function () { fecharApp(); origClose(); };
+  addEventListener('keydown', (e) => { if (e.code === 'Escape' && phone.classList.contains('app')) { e.preventDefault(); e.stopImmediatePropagation(); fecharApp(); } }, true);
+
+  // ---------------- Clubfy: 4 estações do YouTube ----------------
+  // id = uma live (watch?v=...); lista = uma playlist (list=...), que toca uma música atrás da outra. O canal precisa deixar incorporar.
+  const RADIOS = [
+    { id: 'iXSbnL56SWs', nome: 'Pagode', canal: 'Estação oficial do Menos É Mais', ic: '🪘', cor: '#f2c94c' },
+    { id: '9_n7iXWNVd0', dura: 3441, nome: 'Trap', canal: 'Set RJ 2026: Orochi, Chefin, Poze', ic: '🎤', cor: '#9b59ff' },
+    { id: 'PPKDCxvJJng', dura: 3624, nome: 'Funk', canal: 'Set 2026: Ryan SP, IG, Negão Original', ic: '🔊', cor: '#ff4f7b' },
+    { id: '_yqZmMFN5l8', dura: 4777, nome: 'Sertanejo', canal: 'Sertanejo 2026, as mais tocadas', ic: '🤠', cor: '#47e584' },
+  ];
+  let radio = null, tocando = false, radioErro = false;
+  const app = document.createElement('div'); app.className = 'tcClubfy'; pbody.appendChild(app);
+  // o vídeo mora dentro do app; na cidade fica só a barrinha de tocar/pausar (o iframe nunca muda de lugar, pra não recarregar)
+  app.innerHTML = '<h3><span>●</span> Clubfy</h3><p>Toque numa rádio ou busque a sua música. Pode fechar o celular que a música continua.</p><div class="video hidden"></div>'
+    + '<form class="busca" role="search"><input type="text" maxlength="200" placeholder="Música, artista ou link do YouTube" aria-label="Buscar música" autocomplete="off"><button type="submit" class="btn">Buscar</button></form><div class="achados" aria-live="polite"></div><div class="faixas"></div>';
+  const video = app.querySelector('.video'), faixas = app.querySelector('.faixas'), busca = app.querySelector('.busca'), achados = app.querySelector('.achados');
+
+  // ---- buscar qualquer música (trap, funk ou o que quiser) ----
+  addEventListener('keydown', (e) => { if (e.target === busca.firstChild && e.code !== 'Escape') e.stopImmediatePropagation(); }, true);   // digitar não anda nem fecha o celular
+  let lista = [];   // resultados: toca um atrás do outro
+  const tocarAchado = (i) => { const v = lista[i]; if (v) escolher({ id: v.id, nome: v.titulo, canal: v.canal, ic: '🎵', achado: i }); };
+  const recado = (t) => { achados.textContent = ''; const p = document.createElement('p'); p.textContent = t; achados.appendChild(p); };
+  busca.onsubmit = async (e) => {
+    e.preventDefault();
+    const q = busca.firstChild.value.trim(); if (q.length < 2) return;
+    const link = q.match(/(?:youtu\.be\/|[?&]v=|\/(?:shorts|live)\/)([\w-]{11})/);
+    if (link) { lista = []; achados.textContent = ''; return escolher({ id: link[1], nome: 'Música do link', ic: '🎵' }); }
+    recado('Procurando…');
+    try {
+      const r = await fetch('/api/musica?q=' + encodeURIComponent(q)), d = await r.json();
+      if (!r.ok) return recado('Não deu pra buscar agora. Cole o link do YouTube da música.');
+      lista = d.itens;
+      if (!lista.length) return recado('Nada encontrado. Tente outro nome ou cole o link do YouTube.');
+      achados.textContent = '';
+      lista.forEach((v, i) => {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'faixa';
+        b.innerHTML = '<span><b></b><small></small></span><em>▶</em>';
+        const texto = (s) => new DOMParser().parseFromString(s, 'text/html').documentElement.textContent;   // o YouTube manda &amp; etc.
+        v.titulo = texto(v.titulo);
+        b.querySelector('b').textContent = v.titulo; b.querySelector('small').textContent = v.canal;
+        b.onclick = (ev) => { ev.stopPropagation(); b.blur(); tocarAchado(i); };
+        achados.appendChild(b);
+      });
+    } catch (_) { recado('Não deu pra buscar agora.'); }
+  };
+  const mini = document.createElement('div'); mini.id = 'tcRadio'; mini.className = 'card hidden';
+  mini.innerHTML = '<div class="barra"><span class="nome"></span><button type="button" class="btn toca"></button><button type="button" class="btn fecha" aria-label="Desligar a rádio">✕</button></div>';
+  document.body.appendChild(mini);
+  let tela = null;   // o vídeo
+  const mandar = (func) => { if (tela && tela.contentWindow) tela.contentWindow.postMessage(JSON.stringify({ event: 'command', func, args: [] }), 'https://www.youtube.com'); };
+  // vídeo gravado (tem "dura", em segundos): cada vez que liga pela lista começa num ponto sorteado
+  function escolher(r, daBarra) {
+    if (radio === r && !radioErro && (!r.dura || tocando || daBarra)) { tocando = !tocando; mandar(tocando ? 'playVideo' : 'pauseVideo'); return pintarRadio(); }
+    radio = r; tocando = true; radioErro = false;
+    if (tela) tela.remove();
+    tela = document.createElement('iframe'); tela.title = 'Rádio ' + r.nome; tela.allow = 'autoplay; encrypted-media'; tela.referrerPolicy = 'strict-origin-when-cross-origin';
+    tela.src = 'https://www.youtube.com/embed/' + (r.lista ? 'videoseries?list=' + r.lista + '&loop=1&' : r.id + '?') + (r.dura ? 'start=' + Math.floor(Math.random() * (r.dura - 300)) + '&' : '') + 'autoplay=1&playsinline=1&rel=0&enablejsapi=1&origin=' + encodeURIComponent(location.origin);
+    const esta = tela;
+    tela.onload = () => { if (esta.contentWindow) esta.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 'clubfy' }), 'https://www.youtube.com'); };
+    video.appendChild(tela); video.classList.remove('hidden'); mini.classList.remove('hidden'); app.scrollTop = 0; pintarRadio();
+  }
+  function desligar() { radio = null; tocando = false; if (tela) tela.remove(); tela = null; video.classList.add('hidden'); mini.classList.add('hidden'); pintarRadio(); }
+  addEventListener('message', (e) => {   // o que o vídeo avisa: tocando, pausado ou fora do ar
+    if (e.origin !== 'https://www.youtube.com' || !tela || e.source !== tela.contentWindow) return;
+    let m; try { m = JSON.parse(e.data); } catch (_) { return; }
+    if (m.event === 'onError' && radio.lista) return mandar('nextVideo');   // música bloqueada: pula
+    if (radio.achado !== undefined && (m.event === 'onError' || (m.info && m.info.playerState === 0))) return tocarAchado(radio.achado + 1);
+    if (m.event === 'onError') { radioErro = true; tocando = false; return pintarRadio(); }
+    const s = m.info && m.info.playerState;
+    if ((s === 1 || s === 2) && tocando !== (s === 1)) { tocando = s === 1; pintarRadio(); }
+  });
+  function pintarRadio() {
+    mini.querySelector('.nome').textContent = radio ? radio.ic + ' ' + radio.nome : '';
+    const t = mini.querySelector('.toca'); t.textContent = tocando ? '⏸' : '▶'; t.setAttribute('aria-label', tocando ? 'Pausar' : 'Tocar');
+    faixas.innerHTML = '';
+    for (const r of RADIOS) {
+      const on = radio === r, b = document.createElement('button'); b.type = 'button'; b.className = 'faixa' + (on ? ' on' : '');
+      b.setAttribute('aria-label', (on && tocando ? 'Pausar ' : 'Tocar ') + r.nome);
+      b.innerHTML = `<i style="background:${r.cor}">${r.ic}</i><span><b></b><small></small></span><em>${on && tocando ? '⏸' : '▶'}</em>`;
+      b.querySelector('b').textContent = r.nome;
+      b.querySelector('small').textContent = on && radioErro ? 'fora do ar agora' : r.canal;
+      b.onclick = (e) => { e.stopPropagation(); b.blur(); escolher(r); };
+      faixas.appendChild(b);
+    }
+  }
+  mini.querySelector('.toca').onclick = (e) => { e.currentTarget.blur(); if (radio) escolher(radio, true); };
+  mini.querySelector('.fecha').onclick = (e) => { e.currentTarget.blur(); desligar(); };
+  pintarRadio();
+  pbody.appendChild(nav);
+
+  // ---------------- os outros humanos do save: online andam de verdade, offline passeiam como NPC ----------------
+  const humanos = new Map();   // id → { nome, npc, placa, online, pos }
+  const PASSEIOS = [[9, 10, 33, 22], [49, 13, 17, 12], [8, 32.6, 34, 2], [48.5, 46.3, 30, 3], [28, 46, 13, 12]];
+  const PASSEIOS_NOITE = [[49, 13, 17, 12], [48.5, 46.3, 30, 3], [28, 46, 13, 12]];
+  function visual(h) {
+    const ap = h.ap || {}, sk = SKINS[ap.skin ?? 1] || SKINS[1], hc = HAIR[ap.hairColor ?? 0] || HAIR[0];
+    const c = (h.cores && h.cores.primary) || '#4a78c4', c2 = (h.cores && h.cores.secondary) || '#ffffff';
+    return { skin: sk, skinD: shade(sk, -0.16), hair: hc, hairD: shade(hc, -0.3), hairL: shade(hc, 0.25), style: STYLE[ap.hair] || 'short', acc: {},
+      outfit: { top: 'jersey', c, cD: shade(c, -0.2), collar: c2, pants: '#f4f4f4', pantsD: '#d0d3d8', len: 'short', socks: '#f4f4f4', shoes: '#1b1b1b' } };
+  }
+  function passeio(h) {
+    let n = 0; for (const ch of h.id) n = (n * 31 + ch.charCodeAt(0)) >>> 0;
+    const roteiro = escuro() ? PASSEIOS_NOITE : PASSEIOS;
+    const a = roteiro[n % roteiro.length];
+    for (let k = 0; k < 40; k++) { const x = (a[0] + Math.random() * a[2]) * TS, y = (a[1] + Math.random() * a[3]) * TS; if (INT || !isSolidPx(x, y)) return passeante(visual(h), a, 15, x, y); }
+    return passeante(visual(h), a, 15, (a[0] + 1) * TS, (a[1] + 1) * TS);
+  }
+  const placaDe = (h) => fazPlaquinha(h.nome.toUpperCase().slice(0, 14), h.online ? '#ffffff' : '#9aa3b8', h.online ? '#47e584' : '#6b7288').day;
+  function ficarOnline(h, sim) {
+    if (h.online === sim && h.npc) return;
+    tirar(h); h.online = sim; h.pos = null;
+    h.npc = sim ? { kind: 'human', x: -99, y: -99, dir: 0, anim: 0, moving: false, hop: 0, emote: 0, look: visual(h) } : passeio(h);
+    h.npc.humano = h; h.placa = placaDe(h);
+  }
+  function tirar(h) {
+    if (!h.npc) return;
+    for (const lista of [npcs, INT && INT.npcs]) if (lista) { const k = lista.indexOf(h.npc); if (k >= 0) lista.splice(k, 1); }
+  }
+  addEventListener('message', (e) => {
+    if (e.origin !== location.origin) return;
+    const m = e.data; if (!m || typeof m !== 'object') return;
+    if (m.type === 'theclub:gente') {
+      const vivos = new Set();
+      for (const p of m.gente) {
+        vivos.add(p.id); let h = humanos.get(p.id);
+        if (!h) { h = { id: p.id, online: false }; humanos.set(p.id, h); }
+        Object.assign(h, { nome: p.nome || 'Jogador', ap: p.ap, cores: p.cores });
+        if (!h.online) { tirar(h); h.npc = null; }
+        ficarOnline(h, h.online);
+      }
+      for (const [id, h] of humanos) if (!vivos.has(id)) { tirar(h); humanos.delete(id); }
+    } else if (m.type === 'theclub:online') {
+      const on = new Set(m.ids);
+      for (const h of humanos.values()) if (h.online !== on.has(h.id)) ficarOnline(h, on.has(h.id));
+      mandarEu(true);   // quem acabou de chegar precisa saber onde você está
+    } else if (m.type === 'theclub:pos') {
+      const p = m.p, h = p && humanos.get(p.id);
+      if (!h || !Number.isFinite(p.x) || !Number.isFinite(p.y)) return;
+      if (!h.online) ficarOnline(h, true);
+      if (p.look && p.look.outfit) h.npc.look = p.look;
+      const pulou = !h.pos || h.pos.l !== p.l || Math.hypot(p.x - h.npc.x, p.y - h.npc.y) > 96;
+      h.pos = p; if (pulou) { h.npc.x = p.x; h.npc.y = p.y; }
+    }
+  });
+  // suave: cada quadro anda um pedaço até a última posição que chegou
+  const antesDoHumano = updateNPC;
+  updateNPC = function (n, dt) {
+    if (n.kind !== 'human') return antesDoHumano(n, dt);
+    const p = n.humano && n.humano.pos; if (!p) return;
+    const k = Math.min(1, dt * 10);
+    n.x += (p.x - n.x) * k; n.y += (p.y - n.y) * k;
+    n.dir = p.d; n.moving = !!p.m; if (p.m) n.anim += 58 * dt;
+  };
+  // cada um aparece onde está: na rua ou dentro do mesmo lugar que você
+  function posicionarHumanos() {
+    for (const h of humanos.values()) {
+      if (!h.npc) continue;
+      const lugar = h.online ? (h.pos ? h.pos.l : null) : '';
+      const lista = lugar === '' ? npcs : (INT && INT.id === lugar ? INT.npcs : null);
+      for (const l of [npcs, INT && INT.npcs]) if (l && l !== lista) { const k = l.indexOf(h.npc); if (k >= 0) l.splice(k, 1); }
+      if (lista && !lista.includes(h.npc)) lista.push(h.npc);
+    }
+  }
+  const antesDoCorpo = drawChar;
+  drawChar = function (n, cx, cy) {
+    const v = n.humano && n.humano.online && n.humano.pos && n.humano.pos.v;
+    if (v && VEH[v.t]) return drawVeh({ x: n.x, y: n.y - 4, ang: v.a }, cx, cy, v.t, true);
+    return antesDoCorpo(n, cx, cy);
+  };
+  function nomesDosHumanos(cx, cy, lista) {
+    for (const h of humanos.values()) if (h.npc && lista.includes(h.npc)) ctx.drawImage(h.placa, Math.round(h.npc.x - h.placa.width / 2) - cx, Math.round(h.npc.y) - 34 - cy);
+  }
+  const antesDaRua = render;
+  render = function () {
+    antesDaRua();
+    if (!INT) nomesDosHumanos(Math.round(clamp(camX - VW / 2, 0, WW - VW)), Math.round(clamp(camY - VH / 2, 0, WH - VH)), npcs);
+  };
+  const antesDaSala = renderInterior;
+  renderInterior = function () {
+    antesDaSala();
+    const S = INT; if (!S) return;
+    nomesDosHumanos(S.W <= VW ? -Math.floor((VW - S.W) / 2) : Math.round(clamp(camX - VW / 2, 0, S.W - VW)), S.H <= VH ? -Math.floor((VH - S.H) / 2) : Math.round(clamp(camY - VH / 2, 0, S.H - VH)), S.npcs);
+  };
+  // onde eu estou (só manda quando muda; a cada 3 s manda tudo de novo)
+  let ultimoEu = '', ultimoLook = '', ultimoCheio = 0;
+  function mandarEu(forcar) {
+    if (!TOP) return;
+    const v = player.inVeh, p = { x: Math.round(player.x), y: Math.round(player.y), d: player.dir, m: player.moving ? 1 : 0, l: INT ? INT.id : '', v: v ? { t: v.type, a: +v.ang.toFixed(2) } : null };
+    const agora = Date.now(), cheio = forcar || agora - ultimoCheio > 3000, look = playerLook(), chave = JSON.stringify(look), igual = JSON.stringify(p);
+    if (!cheio && igual === ultimoEu && chave === ultimoLook) return;
+    if (cheio || chave !== ultimoLook) p.look = look;
+    if (cheio) ultimoCheio = agora;
+    ultimoEu = igual; ultimoLook = chave;
+    TOP.postMessage({ type: 'theclub:eu', p }, location.origin);
+  }
+  setInterval(() => { try { mandarEu(false); } catch (_) {} }, 200);
+  const antesDeMover = updatePlayer;
+  updatePlayer = function (dt) { posicionarHumanos(); antesDeMover(dt); };
+
+  // ---------------- escureceu: quem é do dia vai pra casa ou pra festa; de manhã todo mundo volta ----------------
+  const FESTA_RUA = [[46, 8, 34, 28], [46, 44, 34, 12], [27, 45, 15, 12]];   // VIP, cassino/balada e pagode
+  let cidadeNoite = null, recolhidos = [], seguidos = 0;
+  function doDia(n) {
+    if (n.humano || n.craque || n.kind === 'pet' || CRAQUES.some((c) => c.rua === n)) return false;
+    if (n.kind === 'ring' || n.kind === 'line') return ++seguidos % 3 !== 0;   // sobra um terço nas calçadas
+    const x = (n.area ? n.area[0] + n.area[2] / 2 : n.x / TS), y = (n.area ? n.area[1] + n.area[3] / 2 : n.y / TS);
+    return !FESTA_RUA.some(([fx, fy, w, h]) => x >= fx && x <= fx + w && y >= fy && y <= fy + h);
+  }
+  const naTela = (n) => !INT && Math.abs(n.x - camX) < VW / 2 + 24 && Math.abs(n.y - camY) < VH / 2 + 32;
+  const sumir = (n) => { const k = npcs.indexOf(n); if (k >= 0) npcs.splice(k, 1); };
+  let banhistas = [];
+  function virarTurno(noite, naHora) {
+    if (noite) {
+      seguidos = 0;
+      recolhidos = recolhidos.length ? recolhidos : npcs.filter(doDia).map((n) => ({ n, x: n.x, y: n.y }));
+      for (const r of recolhidos) { r.espera = naHora ? 0 : Math.random() * 15; r.anda = naHora ? 0 : 6; }
+      banhistas = swimmers.splice(0).concat(banhistas);
+    } else {
+      for (const r of recolhidos) r.espera = naHora ? 0 : Math.random() * 12;
+      swimmers.push(...banhistas.splice(0));
+    }
+    for (const h of humanos.values()) if (h.npc && !h.online) { tirar(h); h.npc = null; ficarOnline(h, false); }
+  }
+  function turnoDaCidade(dt) {
+    const noite = escuro();
+    if (noite !== cidadeNoite) { const primeira = cidadeNoite === null; cidadeNoite = noite; if (noite || !primeira) virarTurno(noite, primeira || !!INT); }
+    if (cidadeNoite) {
+      for (const r of recolhidos) {
+        const n = r.n;
+        if ((r.espera -= dt) > 0 || !npcs.includes(n)) continue;
+        if (!naTela(n) || n.foi || (r.anda -= dt) <= 0) { sumir(n); n.foi = false; delete n.rota; continue; }
+        if (!n.rota) {   // ainda na tela: sai andando pra porta mais perto
+          const portas = interacts.filter((i) => i.kind === 'place');
+          const p = portas.reduce((a, b) => (Math.hypot(b.x - n.x, b.y - n.y) < Math.hypot(a.x - n.x, a.y - n.y) ? b : a), portas[0] || { x: n.x, y: n.y - 80 });
+          n.rota = [[p.x, p.y]];
+        }
+      }
+    } else if (recolhidos.length) {
+      recolhidos = recolhidos.filter((r) => {
+        if ((r.espera -= dt) > 0) return true;
+        const n = r.n; delete n.rota; n.foi = false; n.x = r.x; n.y = r.y; if (n.kind === 'wander') { n.tx = r.x; n.ty = r.y; n.wait = 1; }
+        if (!npcs.includes(n)) npcs.push(n);
+        return false;
+      });
+    }
+  }
+  const antesDaBola = updateBeach;
+  updateBeach = function (dt) { if (cidadeNoite) { beach.ball.y = -999; return; } antesDaBola(dt); };   // sem vôlei de noite
+  const antesDoTurno = updatePlayer;
+  updatePlayer = function (dt) { turnoDaCidade(dt); antesDoTurno(dt); };
+
+  // ---------------- relógio em tempo real: começa às 08h quando o dia passa e para às 23h59 ----------------
+  // Quem já fez a coisa do dia vai pras 18h numa transição de 5 s, só pra si. Sem o banco vale o relógio antigo.
+  let relogio = null, mostrado = 8, pressa = 0;
+  function horaCerta() {
+    const passou = (performance.now() - relogio.em) / 1000;
+    let h = 8 + (relogio.seg + passou) / 3600;
+    if (relogio.feito !== null) h = Math.max(h, 18 + (relogio.feito + passou) / 3600);
+    return Math.min(h, 23 + 59 / 60);
+  }
+  const antesDoEscuro = darknessAt;
+  darknessAt = function (h) { if (!relogio || h < 7) return antesDoEscuro(h); return h < 17 ? 0 : h < 18 ? (h - 17) * 0.6 : 0.6; };   // às 18h já é noite
+  function foraDeHora(lugarId) {
+    if (!relogio || lugarId === 'treino') return '';
+    const noite = horaCerta() >= 18, deDia = lugarId === 'praia';
+    if (deDia && noite) return 'Já anoiteceu: a praia é de manhã e de tarde';
+    if (!deDia && !noite) return 'Ainda é dia pra você: faça sua manhã ou marque "não fazer nada"';
+    return '';
+  }
+
+  // turnos e votação, do lado do minimapa
+  const turnos = document.createElement('div'); turnos.id = 'tcTurnos'; turnos.className = 'hidden'; document.body.appendChild(turnos);
+  const aviso = document.createElement('div'); aviso.id = 'tcPassando'; aviso.className = 'card hidden'; aviso.setAttribute('role', 'status'); aviso.textContent = '⏩ Passando pra noite…'; document.body.appendChild(aviso);
+  let perguntando = '', turnosAntes = '', votacao = null, telaCheia = !TOP;   // dentro do site só em tela cheia
+  addEventListener('message', (e) => {
+    if (e.origin !== location.origin || !e.data) return;
+    if (e.data.type === 'theclub:tela') { telaCheia = !!e.data.cheia; if (!telaCheia) perguntando = ''; }
+    if (e.data.type === 'theclub:votacao') votacao = e.data.v;
+  });
+  function desenharTurnos() {
+    const mostrar = D && relogio && telaCheia;
+    turnos.classList.toggle('hidden', !mostrar);
+    if (!mostrar) return;
+    const noite = horaCerta() >= 18, v = votacao && votacao.humanos >= 2 ? votacao : null;
+    const chave = [perguntando, D.manha && D.manha.action, D.noite && D.noite.action, noite, v && [v.online, v.votos, v.meu].join()].join('|');
+    if (chave !== turnosAntes) {
+      turnosAntes = chave; turnos.innerHTML = '';
+      const botao = (classe, html, acao) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ' + classe; b.innerHTML = html; b.disabled = !acao; if (acao) b.onclick = () => { b.blur(); acao(); }; turnos.appendChild(b); };
+      const pedir = async (op, args) => { try { await req(op, args); } catch (e) { toast(e.message); } };
+      for (const [slot, ic, nome] of [['manha', '☀️', 'Manhã'], ['noite', '🌙', 'Noite']]) {
+        const feito = D[slot] ? dayTxt(D[slot]) : slot === 'manha' && noite ? 'Passou' : '';
+        if (perguntando === slot && !feito) {
+          botao('gold', `Não fazer nada ${slot === 'manha' ? 'de manhã' : 'à noite'}`, () => { perguntando = ''; pedir('nada', { slot }); });
+          botao('', 'Cancelar', () => { perguntando = ''; });
+        } else botao('', `${ic} ${nome}<small>${feito || 'Livre'}</small>`, feito ? null : () => { perguntando = slot; });
+      }
+      if (v) {
+        if (perguntando === 'dia') {
+          for (const n of [1, 3]) botao(v.meu === n ? 'gold' : '', `Votar ${n} ${n === 1 ? 'dia' : 'dias'}`, () => { perguntando = ''; pedir('votar', { dias: v.meu === n ? 0 : n }); });
+          botao('', 'Cancelar', () => { perguntando = ''; });
+        } else botao(v.meu ? 'gold' : '', `⏭️ Passar o dia<small>${v.online < 2 ? 'Precisa de 2 online' : `${v.votos}/${v.online} votos`}</small>`, v.online < 2 ? null : () => { perguntando = 'dia'; });
+      }
+    }
+    const mapa = $('miniWrap').getBoundingClientRect();
+    if (document.body.classList.contains('touch') && innerWidth > innerHeight) {   // celular deitado: embaixo do placar, longe do controle de andar
+      turnos.style.left = '12px'; turnos.style.top = Math.round($('topL').getBoundingClientRect().bottom) + 14 + 'px'; return;
+    }
+    turnos.style.left = (mapa.width ? Math.round(mapa.right) + 10 : 10) + 'px';
+    turnos.style.top = Math.round((mapa.width ? mapa.bottom : innerHeight - 10) - turnos.offsetHeight) + 'px';
+  }
+  setInterval(() => { try { desenharTurnos(); } catch (_) {} }, 300);
+
+  function andarRelogio(dt) {
+    if (!relogio) return;
+    const alvo = horaCerta();
+    if (alvo - mostrado > 0.2) { pressa = pressa || (alvo - mostrado) / 5; mostrado = Math.min(alvo, mostrado + pressa * dt); }
+    else { mostrado = alvo; pressa = 0; }
+    gameHour = mostrado;
+    aviso.classList.toggle('hidden', !pressa);
+  }
+  addEventListener('message', (e) => {
+    if (e.origin !== location.origin || !e.data || e.data.type !== 'theclub:relogio') return;
+    const r = e.data.r; if (!r || !Number.isFinite(+r.seg)) return;
+    const primeiro = !relogio, outroDia = relogio && relogio.day !== r.day;
+    relogio = { seg: +r.seg, feito: r.feito_seg === null || r.feito_seg === undefined ? null : +r.feito_seg, day: r.day, em: performance.now() };
+    if (primeiro || outroDia || horaCerta() < mostrado) { mostrado = horaCerta(); pressa = 0; }
+    if (outroDia) { toast('☀️ Novo dia!'); if (D) { D.manha = null; D.noite = null; hudDraw(); } }
+  });
+  const antesDoRelogio = updatePlayer;
+  updatePlayer = function (dt) { andarRelogio(dt); antesDoRelogio(dt); };
+
+  // ---------------- cores dos minijogos no azul do The Club ----------------
+  Object.assign(TC, { bg: '#111a2c', bg2: '#151f33', panel: '#18223a', line: '#2a3853', blue: '#4a78c4', inner: '#1f2b45', mut: '#94a1ba', txt: '#eef2f8', gold: '#ffd23f', goldH: '#ffe36e', ink: '#0b1120', green: '#47e584', red: '#ff4f7b' });
+
+  // ---------------- celular/tablet: botão de sair da cidade (a tela Vida abre a cidade por cima do site) ----------------
+  if (TOP && document.body.classList.contains('touch') || TOP && /[?&]touch=1/.test(location.search) || TOP && matchMedia('(pointer:coarse)').matches) {
+    const out = document.createElement('button'); out.id = 'bSair'; out.className = 'btn'; out.type = 'button';
+    out.innerHTML = '<i>✕</i><span>Sair</span>'; out.setAttribute('aria-label', 'Sair da cidade');
+    out.onclick = (e) => { e.currentTarget.blur(); closeAll(); TOP.postMessage({ type: 'theclub:sair' }, location.origin); };
+    $('topR').prepend(out);
+  }
+  addEventListener('orientationchange', () => setTimeout(placeMini, 300));
+
+  // avisa o site que a cidade está pronta pra receber os dados
+  if (TOP) TOP.postMessage({ type: 'theclub:pronto' }, location.origin);
+})();
