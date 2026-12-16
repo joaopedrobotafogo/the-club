@@ -168,11 +168,18 @@
     if (ON.dv !== ON.rv) dress(); clockOut(dt); if (ON.lk) ON.lk.left = Math.max(0, Math.ceil(25 - (performance.now() - ON.lk0) / 1000)); if (M.state === 'ht' && performance.now() - ON.ht > (ON.wait ? 45000 : 2600)) { ON.wait = false; second(); }
     if (M.state === 'play') { const dr = dt / (ON.cfg.halfSec * 2) * .42, tk = every('heat', .25, dt), hs = M.half === 1 ? 1 : -1; for (const p of P) { p.en = Math.max(.35, p.en - dr * (p.gk ? .3 : p.sprint ? 1.8 : 1)); if (tk) p.pst.heat[clamp((p.z * hs / HZ + 1) * 5 | 0, 0, 9) * 16 + clamp((p.x * hs / HX + 1) * 8 | 0, 0, 15)]++; } aiSubs(dt); }
     if (ON.me && !P.includes(ON.me.p)) { M.ctrl = null; ON.me = null; toast('Você foi expulso'); }
-    if (ON.champ != null && every('conf', .12, dt)) confete(ON.champ);
+    festejo(dt);
     if (ON.many()) { if (every('snap', 1 / 20, dt)) { const full = (ON.sn = (ON.sn || 0) + 1) % 40 === 1 || ON.sv !== ON.rv; ON.sv = ON.rv; post({ t: 'snap', s: snapshot(full) }); } } else ON.evs.length = 0;
     if (!ON.cfg.solo && !M.over && every('ck', 4, dt)) post({ t: 'ck', min: minuto(), home: M.score[0], away: M.score[1], half: M.half, clock: M.clock });
   };
-  const confete = t => { const k = KITS[CFG.kit[t]]; for (let i = 0; i < 6; i++) fx.push({ conf: 1, x: rnd(0, 1), y: rnd(-.3, 0), t: 0, l: 4, v: rnd(.25, .5), w: rnd(0, 6), c: [k.a, k.b, '#ffd23f'][i % 3] }); excite = 1.5; };
+  // festa do fim de jogo: campeão sempre; nos jogos grandes (FESTA) o vencedor também. Final = chuva de confete e fogos sem parar
+  const festaTime = () => ON.champ != null ? ON.champ : M.state === 'end' && FESTA > 0 && M.score[0] !== M.score[1] ? (M.score[0] > M.score[1] ? 0 : 1) : null;
+  function festejo(dt) {
+    const t = festaTime(); if (t == null) return; const lv = ON.champ != null ? Math.max(2, FESTA) : FESTA;
+    if (every('conf', lv > 1 ? .05 : .12, dt)) confete(t, lv > 1 ? 12 : 6);
+    if (every('fogo', lv > 1 ? .3 : 1.1, dt)) fogos(lv > 1 ? 2 : 1, t);
+  }
+  const confete = (t, n = 6) => { const k = KITS[CFG.kit[t]]; for (let i = 0; i < n; i++) fx.push({ conf: 1, x: rnd(0, 1), y: rnd(-.3, 0), t: 0, l: 4, v: rnd(.25, .5), w: rnd(0, 6), c: [k.a, k.b, '#ffd23f'][i % 3] }); excite = 1.5; };
 
   // ---------- retrato ----------
   const idOf = p => p ? p.id : -1;
@@ -212,7 +219,7 @@
     }
     for (const p of P) { if (p.anim) p.at += dt; if (p.skill) p.skill.t += dt; if (p.slide) p.slide.t += dt; if (p.dive) p.dive.t += dt; }
     if (M.state === 'play' && !ball.owner && tick % 5 === 0) predict(); events(); tick++; ball.spin += hyp(ball.vx, ball.vz) * .035; if (ball.owner || M.state === 'set') trail = []; else if (M.state === 'play' || M.state === 'goal') { trail.push([ball.x, ball.y, ball.z]); if (trail.length > 16) trail.shift(); }
-    if (ON.champ != null && every('conf', .12, dt)) confete(ON.champ); camera(dt); stepFx(dt); if (crowdG) crowdG.gain.value = lerp(crowdG.gain.value, .05 + Math.min(1, excite) * .3, .05);
+    festejo(dt); camera(dt); stepFx(dt); if (crowdG) crowdG.gain.value = lerp(crowdG.gain.value, .05 + Math.min(1, excite) * .3, .05);
     const t = performance.now(), I = { x: r2(IN.x), z: r2(IN.z), s: IN.sprint ? 1 : 0 }; if (ON.heldJ != null && dev === 'pad') I.j = ON.heldJ; ON.cmds = ON.cmds.filter(c => t - c[4] < 900); const key = JSON.stringify(I);
     if (ON.cfg.myPid && t >= (ON.sendT || 0) && (key !== ON.lastKey || ON.cmds.length || t - (ON.lastSend || 0) > 110)) { ON.lastKey = key; ON.lastSend = t; ON.sendT = t + 33; I.c = ON.cmds.map(c => c.slice(0, 4)); post({ t: 'in', I }); }
   };
@@ -235,7 +242,7 @@
     const t = ON.toast; if (t && (M.clockT || 0) - t.t < 3.2) { const w = t.s.length * 4 + 14; R((VW - w) / 2, 30, w, 13, '#0b1120d9'); str(t.s, VW / 2, 34, '#fff', 1, 'c'); }
     if (!ON.first && !host()) { R(0, VH / 2 - 14, VW, 28, '#0b1120d9'); str('ENTRANDO NA PARTIDA', VW / 2, VH / 2 - 5, '#fff', 2, 'c'); }
     if (msg) return; if (M.state === 'ht') { R(0, VH / 2 - 20, VW, 40, '#0b1120d9'); str('INTERVALO', VW / 2, VH / 2 - 13, '#fff', 3, 'c'); str('CONVERSA NO VESTIARIO', VW / 2, VH / 2 + 8, '#ffd23f', 1, 'c'); }
-    if (M.state === 'end') { const [a, b] = M.score, y = VH >> 1, ks = [0, 1].map(i => ON.cfg.teams[i].name); R(0, y - 36, VW, 72, '#0b1120e6'); R(0, y - 36, VW, 2, '#ffd23f'); R(0, y + 34, VW, 2, '#ffd23f'); str(ON.champ != null ? 'CAMPEAO: ' + clean(ks[ON.champ]) : 'FIM DE JOGO', VW / 2, y - 27, '#ffd23f', 2, 'c'); str(a + ' X ' + b, VW / 2, y - 9, '#fff', 5, 'c'); str(clean(ks[0]) + ' X ' + clean(ks[1]), VW / 2, y + 22, '#94a1ba', 1, 'c'); }
+    if (M.state === 'end') { const [a, b] = M.score, y = VH >> 1, ks = [0, 1].map(i => ON.cfg.teams[i].name); R(0, y - 36, VW, 72, '#0b1120e6'); R(0, y - 36, VW, 2, '#ffd23f'); R(0, y + 34, VW, 2, '#ffd23f'); str(ON.champ != null ? 'CAMPEAO: ' + clean(ks[ON.champ]) : festaTime() != null ? 'VITORIA DO ' + clean(ks[festaTime()]) : 'FIM DE JOGO', VW / 2, y - 27, '#ffd23f', 2, 'c'); str(a + ' X ' + b, VW / 2, y - 9, '#fff', 5, 'c'); str(clean(ks[0]) + ' X ' + clean(ks[1]), VW / 2, y + 22, '#94a1ba', 1, 'c'); }
   };
   ON.view = [0, 0];
 
@@ -243,7 +250,8 @@
   function begin(c) {
     ON.cfg = c; ON.role = c.role; ON.rv = 1; ON.pids = c.humans || []; CFG.assist = 1; CFG.cam = QUADRA ? 1 : 0; CFG.mins = c.halfSec / 30; CFG.level = 1; CROWD = QUADRA ? 0 : clamp(c.atmo === 'final' ? Math.max(.85, c.occ ?? 0) : c.occ ?? .72, .2, .965); if (QUADRA) TURF = ['#394b63', '#2f6f9e', '#34789f'];
     KITS.length = 6; for (const t of [0, 1]) { const m = c.teams[t]; KITS.push(kit(m.kit, m.name, clean(m.abbr).slice(0, 3))); const g = kit(m.gk, '', ''); GK[t] = { ...g, sh: shade0(g.a, .45), pat: 'ombro' }; setCrest(t, m.crest); } CFG.kit = [6, 7];
-    start(0); tvStart(c.tv, c.solo ? QUADRA ? 'QUADRA DA PRACA' : 'RACHA DOS AMIGOS' : c.imp === 'final' ? 'GRANDE FINAL' : c.imp === 'amistoso' ? 'AMISTOSO' : 'CAMPEONATO - SERIE ' + clean(c.serie || 'A')); $('#pz').classList.add('hidden'); if (host()) setHumans(ON.pids); else { HU = []; HU.soft = QUADRA; M.ctrl = byPid(c.myPid) || null; }
+    FESTA = c.solo || QUADRA ? 0 : Math.max(c.festa | 0, c.trophy ? 2 : 0);
+    start(0); tvStart(c.tv, c.solo ? QUADRA ? 'QUADRA DA PRACA' : 'RACHA DOS AMIGOS' : c.fase ? String(c.fase).normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z0-9 .-]/g, '').slice(0, 22) : c.imp === 'final' ? 'GRANDE FINAL' : c.imp === 'amistoso' ? 'AMISTOSO' : 'CAMPEONATO - SERIE ' + clean(c.serie || 'A')); $('#pz').classList.add('hidden'); if (host()) setHumans(ON.pids); else { HU = []; HU.soft = QUADRA; M.ctrl = byPid(c.myPid) || null; }
     const R0 = c.resume; if (host() && R0 && (R0.half > 1 || R0.clock > 0 || R0.score[0] || R0.score[1])) { M.score = R0.score.slice(); M.half = R0.half; M.clock = (R0.half - 1) * c.halfSec + Math.min(R0.clock, c.halfSec - 5); kickoff(R0.half === 2 ? 1 : 0); }
     else if (host() && !QUADRA && !c.solo) walkout();       // partida de verdade: entrada dos times pelo túnel
     last = performance.now(); camera(0, true); post({ t: 'started' });

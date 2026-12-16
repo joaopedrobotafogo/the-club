@@ -1,5 +1,5 @@
 "use client";
-// ClubShop: a loja do jogo como um e-commerce dentro do celular da cidade (roupas, casas e luxo; carro é no AutoClub).
+// ClubShop: a loja do jogo como um e-commerce dentro do celular da cidade (roupas e luxo; carro é no AutoClub, casa e apartamento no ClubHome).
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { BadgeCheck, ChevronLeft, Search, ShoppingBag, Smile, TrendingUp, Wallet } from "lucide-react";
 import { useGame, useLive, homeKit } from "@/components/layout/GameProvider";
@@ -13,7 +13,7 @@ import { DEFAULT_OUTFIT } from "@/lib/game/pixel";
 
 type Item = { id: string; kind: "roupa" | "casa" | "luxo"; occasion?: string; name: string; price: number; morale: number; pop?: number };
 const CATS = [
-  { id: "tudo", label: "Tudo" }, { id: "roupa", label: "Moda" }, { id: "casa", label: "Imóveis" }, { id: "luxo", label: "Luxo" }, { id: "meus", label: "Meus itens" },
+  { id: "tudo", label: "Tudo" }, { id: "roupa", label: "Moda" }, { id: "luxo", label: "Luxo" }, { id: "meus", label: "Meus itens" },
 ] as const;
 const KIND = { roupa: "Moda", casa: "Imóveis", luxo: "Luxo" } as const;
 const TEXTO = {
@@ -42,7 +42,7 @@ export default function ClubShop() {
     const sb = supabase();
     const [c, o] = await Promise.all([sb.rpc("shop_catalog"), sb.from("player_items").select("item_id").eq("player_id", me.id)]);
     if (c.error) return setToast({ t: "erro", m: errMsg(c.error) });
-    setCat(((c.data as (Omit<Item, "kind"> & { kind: string })[]) ?? []).filter((i) => i.kind !== "carro") as Item[]);
+    setCat(((c.data as (Omit<Item, "kind"> & { kind: string })[]) ?? []).filter((i) => i.kind !== "carro" && i.kind !== "casa") as Item[]);
     setOwned(new Set(((o.data as { item_id: string }[]) ?? []).map((x) => x.item_id)));
   }, [me, live]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { void Promise.resolve().then(load); }, [load]);

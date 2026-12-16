@@ -10,7 +10,7 @@ import type { KitDesign } from "@/lib/game/pixel";
 import type { Player } from "@/lib/game/types";
 import { futForm, futRoles } from "@/lib/game/acao";
 
-type Lineup = { club_id: string; formation: string; starters: string[]; bench: string[]; tactic?: { subs?: unknown[] } | null };
+type Lineup = { club_id: string; formation: string; starters: string[]; bench: string[]; slots?: string[] | null; tactic?: { subs?: unknown[] } | null };
 export type TeamStyle = "def" | "eq" | "of";
 
 const FORMS = ["2-3-1", "3-2-1", "2-2-2", "3-1-2"] as const;
@@ -60,7 +60,7 @@ export function TeamTactics({ matchId, lineup, players, kits, style, phase, onCh
   const kitOf = (p: Player) => (p.position === "GOL" ? kits[lineup.club_id + ":gk"] ?? kits[lineup.club_id] : kits[lineup.club_id]);
   const sortPos = (a: Player, b: Player) => ORDER.indexOf(a.position) - ORDER.indexOf(b.position);
   const starters = lineup.starters.map((id) => players[id]).filter(Boolean).slice(0, 7);
-  const roles = futRoles(starters, form);
+  const roles = futRoles(starters, form, lineup.slots);
   const bench = lineup.bench.map((id) => players[id]).filter(Boolean).sort(sortPos);
   const outP = out ? players[out] : null;
 

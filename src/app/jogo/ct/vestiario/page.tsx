@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ClipboardList, MessagesSquare, RotateCcw, Save, Lock, Crown } from "lucide-react";
 import { useGame, useLive } from "@/components/layout/GameProvider";
 import { useClub } from "@/components/club/ClubView";
@@ -16,8 +16,11 @@ import type { Kit, Player } from "@/lib/game/types";
 import type { KitDesign } from "@/lib/game/pixel";
 import { drawVestiario, lockerLayout, VEST_SPOTS, W as SW, H as SH } from "@/lib/pixel/ct";
 import { useFacilities, clubColors } from "@/lib/pixel/useClubScene";
+import { futForm } from "@/lib/game/acao";
+import { corPerda, linhaDoPonto, NOME_POS, posicaoDoPonto, slotPenalty, type Linha } from "@/lib/game/posicoes";
 
-type View = { formation: string; starters: string[]; bench: string[]; source: "treinador" | "auto"; set_by: string | null; can_edit: boolean };
+type View = { formation: string; starters: string[]; bench: string[]; source: "treinador" | "auto"; set_by: string | null; can_edit: boolean;
+  slots?: string[] | null; spots?: [number, number][] | null };
 const FORMATIONS = ["2-3-1", "3-2-1", "2-2-2", "3-1-2", "1-3-2", "2-1-3"];
 const LINE: Record<string, "GOL" | "DEF" | "MID" | "ATT"> = { GOL: "GOL", ZAG: "DEF", LAT: "DEF", VOL: "MID", MEI: "MID", PON: "ATT", ATA: "ATT" };
 
@@ -138,25 +141,65 @@ export default function Vestiario() {
   );
 }
 
+type Spot = [number, number];
+const GK_SPOT: Spot = [0.5, 0.9];
+const Y_POS: Record<string, number> = { ZAG: 0.78, LAT: 0.72, VOL: 0.56, MEI: 0.44, PON: 0.24, ATA: 0.2 };
+const Y_LINE: Record<Exclude<Linha, "GOL">, number> = { DEF: 0.76, MID: 0.5, ATT: 0.2 };
+const LINE_RANK: Record<string, number> = { DEF: 0, MID: 1, ATT: 2 };
+const clamp01 = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
+
+/** lugar de cada titular na prancheta para uma formação: lateral e ponta nas beiradas, o resto no meio */
+function spotsDaFormacao(form: string, st: string[], byId: Record<string, Player>): Spot[] {
+  const [nd, nm] = form.split("-").map(Number), out: Spot[] = [GK_SPOT];
+  let i = 1;
+  for (const [ln, n] of [["DEF", nd], ["MID", nm], ["ATT", 6 - nd - nm]] as [Exclude<Linha, "GOL">, number][]) {
+    st.slice(i, i + n).forEach((id, k) => {
+      const p = byId[id], natural = !!p && LINE[p.position] === ln;
+      let x = n === 1 ? 0.5 : n === 2 ? (k ? 0.7 : 0.3) : 0.2 + (0.6 * k) / (n - 1);
+      if (natural && (p.position === "LAT" || p.position === "PON") && n > 1 && k !== (n - 1) / 2) x = k < (n - 1) / 2 ? 0.1 : 0.9;
+      out.push([x, natural ? Y_POS[p.position] : Y_LINE[ln]]);
+    });
+    i += n;
+  }
+  while (out.length < 7) out.push([0.5, 0.5]);
+  return out;
+}
+const formacaoDe = (spots: Spot[]) => { const c = { DEF: 0, MID: 0, ATT: 0 }; spots.slice(1).forEach(([, y]) => c[linhaDoPonto(y)]++); return `${c.DEF}-${c.MID}-${c.ATT}`; };
+const slotsDe = (spots: Spot[]) => spots.map(([x, y], i) => (i === 0 ? "GOL" : posicaoDoPonto(x, y)));
+/** escalação automática: cada um joga na posição dele se está na linha dele (igual ao lineup_slot do banco) */
+function slotsAuto(form: string, st: string[], byId: Record<string, Player>) {
+  const [nd, nm] = form.split("-").map(Number);
+  return st.map((id, i) => {
+    if (i === 0) return "GOL";
+    const ln = i <= nd ? "DEF" : i <= nd + nm ? "MID" : "ATT", p = byId[id];
+    return p && LINE[p.position] === ln ? p.position : ln === "DEF" ? "ZAG" : ln === "MID" ? "MEI" : "ATA";
+  });
+}
+
 function LineupBoard({ view, byId, players, kits, meId, next, coachName, coachIsAi, isPresident, onSaved, onError, onBecameCoach, clubId, reloadView }: {
   view: View; byId: Record<string, Player>; players: Player[]; kits: Kit[]; meId: string;
   next: { m: MatchRow; clubs: Record<string, ClubLite> } | null; coachName: string; coachIsAi: boolean; isPresident: boolean;
   onSaved: (v: View, msg: string) => void; onError: (m: string) => void; onBecameCoach: () => void; clubId: string; reloadView: () => void;
 }) {
   const [edit, setEdit] = useState(false);
-  const [form, setForm] = useState(view.formation);
   const [st, setSt] = useState<string[]>(view.starters);
+  const [spots, setSpots] = useState<Spot[]>([]);
   const [bench, setBench] = useState<string[]>(view.bench);
   const [sel, setSel] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [sure, setSure] = useState(false);
+  const pitch = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ i: number; id: number; from: Spot; moved: boolean } | null>(null);
+  const justDragged = useRef(false);
 
-  const cur = edit ? { form, st, bench } : { form: view.formation, st: view.starters, bench: view.bench };
-  const [nd, nm] = cur.form.split("-").map(Number);
-  const lineOfSlot = (i: number) => (i === 0 ? "GOL" : i <= nd ? "DEF" : i <= nd + nm ? "MID" : "ATT");
-  const rows: number[][] = [[0], Array.from({ length: nd }, (_, i) => 1 + i), Array.from({ length: nm }, (_, i) => 1 + nd + i), Array.from({ length: 6 - nd - nm }, (_, i) => 1 + nd + nm + i)];
+  const viewSpots = useMemo(() => (view.spots && view.spots.length === 7 ? view.spots : spotsDaFormacao(view.formation, view.starters, byId)), [view, byId]);
+  const cur = edit
+    ? { form: formacaoDe(spots), st, spots, slots: slotsDe(spots), bench }
+    : { form: view.formation, st: view.starters, spots: viewSpots, slots: view.slots && view.slots.length === 7 ? view.slots : slotsAuto(view.formation, view.starters, byId), bench: view.bench };
+  const linhas = cur.form.split("-").map(Number);
 
-  function startEdit() { setForm(view.formation); setSt(view.starters); setBench(view.bench); setSel(null); setEdit(true); }
+  function startEdit() { setSt(view.starters); setSpots(viewSpots); setBench(view.bench); setSel(null); setEdit(true); }
+  function preset(f: string) { setSpots(spotsDaFormacao(f, st, byId)); setSel(null); }
   function pick(pid: string) {
     if (sel === null) return;
     const s = [...st]; const from = s.indexOf(pid);
@@ -170,9 +213,50 @@ function LineupBoard({ view, byId, players, kits, meId, next, coachName, coachIs
   function toggleBench(pid: string) {
     setBench((b) => (b.includes(pid) ? b.filter((x) => x !== pid) : b.length >= 5 ? b : [...b, pid]));
   }
+  // ponto do campo (0..1) a partir do mouse/dedo
+  const ponto = (e: { clientX: number; clientY: number }): Spot => {
+    const r = pitch.current!.getBoundingClientRect();
+    return [clamp01((e.clientX - r.left) / r.width, 0.06, 0.94), clamp01((e.clientY - r.top) / r.height, 0.08, 0.84)];
+  };
+  // toque num jogador: seleciona; com outro já selecionado, os dois trocam de lugar
+  function tocar(i: number) {
+    if (!edit) return;
+    if (justDragged.current) { justDragged.current = false; return; }
+    if (sel === null || sel === i) { setSel(sel === i ? null : i); return; }
+    const s = [...st]; [s[sel], s[i]] = [s[i], s[sel]]; setSt(s); setSel(null);
+  }
+  // arrastar com o mouse (ou o dedo): solta em cima de outro e eles trocam de lugar
+  function down(e: React.PointerEvent, i: number) {
+    if (!edit || i === 0) return;
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    drag.current = { i, id: e.pointerId, from: spots[i], moved: false };
+  }
+  function move(e: React.PointerEvent) {
+    const d = drag.current; if (!d || d.id !== e.pointerId) return;
+    const p = ponto(e), r = pitch.current!.getBoundingClientRect();
+    if (!d.moved && Math.hypot((p[0] - d.from[0]) * r.width, (p[1] - d.from[1]) * r.height) < 6) return;
+    d.moved = true; setSpots((s) => s.map((q, k) => (k === d.i ? p : q)));
+  }
+  function up(e: React.PointerEvent) {
+    const d = drag.current; if (!d || d.id !== e.pointerId) return;
+    drag.current = null; if (!d.moved) return;
+    justDragged.current = true; setTimeout(() => { justDragged.current = false; }, 0);
+    const p = ponto(e), alvo = spots.findIndex((q, k) => k > 0 && k !== d.i && Math.hypot(q[0] - p[0], (q[1] - p[1]) * 1.25) < 0.07);
+    setSpots((s) => s.map((q, k) => (k === d.i ? (alvo > 0 ? s[alvo] : p) : k === alvo ? d.from : q)));
+    setSel(null);
+  }
+  // toque no gramado com alguém selecionado: ele vai pra lá
+  function tocarCampo(e: React.MouseEvent) {
+    if (!edit || sel === null || sel === 0 || e.target !== e.currentTarget) return;
+    const p = ponto(e); setSpots((s) => s.map((q, k) => (k === sel ? p : q))); setSel(null);
+  }
   async function save() {
+    // ordem que o jogo entende: goleiro, defesa, meio e ataque, cada linha da esquerda pra direita
+    const ord = [0, ...[1, 2, 3, 4, 5, 6].sort((a, b) => LINE_RANK[linhaDoPonto(spots[a][1])] - LINE_RANK[linhaDoPonto(spots[b][1])] || spots[a][0] - spots[b][0])];
+    const sp = ord.map((i) => spots[i]);
     setBusy(true);
-    const { data, error } = await supabase().rpc("set_club_lineup", { p_formation: form, p_starters: st, p_bench: bench });
+    const { data, error } = await supabase().rpc("set_club_lineup", { p_formation: formacaoDe(sp), p_starters: ord.map((i) => st[i]), p_bench: bench,
+      p_slots: slotsDe(sp), p_spots: sp.map(([x, y]) => [Math.round(x * 1000) / 1000, Math.round(y * 1000) / 1000]) });
     setBusy(false);
     if (error) return onError(errMsg(error));
     setEdit(false); onSaved(data as View, "Escalação salva! Vale para o próximo jogo.");
@@ -194,6 +278,7 @@ function LineupBoard({ view, byId, players, kits, meId, next, coachName, coachIs
 
   const m = next?.m; const h = m ? next!.clubs[m.home_club_id] : null; const a = m ? next!.clubs[m.away_club_id] : null;
   const setter = view.set_by ? byId[view.set_by]?.nickname : null;
+  const fut = futForm(cur.form);
 
   return (
     <div className="grid gap-4 lg:grid-cols-[1.1fr_1fr]">
@@ -207,33 +292,45 @@ function LineupBoard({ view, byId, players, kits, meId, next, coachName, coachIs
             {m && <p className="flex items-center gap-1.5 text-xs text-muted"><HomeAway m={m} clubId={clubId} /> Rodada {m.round} • {kickoffLabel(m.scheduled_at)}</p>}
           </div>
           <div className="text-right text-xs">
-            <p className="font-pixel text-2xl">{cur.form}</p>
-            <p className="text-muted">{edit ? "editando…" : view.source === "treinador" ? `definida por ${setter ?? "o treinador"}` : `automática (técnico ${coachIsAi ? "IA " : ""}${coachName})`}</p>
+            <p className="font-pixel text-3xl text-gold" aria-live="polite">{cur.form}</p>
+            <p className="text-muted">{edit ? (fut !== cur.form ? `editando… no jogo vira ${fut}` : "editando…") : view.source === "treinador" ? `definida por ${setter ?? "o treinador"}` : `automática (técnico ${coachIsAi ? "IA " : ""}${coachName})`}</p>
           </div>
         </div>
 
-        {/* campo vertical: o time ataca para cima */}
-        <div className="pitch relative mx-auto aspect-[4/5] w-full max-w-md overflow-hidden rounded-md border-2 border-white/40">
-          <div className="absolute inset-3 rounded-sm border-2 border-white/40" />
-          <div className="absolute inset-x-3 top-1/2 h-0.5 bg-white/40" />
-          <div className="absolute left-1/2 top-1/2 h-16 w-16 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white/40" />
-          <div className="absolute bottom-3 left-1/2 h-[14%] w-[44%] -translate-x-1/2 border-2 border-b-0 border-white/40" />
-          <div className="absolute left-1/2 top-3 h-[14%] w-[44%] -translate-x-1/2 border-2 border-t-0 border-white/40" />
-          {rows.map((row, ri) => row.map((slot, k) => {
-            const pid = cur.st[slot]; const p = pid ? byId[pid] : null;
-            const y = [88, 66, 43, 19][ri]; const x = ((k + 1) / (row.length + 1)) * 100;
-            const off = p && LINE[p.position] !== lineOfSlot(slot);
+        {/* prancheta: o time ataca para cima. Arraste os jogadores ou toque em dois para trocar */}
+        <div ref={pitch} onClick={tocarCampo} onPointerMove={move} onPointerUp={up} onPointerCancel={() => { drag.current = null; }}
+          className={`pitch relative mx-auto aspect-[4/5] w-full max-w-md touch-none select-none overflow-hidden rounded-md border-2 border-white/40 ${edit && sel !== null && sel > 0 ? "cursor-crosshair" : ""}`}>
+          <div className="pointer-events-none absolute inset-3 rounded-sm border-2 border-white/40" />
+          <div className="pointer-events-none absolute inset-x-3 top-1/2 h-0.5 bg-white/40" />
+          <div className="pointer-events-none absolute left-1/2 top-1/2 h-16 w-16 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white/40" />
+          <div className="pointer-events-none absolute bottom-3 left-1/2 h-[14%] w-[44%] -translate-x-1/2 border-2 border-b-0 border-white/40" />
+          <div className="pointer-events-none absolute left-1/2 top-3 h-[14%] w-[44%] -translate-x-1/2 border-2 border-t-0 border-white/40" />
+          {edit && <>{/* faixas das linhas: onde o jogador fica decide a formação */}
+            <div className="pointer-events-none absolute inset-x-0 top-[64%] border-t border-dashed border-white/25" />
+            <div className="pointer-events-none absolute inset-x-0 top-[36%] border-t border-dashed border-white/25" />
+            <span className="pointer-events-none absolute right-2 top-[66%] text-[9px] font-bold text-white/50">DEFESA {linhas[0]}</span>
+            <span className="pointer-events-none absolute right-2 top-[38%] text-[9px] font-bold text-white/50">MEIO {linhas[1]}</span>
+            <span className="pointer-events-none absolute right-2 top-[2%] text-[9px] font-bold text-white/50">ATAQUE {linhas[2]}</span>
+          </>}
+          {cur.st.map((pid, slot) => {
+            const p = pid ? byId[pid] : null, [x, y] = cur.spots[slot] ?? GK_SPOT, pos = cur.slots[slot];
+            const perda = p ? slotPenalty(p, pos) : 0, cor = corPerda(perda);
             return (
-              <button key={slot} type="button" disabled={!edit} onClick={() => setSel(sel === slot ? null : slot)}
-                className={`absolute flex w-[22%] -translate-x-1/2 -translate-y-1/2 flex-col items-center rounded-md p-0.5 transition ${edit ? "cursor-pointer hover:bg-white/15" : "cursor-default"} ${sel === slot ? "bg-gold/30 ring-2 ring-gold" : ""}`}
-                style={{ left: `${x}%`, top: `${y}%` }}>
+              <button key={slot} type="button" disabled={!edit} onClick={() => tocar(slot)} onPointerDown={(e) => down(e, slot)}
+                title={p ? (perda ? `${p.nickname} é ${NOME_POS[p.position] ?? p.position}: de ${NOME_POS[pos] ?? pos} perde ${perda} de overall` : `${p.nickname} na posição dele`) : undefined}
+                className={`absolute flex w-[22%] -translate-x-1/2 -translate-y-1/2 flex-col items-center rounded-md p-0.5 ${edit ? (slot ? "cursor-grab active:cursor-grabbing hover:bg-white/15" : "cursor-pointer hover:bg-white/15") : "cursor-default"} ${sel === slot ? "bg-gold/30 ring-2 ring-gold" : ""}`}
+                style={{ left: `${x * 100}%`, top: `${y * 100}%`, zIndex: sel === slot ? 5 : 1 }}>
                 {p ? <PixelPlayer appearance={p.appearance} kit={kitFor(kits, p)} goalkeeper={slot === 0} size={44} shadow /> : <span className="grid h-11 w-11 place-items-center rounded-full border-2 border-dashed border-white/60 text-white/70">+</span>}
                 <span className={`-mt-1 max-w-full truncate rounded px-1 text-[10px] font-bold leading-tight ${p?.id === meId ? "bg-gold text-ink" : p?.user_id ? "bg-grass text-ink" : "bg-ink/80 text-chalk"}`}>{p?.nickname ?? "vazio"}</span>
-                {p && <span className={`text-[9px] font-bold ${off ? "text-orange" : "text-white/80"}`}>{p.position} {p.overall}{off ? " • fora de posição" : ""}</span>}
+                {p && <span className={`rounded px-1 text-[10px] font-bold ${cor === "vermelho" ? "bg-red text-white" : cor === "amarelo" ? "bg-gold text-ink" : "text-white/90"}`}>{pos} {p.overall - perda}</span>}
               </button>
             );
-          }))}
+          })}
         </div>
+        <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted">
+          <span><b className="rounded bg-gold px-1 text-ink">amarelo</b> pouco fora da posição</span>
+          <span><b className="rounded bg-red px-1 text-white">vermelho</b> muito fora: perde bastante overall</span>
+        </p>
 
         <div className="mt-3">
           <p className="label mb-1">Reservas</p>
@@ -283,12 +380,12 @@ function LineupBoard({ view, byId, players, kits, meId, next, coachName, coachIs
         ) : (
           <div className="space-y-3">
             <div>
-              <p className="label mb-1">Formação</p>
+              <p className="label mb-1">Formação pronta (ou arraste os jogadores no campo)</p>
               <div className="flex flex-wrap gap-1.5">
-                {FORMATIONS.map((f) => <button key={f} onClick={() => setForm(f)} className={`rounded-md border-2 px-2.5 py-1 font-pixel text-sm ${form === f ? "border-ink bg-gold text-ink" : "border-line bg-bg2"}`}>{f}</button>)}
+                {FORMATIONS.map((f) => <button key={f} onClick={() => preset(f)} className={`rounded-md border-2 px-2.5 py-1 font-pixel text-sm ${cur.form === f ? "border-ink bg-gold text-ink" : "border-line bg-bg2"}`}>{f}</button>)}
               </div>
             </div>
-            <p className="rounded-md bg-bg2 p-2 text-xs text-muted">{sel === null ? "1) Toque numa posição no campo. 2) Depois toque no jogador que vai jogar ali." : "Agora escolha o jogador para essa posição."} Use <b>R</b> para pôr ou tirar dos reservas (até 5).</p>
+            <p className="rounded-md bg-bg2 p-2 text-xs text-muted">{sel === null ? "Arraste os jogadores no campo com o mouse (ou o dedo): a formação muda sozinha. Ou toque num jogador do campo e depois em outro para trocar os dois." : sel === 0 ? "Escolha na lista quem vai para o gol." : "Toque no gramado para levar ele até lá, em outro jogador para trocar, ou escolha alguém da lista para entrar."} Use <b>R</b> para pôr ou tirar dos reservas (até 5).</p>
             <SquadList players={players} kits={kits} st={st} bench={bench} meId={meId} onPick={sel !== null ? pick : undefined} onBench={toggleBench} />
             <div className="flex gap-2">
               <button className="btn btn-green" disabled={busy} onClick={save}><Save size={16} /> Salvar escalação</button>
@@ -316,7 +413,7 @@ function SquadList({ players, kits, st, bench, meId, onPick, onBench }: {
             <PixelPlayer appearance={p.appearance} kit={kitFor(kits, p)} goalkeeper={p.position === "GOL"} size={28} shadow={false} />
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-semibold">{p.nickname} {p.id === meId && <span className="text-gold">(você)</span>} {p.user_id && p.id !== meId && <span className="text-grass">•</span>}</p>
-              <p className="text-[11px] text-muted">{p.position} • condição {p.condition}% {injured ? "• lesionado" : ""}{suspenso ? <b className="text-red"> • suspenso</b> : p.yellow_acc ? <span className="text-gold"> • {p.yellow_acc} amarelo{p.yellow_acc > 1 ? "s" : ""}</span> : null}</p>
+              <p className="text-[11px] text-muted">{p.position}{p.learned_positions?.length ? <span className="text-blue"> (+{p.learned_positions.join(", ")})</span> : null} • condição {p.condition}% {injured ? "• lesionado" : ""}{suspenso ? <b className="text-red"> • suspenso</b> : p.yellow_acc ? <span className="text-gold"> • {p.yellow_acc} amarelo{p.yellow_acc > 1 ? "s" : ""}</span> : null}</p>
             </div>
             <span className={`text-[10px] font-bold uppercase ${role === "Titular" ? "text-grass" : role === "Reserva" ? "text-blue" : "text-muted"}`}>{role}</span>
             <Ovr value={p.overall} size="sm" />
