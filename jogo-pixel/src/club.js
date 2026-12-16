@@ -179,7 +179,7 @@
     if (every('conf', lv > 1 ? .05 : .12, dt)) confete(t, lv > 1 ? 12 : 6);
     if (every('fogo', lv > 1 ? .3 : 1.1, dt)) fogos(lv > 1 ? 2 : 1, t);
   }
-  const confete = (t, n = 6) => { const k = KITS[CFG.kit[t]]; for (let i = 0; i < n; i++) fx.push({ conf: 1, x: rnd(0, 1), y: rnd(-.3, 0), t: 0, l: 4, v: rnd(.25, .5), w: rnd(0, 6), c: [k.a, k.b, '#ffd23f'][i % 3] }); excite = 1.5; };
+  const confete = (t, n = 6) => { const [a, b] = corCasa(); for (let i = 0; i < n; i++) fx.push({ conf: 1, x: rnd(0, 1), y: rnd(-.3, 0), t: 0, l: 4, v: rnd(.25, .5), w: rnd(0, 6), c: i & 1 ? b : a }); excite = 1.5; };   // confete é sempre da torcida da casa
 
   // ---------- retrato ----------
   const idOf = p => p ? p.id : -1;

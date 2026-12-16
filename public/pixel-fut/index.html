@@ -1615,7 +1615,7 @@ let flares = [], chao = [], festaWas = null, fAcc = {};
 const cada = (k, s, dt) => { fAcc[k] = (fAcc[k] || 0) + dt; if (fAcc[k] < s) return false; fAcc[k] = 0; return true; };
 const corCasa = () => { const k = KITS[CFG.kit[0]] || KITS[0]; return [k.a, k.b]; };
 // confete caindo nas faixas de fora das linhas laterais (em cima, perto da torcida, e embaixo)
-function sideConf(n, fall, x0) { const [a, b] = corCasa(); for (let i = 0; i < n && chao.length < 170; i++) { const top = Math.random() < .6, z = top ? -HZ - rnd(.3, 1.6) : HZ + rnd(.4, 5); chao.push({ x: x0 == null ? rnd(-HX - 5, HX + 5) : clamp(x0 + rnd(-14, 14), -HX - 5, HX + 5), z, y: fall ? rnd(2, 6) : 0, v: rnd(1.8, 3), w: rnd(0, 6), c: i % 4 === 3 ? '#ffffff' : i & 1 ? b : a, r: Math.random() < .5 }); } }
+function sideConf(n, fall, x0) { const [a, b] = corCasa(); for (let i = 0; i < n && chao.length < 170; i++) { const top = Math.random() < .6, z = top ? -HZ - rnd(.3, 1.6) : HZ + rnd(.4, 5); chao.push({ x: x0 == null ? rnd(-HX - 5, HX + 5) : clamp(x0 + rnd(-14, 14), -HX - 5, HX + 5), z, y: fall ? rnd(2, 6) : 0, v: rnd(1.8, 3), w: rnd(0, 6), c: i & 1 ? b : a, r: Math.random() < .5 }); } }
 // sinalizadores acesos na arquibancada (a maioria na torcida da casa)
 function acende(n) { const W = bg ? bg.width : 900; for (let i = 0; i < n; i++) { const home = Math.random() < .75; flares.push({ x: home ? rnd(24, W * .6) : rnd(W * .64, W - 24), y: rnd(14, TOP - 50), t: -rnd(0, 2), l: Math.max(2, WALK_T - M.t) + rnd(2, 6), s: rnd(0, 9) }); } }
 function torcida(dt) {
@@ -1625,9 +1625,9 @@ function torcida(dt) {
   if (walk) {
     if (festaWas !== 'walk') { chao = []; flares = []; acende(6 + lv * 6); }
     excite = Math.max(excite, 1.1);
-    if (cada('wc', lv > 1 ? .05 : lv ? .08 : .13, dt)) { const [a, b] = corCasa(), o = KITS[CFG.kit[1]] || KITS[1]; for (let i = 0, n = lv > 1 ? 10 : lv ? 7 : 4; i < n; i++) fx.push({ conf: 1, x: rnd(0, 1), y: rnd(-.3, 0), t: 0, l: 4, v: rnd(.25, .5), w: rnd(0, 6), c: [a, b, '#ffd23f', a, o.a][i % 5] }); }
+    if (lv && cada('wc', lv > 1 ? .05 : .08, dt)) { const [a, b] = corCasa(); for (let i = 0, n = lv > 1 ? 10 : 7; i < n; i++) fx.push({ conf: 1, x: rnd(0, 1), y: rnd(-.3, 0), t: 0, l: 4, v: rnd(.25, .5), w: rnd(0, 6), c: i & 1 ? b : a }); }   // jogo normal não tem confete
     if (cada('wf', lv > 1 ? .35 : lv ? .7 : 1.3, dt)) fogos(lv > 1 ? 2 : 1, Math.random() < .75 ? 0 : 1);
-  } else if (festaWas === 'walk') { fx = fx.filter(f => !f.conf); sideConf(50 + lv * 12, true); }   // apitou: a chuva para, o confete assenta nas laterais
+  } else if (festaWas === 'walk') { fx = fx.filter(f => !f.conf); if (lv) sideConf(50 + lv * 12, true); }   // apitou: a chuva para, o confete assenta nas laterais
   festaWas = M.state;
 }
 function drawFlares() {
@@ -1665,7 +1665,7 @@ function events() {
     else if (e.type === 'net') { bulge = { s: e.sx, x: e.x, y: e.y, z: e.z, a: Math.min(1.6, e.v / 12), t: 0 }; sfx('net'); }
     else if (e.type === 'whistle') { say(e.label, e.sub, e.kind === 'off' ? 2.3 : 1.3); if (e.kind === 'off') msg.low = e.lx != null && dirOf(1 - e.team) > 0 ? .84 : .2; sfx('whistle'); whistleLines(e); } else if (e.type === 'foul') { sfx('tackle'); puff(e.x, e.z, 16, GRASS, { sp: 2, up: 3 }); } else if (e.type === 'wipe') wipe = .55;
     else if (e.type === 'goal' && MG) { cam.sh = .3; excite = 2; sfx('goal'); const c = KITS[CFG.kit[e.team]]; for (let i = 0; i < (e.team ? 0 : 45); i++) fx.push({ conf: 1, x: rnd(0, 1), y: rnd(-.5, 0), t: 0, l: 2, v: rnd(.35, .7), w: rnd(0, 6), c: [c.a, c.b, '#ffd23f'][i % 3] }); }
-    else if (e.type === 'goal') { TV.gc = { t: 0, team: e.team, num: e.own ? 0 : e.p.num, name: e.own ? tvName(KITS[CFG.kit[e.team]]) : e.p.name, own: !!e.own, min: ONL ? ONL.min() : M.clock / (CFG.mins * 60) * 90 | 0 }; say('GOOOL!', e.p.name + (e.own ? ' (contra)' : '') + '  ' + (ONL ? ONL.min() : M.clock / (CFG.mins * 60) * 90 | 0) + ' MIN', 3.2); cam.sh = .4; flashT = .18; excite = 2.5 + FESTA * .5; sfx('goal'); if (FESTA) flashT = .26; if (!e.team) sideConf(10 + FESTA * 5, true, e.x); }      // gol da casa: a torcida joga um pouco de confete nas laterais
+    else if (e.type === 'goal') { TV.gc = { t: 0, team: e.team, num: e.own ? 0 : e.p.num, name: e.own ? tvName(KITS[CFG.kit[e.team]]) : e.p.name, own: !!e.own, min: ONL ? ONL.min() : M.clock / (CFG.mins * 60) * 90 | 0 }; say('GOOOL!', e.p.name + (e.own ? ' (contra)' : '') + '  ' + (ONL ? ONL.min() : M.clock / (CFG.mins * 60) * 90 | 0) + ' MIN', 3.2); cam.sh = .4; flashT = .18; excite = 2.5 + FESTA * .5; sfx('goal'); if (FESTA) flashT = .26; if (!e.team && FESTA) sideConf(10 + FESTA * 5, true, e.x); }      // gol da casa: a torcida joga um pouco de confete nas laterais
   }
   EV.length = 0;
 }
@@ -2434,7 +2434,7 @@ addEventListener('keydown', e => {
     if (every('conf', lv > 1 ? .05 : .12, dt)) confete(t, lv > 1 ? 12 : 6);
     if (every('fogo', lv > 1 ? .3 : 1.1, dt)) fogos(lv > 1 ? 2 : 1, t);
   }
-  const confete = (t, n = 6) => { const k = KITS[CFG.kit[t]]; for (let i = 0; i < n; i++) fx.push({ conf: 1, x: rnd(0, 1), y: rnd(-.3, 0), t: 0, l: 4, v: rnd(.25, .5), w: rnd(0, 6), c: [k.a, k.b, '#ffd23f'][i % 3] }); excite = 1.5; };
+  const confete = (t, n = 6) => { const [a, b] = corCasa(); for (let i = 0; i < n; i++) fx.push({ conf: 1, x: rnd(0, 1), y: rnd(-.3, 0), t: 0, l: 4, v: rnd(.25, .5), w: rnd(0, 6), c: i & 1 ? b : a }); excite = 1.5; };   // confete é sempre da torcida da casa
 
   // ---------- retrato ----------
   const idOf = p => p ? p.id : -1;
