@@ -28,8 +28,8 @@ const MORNING: Opt[] = [
 const NIGHT: Opt[] = [
   { id: "churrasco", name: "Churrasco", desc: "Resenha com a galera, piscina e carne.", icon: PartyPopper, risk: 1, fx: [{ t: "Elenco", good: true }, { t: "Moral", good: true }] },
   { id: "pagode", name: "Pagode", desc: "Roda de samba até tarde.", icon: Music, risk: 2, fx: [{ t: "Moral", good: true }, { t: "Condição", good: false }] },
-  { id: "balada", name: "Balada", desc: "Pista, DJ e luz pra todo lado.", icon: Disc3, risk: 3, fx: [{ t: "Popularidade", good: true }, { t: "Condição", good: false }] },
-  { id: "vip", name: "Festa VIP", desc: "Cobertura, famosos e paparazzi.", icon: Crown, risk: 4, fx: [{ t: "Popularidade", good: true }, { t: "Diretoria", good: false }] },
+  { id: "balada", name: "The Club Nights", desc: "Pista, DJ e luz pra todo lado.", icon: Disc3, risk: 3, fx: [{ t: "Popularidade", good: true }, { t: "Condição", good: false }] },
+  { id: "vip", name: "Club Palace", desc: "Palácio, famosos e paparazzi.", icon: Crown, risk: 4, fx: [{ t: "Popularidade", good: true }, { t: "Diretoria", good: false }] },
   { id: "cassino", name: "Cassino", desc: "Pôquer, blackjack e caça-níquel. Só aposta o que tem.", icon: Dices, risk: 3, fx: [{ t: "Dinheiro", good: true }, { t: "Diretoria", good: false }] },
 ];
 const REL: { k: string; label: string; icon: typeof Users }[] = [

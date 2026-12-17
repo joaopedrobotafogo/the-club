@@ -272,8 +272,8 @@ const PLACES={
  treino:{nome:'Chegar cedo no treino',per:'Manhã',desc:'Treino extra. Se o técnico vir, a relação melhora (não é garantido).',tags:[[1,'XP'],[1,'Técnico'],[0,'Condição']],verb:'Treinar'},
  churrasco:{nome:'Churrasco',per:'Noite',desc:'Resenha com a galera, piscina e carne.',tags:[[1,'Elenco'],[1,'Moral']],verb:'Entrar'},
  pagode:{nome:'Pagode do Tio Zé',per:'Noite',desc:'Roda de samba até tarde.',tags:[[1,'Moral'],[0,'Condição']],verb:'Entrar'},
- balada:{nome:'Balada',per:'Noite',desc:'Pista, DJ e luz pra todo lado.',tags:[[1,'Popularidade'],[0,'Condição']],verb:'Entrar'},
- vip:{nome:'Festa VIP',per:'Noite',desc:'Cobertura, famosos e paparazzi.',tags:[[1,'Popularidade'],[0,'Diretoria']],verb:'Entrar'},
+ balada:{nome:'The Club Nights',per:'Noite',desc:'Pista, DJ e luz pra todo lado.',tags:[[1,'Popularidade'],[0,'Condição']],verb:'Entrar'},
+ vip:{nome:'Club Palace',per:'Noite',desc:'Palácio, famosos e paparazzi.',tags:[[1,'Popularidade'],[0,'Diretoria']],verb:'Entrar'},
  cassino:{nome:'Cassino',per:'Noite',desc:'Pôquer, blackjack e caça-níquel. Só aposta o que tem.',tags:[[1,'Dinheiro'],[0,'Diretoria']],verb:'Entrar'},
 };
 
@@ -443,7 +443,11 @@ function randLook(r,kind){
   if(t<.45)o={top:'shirtless',pants:['#d8332f','#2f6fd6','#2ecc71','#f1c40f','#111'][(r()*5)|0],len:'trunks',shoes:'#f2c230'};
   else o={top:r()<.5?'tank':'tee',c,cD:shade(c,-.2),pants:['#3aa0e0','#f4f4f4','#e67e22'][(r()*3)|0],len:'short',shoes:'#f2c230'};
   if(r()<.25)o.hat={t:r()<.5?'cap':'straw',c:r()<.5?'#e8d39a':'#c0392b',d:'#9a7d45'};
- }else if(kind==='fancy'){const j=['#26282e','#24479a','#5b1f2e','#30333a','#c99a2e'][(r()*5)|0];o={top:'jacket',c:j,cD:shade(j,-.25),inner:'#f2f2f2',tie:r()<.5?'#c8323a':null,bow:r()<.4?'#111':null,pants:'#1d1f24',pantsD:'#15161a',len:'long',shoes:'#111'}}
+ }else if(kind==='gala'){if(r()<.5){const j=['#14141a','#14141a','#24479a','#5b1f2e','#f4f0e6'][(r()*5)|0];o={top:'jacket',c:j,cD:shade(j,-.25),inner:'#f2f2f2',tie:null,bow:'#111',pants:j==='#f4f0e6'?'#14141a':j,pantsD:'#15161a',len:'long',shoes:'#111'}}
+  else{const v=['#b0182a','#e0b54a','#14141a','#f4f0e6','#2456c4','#8e2a6a','#1f6a4a'][(r()*7)|0];o={top:'tank',c:v,cD:shade(v,-.22),pants:v,pantsD:shade(v,-.22),len:'long',shoes:'#e0b54a'};return{skin:sk[0],skinD:sk[1],hair:hr[0],hairD:hr[1],hairL:hr[2],style:'long',outfit:o,acc:{oculos:false}}}}
+ else if(kind==='mensageiro'){o={top:'jacket',c:'#b0182a',cD:'#7a0f1c',inner:'#f2f2f2',tie:'#e0b54a',pants:'#14141a',pantsD:'#0a0a0e',len:'long',shoes:'#111',hat:{t:'cap',c:'#b0182a',d:'#e0b54a'}}}
+ else if(kind==='seguranca'){o={top:'jacket',c:'#14141a',cD:'#0a0a0e',inner:'#f2f2f2',tie:'#14141a',pants:'#14141a',pantsD:'#0a0a0e',len:'long',shoes:'#111'};return{skin:sk[0],skinD:sk[1],hair:hr[0],hairD:hr[1],hairL:hr[2],style:'buzz',outfit:o,acc:{oculos:true}}}
+ else if(kind==='fancy'){const j=['#26282e','#24479a','#5b1f2e','#30333a','#c99a2e'][(r()*5)|0];o={top:'jacket',c:j,cD:shade(j,-.25),inner:'#f2f2f2',tie:r()<.5?'#c8323a':null,bow:r()<.4?'#111':null,pants:'#1d1f24',pantsD:'#15161a',len:'long',shoes:'#111'}}
  else if(kind==='player'){const k=['#2fa35a','#2f6fd6','#e2413c','#f2c81e'][(r()*4)|0];o={top:'jersey',c:k,cD:shade(k,-.2),collar:'#fff',pants:'#f4f4f4',pantsD:'#d0d3d8',len:'short',socks:'#f4f4f4',shoes:'#1b1b1b'}}
  else{const t=r();o={top:t<.15?'jacket':t<.3?'tank':'tee',c,cD:shade(c,-.2),inner:'#f2f2f2',pants:p[0],pantsD:p[1],len:r()<.35?'short':'long',shoes:['#f4f4f4','#1b1b1b','#7b5a3a','#c0392b'][(r()*4)|0]};
   if(r()<.25)o.pattern=['floral','stripes','dots'][(r()*3)|0],o.pc=TOPS[(r()*TOPS.length)|0];if(r()<.1)o.hat={t:'cap',c:TOPS[(r()*TOPS.length)|0],d:'#222'}}
@@ -592,16 +596,59 @@ function makePagode(){return dayNight(192,100,(g,lit,r)=>{
  rect(g,'#3a2414',72,58,48,40);rect(g,lit?'#ffcc66':'#24150b',74,60,44,38);
  if(lit){for(let i=0;i<5;i++)rect(g,'#2a1a10',78+i*8,80+((i&1)*2),4,18)}else{rect(g,'#3b2414',95,60,2,38)}
  rect(g,'#c9a46a',70,96,52,4)})}
-function makeBalada(){return dayNight(224,112,(g,lit,r)=>{
- rect(g,'#120d1f',0,0,224,14);rect(g,'#2a2140',0,0,224,1);
- wallTex(g,3,14,218,98,'#1e1632','plain',r);for(let x=8;x<220;x+=16)rect(g,'#271d42',x,14,6,98);
- const neonA=lit?'#ff4fd8':'#a8327f',neonB=lit?'#4ff2ff':'#2f8a9a';
- rect(g,neonB,3,20,218,1);rect(g,neonB,3,104,218,1);
- rect(g,'#0b0812',62,26,100,26);rect(g,neonA,62,26,100,1);rect(g,neonA,62,51,100,1);
- ptext(g,'BALADA',112-textW('BALADA',3)/2,31,neonA,3);
- rect(g,'#0b0812',92,66,40,46);rect(g,lit?'#6a2bd1':'#2a1450',94,68,36,44);if(lit){rect(g,'#ff4fd8',94,68,36,2)}
- for(let i=0;i<6;i++){rect(g,lit?['#ff4fd8','#4ff2ff','#ffe14f'][i%3]:'#3a2f55',16+i*12,64,6,6);rect(g,lit?['#4ff2ff','#ff4fd8','#ffe14f'][i%3]:'#3a2f55',140+i*12,64,6,6)}
- },'#0a0710')}
+// ---------- The Club Nights: superbalada com telão de LED, globo espelhado, lasers, caixas de som e portal de neon ----------
+function makeBalada(){return framesDN(240,176,(g,lit,f,c)=>{const W=240,C=120,ph=f/8*Math.PI*2,beat=f%4===0;
+ const PK=lit?'#ff3fae':'#d0408a',CY=lit?'#4ff2ff':'#3aa8c0',PU=lit?'#b26bff':'#7a4ac0';
+ // treliça e globo espelhado no telhado
+ const truss=x=>{rect(g,'#2a2730',x,4,3,38);for(let y=6;y<40;y+=4)rect(g,'#45414e',x,y,3,1)};truss(C-24);truss(C+21);
+ rect(g,'#2a2730',C-24,3,48,3);rect(g,'#45414e',C-24,3,48,1);rect(g,'#6a6474',C,6,1,4);
+ for(let y=-13;y<=13;y++)for(let x=-13;x<=13;x++){const d=Math.hypot(x,y);if(d>13)continue;const sx=x+13+Math.floor(f*1.5),tx=Math.floor(sx/3),ty=Math.floor((y+13)/3);
+  const h=hash2(tx*7+ty*13,ty*3),v=Math.max(0,Math.min(1,.55-(x+y)/40+h*.35));let col;
+  if(hash2(tx+f*31,ty*17)>.9)col='#ffffff';else if(lit&&h>.78)col=['#ff8fd4','#8ff0ff','#d0a8ff'][(tx+ty)%3];else col=v>.75?'#e6eaf2':v>.5?'#b4bac8':v>.3?'#7e8494':'#4a4e5a';
+  if(sx%3===0||(y+13)%3===0)col=shade(col,-.25);rect(g,col,C+x,23+y,1,1)}
+ // prédio: caixa preta com painéis e fita de neon no topo
+ rect(g,'#0e0c12',8,40,W-16,130);for(let x=14;x<W-10;x+=12)rect(g,'#15121a',x,44,1,126);
+ rect(g,'#1e1b24',8,40,W-16,4);for(let i=0,x=10;x<W-10;x+=4,i++)rect(g,(i+f)%3===0?'#ffffff':CY,x,42,2,1);
+ rect(g,PK,8,44,1,126);rect(g,PK,W-9,44,1,126);
+ // telão de LED: equalizador dançando + logo em neon
+ rect(g,'#050407',20,46,200,62);for(let y=48;y<106;y++){const t=(y-48)/58;rect(g,lit?(t<.5?'#14062a':'#24083a'):(t<.5?'#120a20':'#1c0c2a'),22,y,196,1)}
+ for(let i=0;i<24;i++){const h=Math.round(6+40*(.5+.5*Math.sin(i*.8+ph))*(.6+.4*Math.sin(i*.33-ph*2)));
+  for(let k=0;k<h;k+=3){const u=k/46;rect(g,k+3>=h?'#ffffff':u<.35?CY:u<.65?PU:PK,25+i*8,102-k,6,2)}}
+ for(let y=48;y<106;y+=2)rect(g,'rgba(0,0,0,.18)',22,y,196,1);
+ const neon=(s,x,y,sc,glow,core)=>{s=norm(s);for(const pass of[0,1,2])for(let i=0;i<s.length;i++){const gl=FONT[s[i]];if(!gl)continue;for(let rr=0;rr<5;rr++)for(let b=0;b<3;b++)if(gl[rr]&(4>>b)){const X=x+(i*4+b)*sc,Y=y+rr*sc;
+  if(pass===0)rect(g,'#050407',X-2,Y-2,sc+4,sc+4);else if(pass===1)rect(g,glow,X-1,Y-1,sc+2,sc+2);else rect(g,core,X,Y,sc,sc)}}};
+ neon('THE CLUB',C-31,53,2,PK,'#ffffff');neon('NIGHTS',C-57,70,5,PK,lit?'#fff0fa':'#ffe0f0');
+ // faixa com horário
+ rect(g,'#050407',8,108,W-16,9);rect(g,PU,8,108,W-16,1);rect(g,PU,8,116,W-16,1);ptext(g,'ABERTO DAS 23H AS 6H',C-39,110,lit?'#ffffff':'#c9c3d4');
+ for(let i=0,x=12;x<C-44;x+=4,i++){rect(g,(i+f)%4===0?'#ffffff':PK,x,112,2,1);rect(g,(i+f)%4===0?'#ffffff':PK,W-x-2,112,2,1)}
+ // caixas de som (os falantes pulsam na batida)
+ const caixa=(x,y,w,h,big)=>{rect(g,'#1a181e',x,y,w,h);rect(g,'#2c2932',x,y,w,1);rect(g,'#2c2932',x,y,1,h);rect(g,'#0a090c',x+w-1,y,1,h);rect(g,'#0a090c',x,y+h-1,w,1);
+  const cx=x+(w>>1),cy=y+(big?13:14),R=(big?9:6)+(beat?1:0);if(lit)disc(g,cx,cy,R+2,beat?PK:'#5a1a44');disc(g,cx,cy,R+1,'#3a3642');disc(g,cx,cy,R,'#0a090c');disc(g,cx,cy,R-3,'#1c1a20');disc(g,cx,cy,2,'#55505e');rect(g,'#77727f',cx-1,cy-2,1,1);
+  if(!big){rect(g,'#0a090c',cx-5,y+2,10,3);rect(g,'#3a3642',cx-4,y+3,8,1)}};
+ for(const x of[12,192]){caixa(x,120,36,24,false);caixa(x,145,36,25,true)}
+ for(const[x,col]of[[62,PK],[70,CY],[168,CY],[176,PK]]){rect(g,col,x,122,2,46);if(lit)rect(g,'#ffffff',x,122,1,46)}
+ // portal de entrada: luz roxa, gente dançando e moldura de neon
+ const dx0=92,dx1=148,dy0=120;
+ for(let y=dy0;y<170;y++){const t=(y-dy0)/50;rect(g,lit?(t<.3?'#ff5fd0':t<.6?'#c03ad8':'#5a18a8'):(t<.5?'#2a1438':'#1a0c24'),dx0+3,y,dx1-dx0-6,1)}
+ for(const[x,k]of[[103,0],[114,1],[125,2],[136,3]]){const up=((f+k)&2)?1:0,c2=lit?'#1a0628':'#06030a',by=170;rect(g,c2,x,by-14,5,10);rect(g,c2,x+1,by-18,3,4);rect(g,c2,x,by-4,2,4);rect(g,c2,x+3,by-4,2,4);
+  if(up){rect(g,c2,x-1,by-21,1,8);rect(g,c2,x+5,by-21,1,8)}else{rect(g,c2,x-2,by-13,2,1);rect(g,c2,x-2,by-17,1,4);rect(g,c2,x+5,by-13,2,1);rect(g,c2,x+6,by-17,1,4)}}
+ rect(g,PK,dx0,dy0,dx1-dx0,2);rect(g,PK,dx0,dy0,2,50);rect(g,PK,dx1-2,dy0,2,50);
+ rect(g,CY,dx0+2,dy0+2,dx1-dx0-4,1);rect(g,CY,dx0+2,dy0+2,1,48);rect(g,CY,dx1-3,dy0+2,1,48);
+ const per=[];for(let y=168;y>dy0;y-=3)per.push([dx0,y]);for(let x=dx0;x<dx1;x+=3)per.push([x,dy0]);for(let y=dy0;y<169;y+=3)per.push([dx1-2,y]);
+ per.forEach(([x,y],i)=>{if((i+f)%4===0)rect(g,'#ffffff',x,y,2,2)});
+ // degrau com LED no chão
+ rect(g,'#24212a',0,170,W,3);rect(g,'#16141a',0,173,W,3);if(lit)for(let x=2;x<W;x+=3)rect(g,((x/3|0)+f)%2?PK:CY,x,170,2,1);
+ outline(c,'#050407');
+ if(lit){
+  // fumaça na porta
+  for(let k=0;k<6;k++){const x=70+((k*23+f*4)%100),y=164-(k%3)*2;ellipse(g,x,y,10+(k%3)*3,3,'rgba(200,130,255,.16)')}
+  // lasers saindo do globo e das quinas do telhado, atrás do prédio
+  g.globalCompositeOperation='destination-over';
+  const laser=(x0,y0,a,col)=>{g.fillStyle=col;for(let t=0;t<300;t++){const x=Math.round(x0+Math.cos(a)*t),y=Math.round(y0+Math.sin(a)*t);if(x<0||x>=W||y<0)break;g.fillRect(x,y,1,1)}};
+  for(let k=0;k<9;k++){const a=-Math.PI+.14+k*(Math.PI-.28)/8+Math.sin(ph+k*.7)*.12;laser(C,23,a,['rgba(93,255,106,.8)','rgba(255,63,174,.8)','rgba(79,242,255,.8)'][k%3])}
+  for(let k=0;k<3;k++){laser(10,41,-.3-k*.14-Math.sin(ph)*.08,'rgba(93,255,106,.6)');laser(W-11,41,-Math.PI+.3+k*.14+Math.sin(ph)*.08,'rgba(178,107,255,.6)')}
+  g.globalCompositeOperation='source-over'}
+},null,8)}
 // ---------- Cassino estilo Las Vegas: torre de hotel, letreiro de lâmpadas, estrela, marquise e colunas ----------
 // cada sprite tem 4 quadros de dia (fr) e 4 de noite (frN): as lâmpadas "correm" em volta do letreiro
 function vegasBulb(g,x,y,on,lit,ring){if(on){if(lit)rect(g,ring,x-1,y-1,4,4);rect(g,lit?'#fffbe6':'#fff3c4',x,y,2,2);if(!lit)rect(g,'#e8c45a',x+1,y+1,1,1)}else rect(g,lit?'#4a2a10':'#b48c3c',x,y,2,2)}
@@ -609,7 +656,7 @@ function bulbText(g,s,x,y,sc,f,lit,ring,core){s=norm(s);for(let i=0;i<s.length;i
 function vegasStar(g,cx,cy,R,r0,lit,f){for(let y=-R;y<=R;y++)for(let x=-R;x<=R;x++){const d=Math.hypot(x,y);let t=((Math.atan2(y,x)+Math.PI/2)/(2*Math.PI)*8)%1;if(t<0)t+=1;const rad=R-(R-r0)*Math.min(t,1-t)*2;if(d>rad)continue;
   rect(g,d>rad-1.6?(lit?'#fff0a8':'#e0b54a'):d<2.2?(lit?'#ffe0e4':'#ff8a95'):(lit?'#ff3048':'#d4202f'),cx+x,cy+y,1,1)}
  if(lit&&(f&1)){rect(g,'#ffffff',cx,cy-R-4,1,3);rect(g,'#ffffff',cx-R-4,cy,3,1);rect(g,'#ffffff',cx+R+2,cy,3,1)}}
-function framesDN(W,H,fn,ol){const day=[],night=[];for(let f=0;f<4;f++)for(const lit of[false,true]){const[c,g]=cv(W,H);fn(g,lit,f,c);if(ol)outline(c,ol);(lit?night:day).push(c)}return{day:day[0],night:night[0],fr:day,frN:night}}
+function framesDN(W,H,fn,ol,n=4){const day=[],night=[];for(let f=0;f<n;f++)for(const lit of[false,true]){const[c,g]=cv(W,H);fn(g,lit,f,c);if(ol)outline(c,ol);(lit?night:day).push(c)}return{day:day[0],night:night[0],fr:day,frN:night}}
 function makeCassino(){return framesDN(256,156,(g,lit,f)=>{const W=256,G='#e0b54a',Gd='#a87a22',Gl='#fff0a8',CR='#f3e6c8',CRd='#dccaa4';
  // torre do hotel em vidro bronze (duas alas mais baixas e o bloco central)
  const tower=(x0,y0,w,h,seed)=>{const rr=mulberry(seed);rect(g,lit?'#2a1a10':'#7a4a22',x0,y0,w,h);
@@ -683,15 +730,95 @@ function makeVegasFonte(){return framesDN(64,46,(g,lit,f,c)=>{const W=64;
   for(let y=base-h;y<base;y++)rect(g,(y+f)%3?L:B,x,y,2,1);
   for(let k=0;k<5;k++)rect(g,B,x-2+((k*3+f+j)%6),base-h-1+((k+f)%3),1,1);ellipse(g,x+1,base,3,1,B)}
 },null)}
-function makeVIP(){return dayNight(160,244,(g,lit,r)=>{
- rect(g,'#1c2c4a',0,18,160,226);
- for(let y=26;y<228;y+=14){rect(g,'#2d4a7a',2,y,156,11);for(let x=4;x<156;x+=12){const on=lit&&r()<.45;rect(g,on?'#ffd87a':'#3d6aa8',x,y+1,10,9);if(!on){rect(g,'#6d9ad4',x,y+1,3,1)}}rect(g,'#14203a',2,y+11,156,3)}
- for(let i=0;i<5;i++){const x=20+i*30;g.fillStyle='rgba(255,255,255,.08)';for(let y=26;y<228;y++)g.fillRect(x+((y-26)>>2)%30,y,6,1)}
- rect(g,'#e6e9ef',0,10,160,8);for(let x=2;x<160;x+=6)rect(g,'#c8ccd4',x,4,1,6);rect(g,'#e6e9ef',0,3,160,1);
- rect(g,lit?'#4ff2ff':'#2aa6c4',40,12,80,5);
- for(let i=0;i<26;i++)rect(g,lit?['#ffd34d','#ff6fae','#5dd3ff'][i%3]:'#8a8a8a',3+i*6,1+(i&1),2,2);
- rect(g,'#c9a24a',62,0,36,10);ptext(g,'VIP',80-textW('VIP')/2,3,lit?'#fff4c0':'#2a1a05');
- rect(g,'#0f1a30',50,214,60,30);rect(g,'#c9a24a',50,214,60,2);rect(g,lit?'#ffe6a6':'#7fb8e6',54,218,24,26);rect(g,lit?'#ffe6a6':'#7fb8e6',82,218,24,26);rect(g,'#c9a24a',79,218,2,26)},'#0b1222')}
+// ---------- Club Palace: palácio neoclássico estilo Strip (frontão, letreiro vermelho, pilastras, pórtico com colunas e estátuas) ----------
+function makeVIP(){return framesDN(176,256,(g,lit,f,c)=>{const W=176,C=88,r=mulberry(304),G='#e0b54a',Gd='#a87a22',Gl='#fff0a8';
+ const ST=lit?'#f3d9a6':'#efe6d2',STd=lit?'#d6b47a':'#d8ccb0',STl=lit?'#fff0cc':'#fbf6ea',STs=lit?'#b8955a':'#bfb293';
+ const louro=(cx,cy,R,col)=>{for(let a=.5;a<2.8;a+=.32){for(const s of[-1,1]){const x=cx+Math.round(Math.sin(a)*R*s),y=cy-Math.round(Math.cos(a)*R);rect(g,col,x-1,y,2,1);rect(g,col,x+(s>0?0:-1),y-1,1,1)}}rect(g,col,cx-1,cy+R-1,3,1)};
+ const win=(x,y,w,h)=>{const on=r();if(lit){rect(g,on<.62?'#ffd98a':'#3a2c20',x,y,w,h);if(on<.62)rect(g,'#ffe9b8',x,y,w,1)}else{rect(g,'#4a6a8a',x,y,w,h);rect(g,'#a9c8e0',x,y,1,h);rect(g,'#33506c',x,y+h-1,w,1)}};
+ // frontão triangular com coroa de louros
+ for(let y=2;y<=20;y++){const hw=Math.round((y-2)/18*70);rect(g,ST,C-hw,y,hw*2,1);rect(g,STl,C-hw,y,2,1);rect(g,STl,C+hw-2,y,2,1)}
+ for(let y=7;y<=18;y++){const hw=Math.round((y-7)/11*52);rect(g,STd,C-hw,y,hw*2,1)}louro(C,13,5,G);rect(g,G,C-1,10,3,3);
+ rect(g,STl,14,20,148,3);rect(g,STs,14,23,148,1);
+ // faixa do letreiro vermelho
+ rect(g,ST,16,24,144,13);rect(g,STd,16,36,144,1);
+ {const s='CLUB PALACE',sc=2,x0=C-43,y0=26;const S=norm(s);for(const pass of lit?[0,1]:[1])for(let i=0;i<S.length;i++){const gl=FONT[S[i]];if(!gl)continue;for(let rr=0;rr<5;rr++)for(let b=0;b<3;b++)if(gl[rr]&(4>>b)){const X=x0+(i*4+b)*sc,Y=y0+rr*sc;if(pass===0)rect(g,f&1?'#ff3030':'#ff4a3a',X-1,Y-1,sc+2,sc+2);else rect(g,lit?'#ffe0d8':'#c0182a',X,Y,sc,sc)}}}
+ // galeria de arcos no topo
+ rect(g,ST,16,37,144,24);for(let i=0;i<7;i++){const x=22+i*19,R=6;for(let yy=0;yy<18;yy++){const hw=yy<R?Math.round(Math.sqrt(R*R-(R-yy)*(R-yy))):R;rect(g,lit?(yy<R?'#ffe9b0':'#ffc860'):(yy<R?'#5a6a7e':'#2a3a4e'),x+R-hw,40+yy,hw*2,1)}rect(g,STl,x-3,40,2,18);rect(g,STl,x+14,40,2,18)}
+ rect(g,STl,14,59,148,2);rect(g,G,14,61,148,1);rect(g,STs,14,62,148,1);
+ // corpo da torre: pilastras, janelas e faixa central de vidro
+ rect(g,ST,16,63,144,145);
+ for(let y=66;y<204;y+=9){for(let x=25;x<60;x+=6)win(x,y,4,6);for(let x=117;x<152;x+=6)win(x,y,4,6)}
+ rect(g,lit?'#2a2018':'#1e2a3a',68,63,40,145);for(let y=65;y<206;y+=5)for(let x=70;x<106;x+=6){const on=r();rect(g,lit?(on<.55?'#ffd98a':'#3a2c20'):(on<.3?'#5a7a9a':'#2e4258'),x,y,4,3)}
+ for(const x of[16,62,108,154]){rect(g,STl,x,63,6,145);rect(g,STs,x+5,63,1,145);rect(g,STd,x+2,66,1,139);rect(g,STl,x-1,63,8,3);rect(g,STl,x-1,203,8,3)}
+ if(lit)for(let y=63;y<208;y+=2)rect(g,'rgba(255,210,120,'+((y-63)/145*.14).toFixed(3)+')',16,y,144,1); // holofotes de baixo pra cima
+ rect(g,STl,12,206,152,3);rect(g,G,12,208,152,1);
+ // pódio com arcos, pórtico com frontão e colunas
+ rect(g,ST,0,209,W,43);for(const x of[6,22,138,154]){const R=6;for(let yy=0;yy<24;yy++){const hw=yy<R?Math.round(Math.sqrt(R*R-(R-yy)*(R-yy))):R;rect(g,STd,x+R-hw-1,220+yy,hw*2+2,1);rect(g,lit?(yy<R?'#ffe9b0':'#ffc860'):(yy<R?'#5a6a7e':'#2a3a4e'),x+R-hw,220+yy,hw*2,1)}}
+ rect(g,lit?'#ffd98a':'#5a4a3a',40,226,96,26);if(lit)rect(g,'#fff0c8',40,226,96,3);
+ rect(g,G,76,232,24,20);rect(g,lit?'#fff0c0':'#3a3226',78,234,20,18);rect(g,G,87,234,2,18);
+ for(let y=196;y<=214;y++){const hw=Math.round((y-196)/18*52);rect(g,ST,C-hw,y,hw*2,1);rect(g,STl,C-hw,y,2,1);rect(g,STl,C+hw-2,y,2,1)}
+ for(let y=200;y<=213;y++){const hw=Math.round((y-200)/13*38);rect(g,STd,C-hw,y,hw*2,1)}louro(C,207,4,G);
+ rect(g,STl,34,214,108,4);rect(g,G,34,218,108,1);rect(g,STl,36,219,104,4);rect(g,STs,36,223,104,1);ptext(g,'CLUB PALACE',C-21,214,lit?'#c0182a':'#8a6a3a');
+ for(const x of[40,56,72,100,116,132]){rect(g,STl,x,224,6,26);rect(g,STd,x+2,226,1,22);rect(g,STs,x+5,224,1,26);rect(g,STl,x-1,224,8,2);rect(g,STl,x-1,248,8,2)}
+ // estátuas de cavalo empinando nos pedestais
+ const cav=['........##....','.......####...','......#####...','......##.##...','.....###......','....####......','..#######.....','.#########....','##########....','#..#######....','...##...##....','...#.....#....','...#.....##...','..##..........'];
+ for(const[px,flip]of[[20,0],[156,1]]){rect(g,STl,px-8,236,16,14);rect(g,STs,px-8,249,16,1);rect(g,STd,px-8,236,16,2);
+  for(let y=0;y<cav.length;y++)for(let x=0;x<14;x++)if(cav[y][x]==='#'){const X=flip?px+6-x:px-7+x;rect(g,lit?'#b08a4a':'#8a6a3a',X,222+y,1,1)}rect(g,lit?'#f0d08a':'#c09a5a',flip?px+1:px-1,224,2,1)}
+ // ciprestes
+ for(const x of[6,170]){for(let y=196;y<250;y++){const t=(y-196)/54,hw=Math.max(1,Math.round(Math.sin(Math.min(1,t*1.15)*Math.PI*.95)*5));rect(g,(y+x)%5?'#2a5a32':'#356a3a',x-hw,y,hw*2,1)}rect(g,'#5a3a22',x-1,248,2,4)}
+ rect(g,'#f2ece0',0,251,W,2);rect(g,'#ddd3c0',0,253,W,3);
+ outline(c,lit?'#5a3a1a':'#6a5a40');
+},null)}
+// ala do Club Palace (no lugar da parte de cima do estacionamento): torre com louros + prédio de varandas e colunas + entrada do hotel
+function makePalaceAla(){return framesDN(312,210,(g,lit,f,c)=>{const W=312,r=mulberry(305),G='#e0b54a';
+ const ST=lit?'#f3d9a6':'#efe6d2',STd=lit?'#d6b47a':'#d8ccb0',STl=lit?'#fff0cc':'#fbf6ea',STs=lit?'#b8955a':'#bfb293';
+ const louro=(cx,cy,R,col)=>{for(let a=.5;a<2.8;a+=.3){for(const s of[-1,1]){const x=cx+Math.round(Math.sin(a)*R*s),y=cy-Math.round(Math.cos(a)*R);rect(g,col,x-1,y,2,1);rect(g,col,x+(s>0?0:-1),y-1,1,1)}}rect(g,col,cx-1,cy+R-1,3,1)};
+ const win=(x,y,w,h)=>{const on=r();if(lit){rect(g,on<.62?'#ffd98a':'#3a2c20',x,y,w,h);if(on<.62)rect(g,'#ffe9b8',x,y,w,1)}else{rect(g,'#4a6a8a',x,y,w,h);rect(g,'#a9c8e0',x,y,1,h);rect(g,'#33506c',x,y+h-1,w,1)}};
+ const fronte=(cx,y0,y1,hw0,inner)=>{for(let y=y0;y<=y1;y++){const hw=Math.round((y-y0)/(y1-y0)*hw0);rect(g,ST,cx-hw,y,hw*2,1);rect(g,STl,cx-hw,y,2,1);rect(g,STl,cx+hw-2,y,2,1)}
+  if(inner)for(let y=y0+4;y<=y1-1;y++){const hw=Math.round((y-y0-4)/(y1-y0-4)*(hw0-14));rect(g,STd,cx-hw,y,hw*2,1)}};
+ // torre da esquerda: frontão, coroa de louros grande, pilastras e janelas
+ fronte(52,2,16,46,1);rect(g,STl,4,16,96,3);rect(g,STs,4,19,96,1);
+ rect(g,ST,6,20,92,157);louro(52,28,7,G);rect(g,G,51,25,3,3);if(lit)rect(g,'#fff3c0',52,26,1,1);
+ for(let y=40;y<172;y+=9)for(const[a,b]of[[11,32],[41,64],[73,94]])for(let x=a;x<b;x+=6)win(x,y,4,6);
+ for(const x of[6,35,67,94]){rect(g,STl,x,36,4,141);rect(g,STs,x+3,36,1,141);rect(g,STl,x-1,36,6,2)}
+ // prédio de varandas com colunas e frontão central com o letreiro
+ rect(g,ST,100,62,W-100,115);
+ for(let k=0;k<8;k++){const y=74+k*13;for(let x=104;x<W-4;x+=13)win(x,y,10,7);rect(g,STl,100,y+8,W-100,2);for(let x=101;x<W;x+=3)rect(g,STl,x,y+10,1,2);rect(g,STs,100,y+12,W-100,1)}
+ for(let x=108;x<W-2;x+=32){rect(g,STl,x,62,5,115);rect(g,STs,x+4,62,1,115);rect(g,STd,x+2,64,1,111);rect(g,STl,x-1,62,7,3)}
+ rect(g,STl,98,56,W-98,4);rect(g,STs,98,60,W-98,2);for(let x=100;x<W;x+=4)rect(g,STl,x,52,2,4);rect(g,STl,98,51,W-98,1);
+ fronte(208,34,56,48,1);louro(208,47,4,G);
+ rect(g,ST,166,60,84,12);rect(g,STd,166,71,84,1);
+ {const S=norm('CLUB PALACE'),x0=208-21,y0=64;for(const pass of lit?[0,1]:[1])for(let i=0;i<S.length;i++){const gl=FONT[S[i]];if(!gl)continue;for(let rr=0;rr<5;rr++)for(let b=0;b<3;b++)if(gl[rr]&(4>>b)){const X=x0+(i*4+b),Y=y0+rr;if(pass===0)rect(g,f&1?'#ff3030':'#ff4a3a',X-1,Y-1,3,3);else rect(g,lit?'#ffe0d8':'#c0182a',X,Y,1,1)}}}
+ if(lit)for(let y=20;y<177;y+=2)rect(g,'rgba(255,210,120,'+(Math.max(0,(y-20)/157)*.14).toFixed(3)+')',6,y,W-6,1);
+ // pódio com arcada iluminada e a marquise da entrada de carros
+ rect(g,STl,0,176,W,3);rect(g,G,0,178,W,1);rect(g,ST,0,179,W,27);
+ for(let x=72;x<W-12;x+=20){const R=6;for(let yy=0;yy<22;yy++){const hw=yy<R?Math.round(Math.sqrt(R*R-(R-yy)*(R-yy))):R;rect(g,STd,x+R-hw-1,183+yy,hw*2+2,1);rect(g,lit?(yy<R?'#ffe9b0':'#ffc860'):(yy<R?'#5a6a7e':'#2a3a4e'),x+R-hw,183+yy,hw*2,1)}}
+ rect(g,lit?'#ffd98a':'#4a3e30',4,188,60,18);if(lit)rect(g,'#fff0c8',4,188,60,2);
+ rect(g,STs,0,178,68,10);rect(g,STl,0,178,68,7);rect(g,G,0,184,68,1);if(lit)for(let x=6;x<64;x+=8)rect(g,'#fff2c0',x,188,3,1);ptext(g,'HOTEL',34-textW('HOTEL')/2,179,lit?'#c0182a':'#8a6a3a');
+ for(const x of[4,58]){rect(g,STl,x,188,6,18);rect(g,STs,x+5,188,1,18);rect(g,STl,x-1,188,8,2)}
+ rect(g,'#f2ece0',0,206,W,2);rect(g,'#ddd3c0',0,208,W,2);
+ outline(c,lit?'#5a3a1a':'#6a5a40');
+},null)}
+// jardim formal do Club Palace: cerca viva aparada, canteiro de flores e cipreste
+function makeSebe(w){const[c,g]=cv(w,16);const r=mulberry(w*7);rect(g,'#2a6a2e',1,7,w-2,8);rect(g,'#3f8f3d',1,2,w-2,6);rect(g,'#57a84c',1,2,w-2,1);
+ for(let i=0;i<w*3;i++)rect(g,r()<.5?'#4a9c43':'#357f36',1+(r()*(w-2)|0),2+(r()*12|0),1,1);for(let x=4;x<w-2;x+=8)rect(g,'#245c28',x,8,1,6);outline(c,'#16301b');addShadow(c,w/2,15,w/2-2,2);return c}
+function makeCanteiro(w){const[c,g]=cv(w,10);const r=mulberry(w*13);rect(g,'#d8d0c0',0,2,w,8);rect(g,'#6b4a2e',1,3,w-2,5);rect(g,'#bfb6a4',0,8,w,2);
+ for(let i=0;i<w*1.6;i++){const x=2+(r()*(w-4)|0),y=3+(r()*4|0);rect(g,'#3f8f3d',x,y+1,1,1);rect(g,['#9b6bd6','#b88ae8','#e23b5a','#ffffff','#ffd166'][(r()*5)|0],x,y,1,1)}outline(c,'#3a2a1a');return c}
+function makeCipreste(){const[c,g]=cv(14,46);rect(g,'#5a3a22',6,40,2,5);for(let y=2;y<42;y++){const t=(y-2)/40,hw=Math.max(1,Math.round(Math.sin(Math.min(1,t*1.12)*Math.PI*.92)*6));rect(g,'#2a5a32',7-hw,y,hw*2,1);if(hw>2)rect(g,'#3a7040',7-hw+1,y,Math.max(1,hw-1),1);if((y*7)%5===0)rect(g,'#1f4a28',7+hw-2,y,1,1)}outline(c,'#132a18');addShadow(c,7,44,5,2);return c}
+// paparazzi atrás da grade, com flashes estourando
+function makePaparazzi(){return framesDN(64,40,(g,lit,f)=>{g.setTransform(-1,0,0,1,64,0); // virados pra esquerda (olhando o tapete)
+ const ph=[[10,'#2a2d36','#c98a5a','#1a1a1e'],[30,'#4a3a2a','#8a5a3a','#2a1a10'],[50,'#1e2a40','#f0c8a0','#6b4428']];
+ ph.forEach(([x,jk,sk,hr],i)=>{const y=34;rect(g,'#1a1a1e',x-3,y-6,3,6);rect(g,'#1a1a1e',x+1,y-6,3,6);rect(g,jk,x-4,y-16,9,11);rect(g,sk,x-2,y-22,6,6);rect(g,hr,x-2,y-23,6,3);
+  const cy=y-20+(i===1?1:0);rect(g,jk,x+3,cy+3,5,2);rect(g,'#111114',x+4,cy-1,7,5);rect(g,'#55505e',x+11,cy,2,3);rect(g,'#2a2830',x+5,cy-3,4,2);rect(g,'#9aa0aa',x+6,cy-3,2,1)});
+ for(const y of[28,33])rect(g,'#9aa0aa',0,y,64,2);for(let x=1;x<64;x+=9)rect(g,'#7a7f88',x,27,2,11);rect(g,'#c8ccd4',0,28,64,1);
+ outline(g.canvas,'#20180f');
+ const fl=[[0],[2],[1],[0,2]][f];for(const i of fl){const x=ph[i][0]+7,y=34-24;g.fillStyle='rgba(255,255,230,.35)';g.fillRect(x-5,y-5,11,11);rect(g,'#ffffff',x-4,y,9,1);rect(g,'#ffffff',x,y-4,1,9);rect(g,'#ffffff',x-2,y-2,5,5);rect(g,'#fffbd0',x-3,y-3,1,1);rect(g,'#fffbd0',x+3,y+3,1,1);rect(g,'#fffbd0',x+3,y-3,1,1);rect(g,'#fffbd0',x-3,y+3,1,1)}
+ g.setTransform(1,0,0,1,0,0)},null)}
+// painel de fotos (step and repeat) com logo VIP e coroa
+function makePainelVIP(){const[c,g]=cv(42,40);for(const x of[4,35])rect(g,'#7a7f88',x,30,3,10);
+ rect(g,'#e0b54a',0,0,42,32);rect(g,'#fbfbf8',2,2,38,28);
+ for(let j=0;j<4;j++)for(let i=0;i<3;i++){const x=4+i*13+(j&1?6:0),y=4+j*7;if(x>32)continue;if((i+j)&1){rect(g,'#c99a2e',x+1,y+2,7,2);rect(g,'#c99a2e',x+1,y,1,2);rect(g,'#c99a2e',x+4,y-1,1,3);rect(g,'#c99a2e',x+7,y,1,2)}else ptext(g,'VIP',x-1,y,'#141414')}
+ outline(c,'#20180f');return c}
 function makeShop(name,W,wall,aw1,aw2,tex='plain'){return makeHouse({W,H:64,roofH:10,roofType:'flat',roof:shade(wall,-.35),wall,tex,
  wins:[[8,30,W/2-20,16],[W/2+12,30,W/2-20,16]],doorW:14,doorH:20,door:'#4a6c8f',awning:[aw1,aw2,22],sign:{t:name,x:(W>>1)-(textW(name)>>1)-4,y:10,w:textW(name)+8,bg:'#f5f1e6',fg:shade(aw1,-.3),glow:'#ffe9a0'}})}
 function makeTree(seed,kind){const r=mulberry(seed);
@@ -854,14 +981,17 @@ function buildWorld(){
   pq(makeBalanco(),10*TS+4,13*TS+8,3,1);pq(makeEscorregador(),15*TS+2,13*TS+8,3,1);pq(makeGangorra(),10*TS+6,17*TS+6,3,1);pq(makeCarrossel(),15*TS+10,17*TS+8,2,1);
   lights.push({x:14.5*TS,y:14*TS,r:70,col:'#ffe3a0'})}
 
- // ===== Quadra 2: Festa VIP =====
- zone('Festa VIP',67,8,14,26,'Cobertura, famosos e paparazzi');
+ // ===== Quadra 2: Club Palace (antiga Festa VIP) =====
+ zone('Club Palace',67,8,14,26,'Palácio, famosos e paparazzi');
  reserve(67,9,13,24);
- const vp=addBuilding(makeVIP(),68,15,10,6,{path:false,glow:50,glowCol:'#7fd8ff'});
+ const vpSpr=makeVIP(),vp=addBuilding(vpSpr,68,15,10,6,{path:false,glow:60,glowCol:'#ffd98a'});vp.o.fr=vpSpr.fr;vp.o.frN=vpSpr.frN;
+ {const top=21*TS-256;lights.push({x:vp.door.x,y:top+30,r:64,col:'#ff4a3a'},{x:vp.door.x,y:top+120,r:72,col:'#ffcf80'},{x:vp.door.x,y:top+190,r:80,col:'#ffd98a'});
+  const pp=makePaparazzi(),o=placeSprite(pp,74*TS+4,25*TS,{});o.fr=pp.fr;o.frN=pp.frN;setSolid(74,24,4,1);
+  placeSprite(makePainelVIP(),68*TS+3,25*TS,{});setSolid(68,24,3,1)}
  fillG(72,21,2,12,T_.CARPET);
  addInteract({x:vp.door.x,y:vp.door.y,r:22,kind:'place',id:'vip'});
  placeSprite(makeRope(),vp.door.x-36,23*TS,{});placeSprite(makeRope(),vp.door.x+6,23*TS,{});
- trees.push([68,11,'pine'],[78,11,'pine'],[68,28,'bush'],[78,28,'bush']);
+ trees.push([68,11,'pine'],[78,11,'pine'],[78,28,'bush']);
 
  // ===== Quadra 3: Churrasco + Pagode =====
  zone('Chácara do Churrasco',7,38,20,22,'Resenha com a galera, piscina e carne');
@@ -885,11 +1015,11 @@ function buildWorld(){
  trees.push([29,55,'round'],[40,55,'round']);
 
  // ===== Quadra 4: Cassino + Balada =====
- zone('Centro Noturno',47,38,34,22,'Cassino e balada');
+ zone('Centro Noturno',47,38,34,22,'Cassino e The Club Nights');
  reserve(48,39,32,20);
  const csSpr=makeCassino(),cs=addBuilding(csSpr,48,40,16,6,{path:false,glow:60,glowCol:'#ffcf73'});cs.o.fr=csSpr.fr;cs.o.frN=csSpr.frN;
- const bl=addBuilding(makeBalada(),65,40,14,6,{path:false,glow:56,glowCol:'#c04fff'});
- lights.push({x:72*TS,y:43*TS,r:70,col:'#4ff2ff'});
+ const blSpr=makeBalada(),bl=addBuilding(blSpr,65,40,14,6,{path:false,glow:60,glowCol:'#ff4fb0'});bl.o.fr=blSpr.fr;bl.o.frN=blSpr.frN;
+ {const top=46*TS-176,cx=72*TS;lights.push({x:cx,y:46*TS-30,r:90,col:'#ff4fd8'},{x:cx,y:top+78,r:104,col:'#b26bff'},{x:cx,y:top+23,r:56,col:'#ffffff'},{x:cx-90,y:46*TS-36,r:56,col:'#ff3fae'},{x:cx+90,y:46*TS-36,r:56,col:'#4ff2ff'})}
  // Las Vegas: letreiro com estrela, espelhos d'água com jatos e palmeiras na entrada do cassino
  {const pl=makeVegasPlaca(),o=placeSprite(pl,49*TS-23,49*TS+14,{});o.fr=pl.fr;o.frN=pl.frN;setSolid(48,49,2,1);
   const fo=makeVegasFonte();for(const tx of[50,58]){const p=placeSprite(fo,tx*TS,49*TS,{});p.fr=fo.fr;p.frN=fo.frN;setSolid(tx,47,4,2);lights.push({x:tx*TS+32,y:48*TS,r:44,col:'#7fe6ff'})}
@@ -907,14 +1037,21 @@ function buildWorld(){
   for(const k of[1,2,4,7,8,10,13,14])parked.push([LOT.x0+16+k*LOT.sw,LOT.top+LOT.sd/2,tp[q++%6],-Math.PI/2,1]);
   for(const k of[0,3,5,6,9,11,12,15])parked.push([LOT.x0+16+k*LOT.sw,LOT.bot-LOT.sd/2,tp[q++%6],Math.PI/2,1])}
 
- // ===== Estacionamento VIP (à esquerda da festa) + fila dos craques =====
- zone('Estacionamento VIP',47,8,20,26,'Carrões, tapete vermelho e craques na fila');
+ // ===== Ala do Club Palace (onde era a parte de cima do estacionamento) + jardim e fila dos craques =====
+ zone('Club Palace',47,8,20,26,'Palácio, jardim e craques na fila');
  reserve(47,9,21,24);
- fillG(48,10,18,14,T_.ASPH);fillG(48,24,4,9,T_.ASPH);
- fillG(52,26,20,3,T_.CARPET);fillG(52,29,14,4,T_.PLAZA);
- [50,53,56,59,62].forEach((x,i)=>{parked.push([x,12,['lux','sport','n7','lux','sport'][i],Math.PI/2],[x,19,['sport','lux','suv','n3','lux'][i],-Math.PI/2])});
- lights.push({x:57*TS,y:9*TS,r:56,col:'#ffd6ee'},{x:52*TS,y:17*TS,r:56,col:'#c04fff'},{x:62*TS,y:17*TS,r:56,col:'#ffcf73'},{x:57*TS,y:26*TS,r:64,col:'#ffcf73'},{x:66*TS,y:26*TS,r:64,col:'#ff6fae'});
- trees.push([47,10,'palm'],[66,10,'palm'],[66,22,'palm'],[54,31,'palm'],[60,31,'palm'],[66,31,'palm'],[47,32,'bush'],[57,31,'bush'],[63,31,'bush']);
+ {const al=makePalaceAla(),o=placeSprite(al,48*TS,21*TS,{});o.fr=al.fr;o.frN=al.frN;setSolid(48,15,20,6);
+  lights.push({x:48*TS+52,y:21*TS-100,r:76,col:'#ffcf80'},{x:48*TS+208,y:21*TS-80,r:84,col:'#ffcf80'},{x:48*TS+208,y:21*TS-142,r:56,col:'#ff4a3a'},{x:48*TS+34,y:21*TS-12,r:64,col:'#ffd98a'});
+  const fo=makeVegasFonte(),p=placeSprite(fo,57*TS,24*TS,{});p.fr=fo.fr;p.frN=fo.frN;setSolid(57,22,4,2);lights.push({x:59*TS,y:23*TS,r:44,col:'#7fe6ff'})}
+ fillG(48,26,24,3,T_.CARPET);fillG(48,29,24,4,T_.PLAZA);fillG(74,29,6,4,T_.PLAZA); // calçada da fama de ponta a ponta
+ // jardim formal: largo de pedra em volta do chafariz, ciprestes, cerca viva, canteiros e lampiões
+ fillG(55,21,8,4,T_.PLAZA);fillG(48,24,24,1,T_.PLAZA);
+ {const cip=makeCipreste(),sebe=makeSebe(48),cant=makeCanteiro(48),lp=makeLampiao();
+  for(const x of[48,54,63,70]){placeSprite(cip,x*TS+1,21*TS+14,{});setSolid(x,21,1,1)}
+  for(const x of[49,65]){placeSprite(sebe,x*TS,22*TS+16,{});setSolid(x,22,3,1);placeSprite(cant,x*TS,23*TS+12,{});setSolid(x,23,3,1)}
+  for(const x of[55,62]){placeSprite(lp,x*TS+(16-lp.width>>1),21*TS+15,{});setSolid(x,21,1,1);lights.push({x:x*TS+8,y:21*TS-22,r:50,col:'#ffe3a0'})}}
+ lights.push({x:57*TS,y:26*TS,r:64,col:'#ffcf73'},{x:66*TS,y:26*TS,r:64,col:'#ff6fae'});
+ trees.push([55,23,'bush'],[62,23,'bush'],[54,31,'palm'],[60,31,'palm'],[66,31,'palm'],[76,31,'palm'],[47,32,'bush'],[57,31,'bush'],[63,31,'bush']);
 
  // ===== Entrada do CT (parede leste) =====
  zone('CT do Clube',83,29,6,14,'Entrada do centro de treinamento');
@@ -1307,8 +1444,9 @@ function doInteract(it){if(!it)return;
   const c=Math.cos(v.ang),s=Math.sin(v.ang);const W=VEH[v.type].W/2+8;
   for(const[ox,oy]of[[-s*W,c*W],[s*W,-c*W],[-c*(VEH[v.type].L/2+8),-s*(VEH[v.type].L/2+8)],[c*(VEH[v.type].L/2+8),s*(VEH[v.type].L/2+8)]]){const nx=v.x+ox,ny=v.y+oy+4;if(!bodySolid(nx,ny)){player.x=nx;player.y=ny;player.inVeh=null;v.speed=0;return}}
   toast('Sem espaço pra descer aqui');return}
- if(it.kind==='place'){if(it.id==='praia'){toast('Futevôlei: o minijogo chega na próxima etapa');return}enterInterior(it.id,{x:it.x,y:it.y+10});return}
+ if(it.kind==='place'){if(it.id==='praia'){toast('Futevôlei: o minijogo chega na próxima etapa');return}enterInterior(it.id==='vip'?'palace':it.id,{x:it.x,y:it.y+10});return}
  if(it.kind==='iexit'){exitInterior();return}
+ if(it.kind==='elevador'){rideElevator(it.to);return}
  if(it.kind==='quadra'){keys.clear();if(window.parent!==window)parent.postMessage({type:'theclub:quadra',id:it.quadra||'praca',nome:it.nome||'Quadra',areia:!!it.areia},location.origin);else toast('Entre pelo The Club pra jogar na quadra');return}
  if(it.kind==='bed'){fade(()=>{gameHour=8;toast('Bom dia! Você dormiu até as 8h.')});return}
  if(it.kind==='tv'){toast('Na TV: melhores momentos do The Club ⚽');return}
@@ -1473,6 +1611,7 @@ function updatePrompt(){const it=curInteract;let key=it?(it.kind+(it.id||it.game
  else if(it.kind==='bed')promptEl.innerHTML=`<div class="t">${it.title||'🛏 Cama'}</div><div class="k">${kb} — Dormir até de manhã</div>`;
  else if(it.kind==='tv')promptEl.innerHTML=`<div class="t">📺 TV</div><div class="k">${kb} — Assistir</div>`;
  else if(it.kind==='game')promptEl.innerHTML=`<div class="t">${it.title} <span class="tag per">Minijogo</span></div><div class="k">${kb} — ${it.label}</div>`;
+ else if(it.kind==='elevador')promptEl.innerHTML=`<div class="t">${it.title}</div><div class="k">${kb} — ${it.label}</div>`;
  else if(it.kind==='flavor')promptEl.innerHTML=`<div class="t">${it.title}</div><div class="k">${kb} — ${it.label}</div>`;
  else if(it.kind==='exit')promptEl.innerHTML=`<div class="k">${kb} — Sair do veículo${isTouch?'':' · <b>Espaço</b> freio de mão · <b>H</b> buzina'}</div>`;
 }
@@ -1492,7 +1631,7 @@ let waypoint=null;const big=$('big'),bg2=big.getContext('2d');
 function toggleMap(){const el=$('bigmap');if(el.classList.contains('hidden')){openMap()}else el.classList.add('hidden')}
 const MAPK=.5;let mapArt=null,mapZoom=1,mapFit=1,mapTimer=0,mapPan={x:0,y:0},mapSel=null;
 const PICON={praia:'🏐',treino:'⚽',churrasco:'🍖',pagode:'🎶',balada:'🪩',vip:'🥂',cassino:'🎰'};
-const PSHORT={praia:'Futevôlei',treino:'CT / Treino',churrasco:'Churrasco',pagode:'Pagode',balada:'Balada',vip:'Festa VIP',cassino:'Cassino'};
+const PSHORT={praia:'Futevôlei',treino:'CT / Treino',churrasco:'Churrasco',pagode:'Pagode',balada:'The Club Nights',vip:'Club Palace',cassino:'Cassino'};
 const STREETS={h:['Rua das Palmeiras','Avenida Central','Avenida Beira-Mar'],v:['Rua do Mirante','Rua do Clube','Rua da Orla']};
 function buildMapArt(){const W=Math.round(WW*MAPK),H=Math.round(WH*MAPK);const[c,g]=cv(W,H);g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
  g.drawImage(groundCanvas,0,0,W,H);const sf=seaFrames[0];g.drawImage(sf,0,seaTop*MAPK,sf.width*MAPK,sf.height*MAPK);
@@ -1714,6 +1853,9 @@ function mkRoom(o){
  S.act=(x,y,kind,extra)=>S.interacts.push(Object.assign({x,y,r:20,kind},extra||{}));
  return S}
 function poolBg(g,px,py,pw,ph,deck){if(deck){rect(g,'#a8774b',px-12,py-12,pw+24,ph+24);for(let x=px-12;x<px+pw+12;x+=8)rect(g,'#8a5a32',x,py-12,1,ph+24)}rect(g,'#eef4f6',px-4,py-4,pw+8,ph+8);rect(g,'#2fc4e8',px,py,pw,ph);for(let x=px;x<px+pw;x+=8)rect(g,'#45cdeb',x,py,1,ph);for(let y=py;y<py+ph;y+=8)rect(g,'#45cdeb',px,y,pw,1);rect(g,'#1e9cc4',px,py,pw,3)}
+// brilho amarelado de palácio: desenhado uma vez, somado por cima da cena todo quadro
+function warmGlow(S,pts){const[c,g]=cv(S.W,S.H);for(const[x,y,r,a]of pts){const gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,`rgba(255,196,96,${a})`);gr.addColorStop(.5,`rgba(255,170,70,${a*.4})`);gr.addColorStop(1,'rgba(255,160,60,0)');g.fillStyle=gr;g.fillRect(x-r,y-r,r*2,r*2)}
+ const top=S.fxTop;S.fxTop=(ctx,cx,cy,t)=>{if(top)top(ctx,cx,cy,t);ctx.globalCompositeOperation='multiply';ctx.fillStyle='#ffe9c4';ctx.fillRect(-cx,-cy,S.W,S.H);ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.55;ctx.drawImage(c,-cx,-cy);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over'}}
 function poolShimmer(c,cx,cy,t,P){const[px,py,pw,ph]=P;c.fillStyle='rgba(255,255,255,.4)';for(let i=0;i<7;i++){const x=px+((i*37+t/40)%(pw-10)),y=py+6+((i*23)%(ph-12));c.fillRect(Math.round(x-cx),Math.round(y-cy+Math.sin(t/300+i)*2),6,1)}}
 // ---------- cenas ----------
 const SCENES={
@@ -1732,7 +1874,7 @@ const SCENES={
   S.npc(W/2,170,0,'wander',randLook(r,'city'));
   S.light(W/2,74,84,'#ffb35a');S.light(58,92,50,'#ffcf7a');for(const[x,y]of tb)S.light(x+13,y-6,42,'#ffcf7a');
   return S},
- balada(){const r=mulberry(302);const S=mkRoom({id:'balada',name:'Balada',sub:'Pista, DJ e luz pra todo lado',w:26,h:16,floor:'concrete',f1:'#1b1a26',wall:'#1a1230',wallTex:'panel',side:'#0c0814',dark:.62,mat:'#3a1460'});const g=S.g,W=S.W,H=S.H;
+ balada(){const r=mulberry(302);const S=mkRoom({id:'balada',name:'The Club Nights',sub:'Pista, DJ e luz pra todo lado',w:26,h:16,floor:'concrete',f1:'#1b1a26',wall:'#1a1230',wallTex:'panel',side:'#0c0814',dark:.62,mat:'#3a1460'});const g=S.g,W=S.W,H=S.H;
   const L={x:W/2-70,y:5,w:140,h:28};rect(g,'#05040a',L.x-2,L.y-2,L.w+4,L.h+4);rect(g,'#4ff2ff',L.x-2,L.y-2,L.w+4,1);
   rect(g,'#2a2140',W/2-72,48,144,30);rect(g,'#3a2f58',W/2-72,48,144,2);rect(g,'#ff4fd8',W/2-72,77,144,2);S.block(W/2-72,48,144,30);
   S.put(djBooth(),W/2-35,94,14);S.npc(W/2,76,0,'dance',randLook(r,'fancy'),{amp:2});
@@ -1766,19 +1908,137 @@ const SCENES={
   S.light(W/2,150,90,'#ffcf73');S.light(bj+35,150,64,'#ffcf73');S.light(60,96,60,'#ff6fae');S.light(W-52,90,50,'#ffcf73');S.light(W/2,22,50,'#ff6fae');
   S.fxTop=(c,cx,cy,t)=>{const b=(t/300)|0;slots.forEach((x,i)=>{c.fillStyle=(b+i)%2?'#fff6b0':'#ff4f4f';c.fillRect(x+6-cx,58-cy,8,2)});c.drawImage(CHAND,W/2-23-cx,200-cy);c.drawImage(CHAND,104-cx,128-cy)};
   return S},
- vip(){const r=mulberry(304);const S=mkRoom({id:'vip',name:'Festa VIP',sub:'Cobertura, famosos e música boa',w:26,h:16,floor:'tile',f1:'#d4dae2',f2:'#c6cdd7',side:'#1a2238',dark:.48,mat:'#c9a24a'});const g=S.g,W=S.W;
-  paintSkyline(g,W,48);for(let i=0;i<34;i++)rect(g,['#ffd34d','#ff6fae','#5dd3ff'][i%3],6+i*12,52+((i&1)?2:0),2,2);
-  const P=[30,74,176,72];poolBg(g,...P,false);S.block(P[0]-2,P[1]-2,P[2]+4,P[3]+4);
-  S.swim.push({x:80,y:104,ph:0,look:randLook(r,'beach')},{x:150,y:124,ph:2,look:randLook(r,'beach')});
-  for(let i=0;i<4;i++)S.put(sunbed(['#e23b3b','#f2c230','#2f9fd0','#2fa35a'][i]),40+i*40,190,10);
-  S.put(djBooth(),W-100,98,14);S.npc(W-65,80,0,'dance',randLook(r,'fancy'),{amp:2});S.put(speaker(),W-26,98,12);
-  S.put(bar(76),W-180,176,14);S.npc(W-142,158,0,'stand',randLook(r,'fancy'),{turnT:1e9});
-  S.put(sofa(56,'#f4f4f4'),W-80,222,12);
-  for(let i=0;i<8;i++)S.npc(224+r()*150,108+r()*24,i%4,'stand',randLook(r,'fancy'));
-  for(let i=0;i<3;i++)S.npc(W-150+r()*60,112+r()*14,0,'dance',randLook(r,'city'),{amp:4});
-  S.npc(120,214,0,'wander',randLook(r,'fancy'));
-  S.light(P[0]+P[2]/2,P[1]+P[3]/2,100,'#7fd8ff');S.light(W-65,100,70,'#ff6fae');S.light(W-142,166,50,'#ffcf73');S.light(W-52,226,50,'#ffe3a0');S.light(300,126,70,'#ffe3a0');
-  S.fx=(c,cx,cy,t)=>poolShimmer(c,cx,cy,t,P);
+ // Club Palace por dentro: rotunda estilo Strip (piso de mosaico, chafariz com estátuas, colunas, lustres) e o elevador pra Festa VIP
+ palace(){const r=mulberry(306);const S=mkRoom({id:'palace',name:'Club Palace',sub:'Lobby do hotel · elevador pra Festa VIP',w:30,h:21,wallH:5,floor:'marble',f1:'#f1e6cf',f2:'#e8dbbf',wall:'#efe2c6',side:'#5a4228',dark:.3,mat:'#b0182a'});const g=S.g,W=S.W,H=S.H,wh=80,G='#e0b54a',Gd='#a87a22';
+  // parede do fundo: afresco de céu, cornija dourada, elevadores até o chão, lojas em arco, quadros e recepção
+  for(let y=0;y<14;y++){const t=y/14;rect(g,`rgb(${44+t*90|0},${90+t*90|0},${168+t*64|0})`,6,y,W-12,1)}for(let i=0;i<9;i++){ellipse(g,20+i*54+(r()*20|0),5+(i%3)*2,10,2,'#f4f1ea');ellipse(g,30+i*54,7+(i%2)*2,7,2,'#e4e8f0')}
+  rect(g,Gd,6,14,W-12,6);rect(g,G,6,14,W-12,3);rect(g,'#fff0a8',6,14,W-12,1);for(let x=8;x<W-8;x+=6)rect(g,'#fff6dc',x,18,3,2);
+  rect(g,'#efe2c6',6,20,W-12,56);for(let x=10;x<W-8;x+=4)rect(g,'#e8d9b8',x,20,1,54);
+  rect(g,'#c9b48a',6,74,W-12,6);rect(g,G,6,74,W-12,1);rect(g,Gd,6,79,W-12,1);
+  const PIL=[100,148,196,244,292,340];
+  for(const x of PIL){rect(g,'#fbf3e0',x,20,7,54);rect(g,'#fffaf0',x+1,20,2,54);rect(g,'#dccfb2',x+5,22,1,52);rect(g,G,x-1,20,9,3);rect(g,'#fff0a8',x-1,20,9,1);rect(g,'#c9b48a',x-1,70,9,4);
+   rect(g,Gd,x+1,46,5,2);rect(g,G,x+2,42,3,4);rect(g,'#fff0a8',x+1,38,5,4);rect(g,'#ffffff',x+2,39,3,2)}
+  // elevador VIP: duas portas douradas que vão até o chão
+  rect(g,'#d8c8a4',12,20,86,54);rect(g,'#14100c',22,23,66,9);rect(g,G,22,23,66,1);rect(g,G,22,31,66,1);ptext(g,'ELEVADOR VIP',55-(textW('ELEVADOR VIP')>>1),25,'#ffd34d');
+  for(const x of[16,60]){rect(g,G,x-2,35,36,45);rect(g,'#fff0a8',x-2,35,36,1);rect(g,'#6a4a1a',x,38,32,42);rect(g,'#d9b45a',x+1,39,14,41);rect(g,'#d9b45a',x+17,39,14,41);rect(g,'#f2d27a',x+2,40,3,38);rect(g,'#f2d27a',x+18,40,3,38);rect(g,'#b8902e',x+13,39,2,41);rect(g,'#b8902e',x+29,39,2,41);
+   for(let y=46;y<76;y+=10){rect(g,'#c9a23e',x+4,y,8,1);rect(g,'#c9a23e',x+20,y,8,1)}rect(g,'#14100c',x+12,36,8,3);rect(g,'#ff4a3a',x+15,37,2,1)}
+  rect(g,'#14100c',52,50,6,10);rect(g,G,52,50,6,1);disc(g,55,53,1,'#ffd34d');disc(g,55,57,1,'#ffd34d');
+  // lojas com vitrine em arco e quadros entre as pilastras
+  const VIT=[['MODA',0],['',1],['JOIAS',2],['',3],['RELOGIOS',4]];
+  VIT.forEach(([nome,i])=>{const x=PIL[i]+7,w=41;if(nome){const cx=x+(w>>1);rect(g,G,x+2,30,w-4,44);disc(g,cx,32,(w>>1)-2,G);rect(g,'#ffe2a0',x+4,32,w-8,42);disc(g,cx,32,(w>>1)-4,'#ffe9b8');rect(g,'#fff6d8',x+4,32,w-8,2);
+    rect(g,'#14100c',cx-(textW(nome)>>1)-2,22,textW(nome)+4,7);ptext(g,nome,cx-(textW(nome)>>1),23,'#ffd34d');
+    if(i===0)for(let k=0;k<3;k++){const mx=x+9+k*11;disc(g,mx,48,2,'#e8e0d0');rect(g,['#b0182a','#14100c','#2456c4'][k],mx-3,51,7,14);rect(g,'#8a7a5a',mx,65,1,6)}
+    else if(i===2){rect(g,'#14100c',x+8,56,w-16,8);for(let k=0;k<4;k++){disc(g,x+12+k*6,52,2,['#ffd34d','#7fe6ff','#ff6fae','#f4f4f4'][k])}rect(g,'#f4ecda',x+8,64,w-16,8)}
+    else{rect(g,'#14100c',x+8,58,w-16,6);for(let k=0;k<4;k++){disc(g,x+12+k*6,52,2,'#e0b54a');disc(g,x+12+k*6,52,1,'#fffaf0')}rect(g,'#f4ecda',x+8,64,w-16,8)}}
+   else{wFrame(g,x+7,32,w-14,26,['#7a5a3a','#3d6aa8','#8a2a2a','#2a5a3a'][i%4]);rect(g,'#c9b48a',x+8,62,w-16,3)}});
+  // recepção: painel de madeira com escaninhos dourados
+  rect(g,'#14100c',W-100,22,72,8);rect(g,G,W-100,22,72,1);rect(g,G,W-100,29,72,1);ptext(g,'RECEPCAO',W-64-(textW('RECEPCAO')>>1),24,'#ffd34d');
+  rect(g,'#4a2e1a',W-124,32,112,42);rect(g,G,W-124,32,112,2);for(let y=36;y<70;y+=6)for(let x=W-120;x<W-16;x+=8){rect(g,'#2a1a10',x,y,6,4);if(hash2(x,y)>.6)rect(g,G,x+2,y+1,2,2)}
+  // piso: medalhão de mosaico com trança, igual à rotunda da foto
+  const CX=W/2,CY=210,RX=150,RY=112;
+  for(let y=-RY;y<=RY;y++)for(let x=-RX;x<=RX;x++){const d=Math.hypot(x/RX,y/RY);if(d>1)continue;const a=Math.atan2(y/RY,x/RX),h=hash2(x+300,y+300);let c;
+   if(d>.93){const w=.965+.022*Math.sin(a*44);c=(Math.abs(d-w)<.009||Math.abs(d-(1.93-w))<.009)?'#f3e6c8':'#4a2a1a'}
+   else if(d>.9)c=G;else if(d>.8)c=h<.5?'#e9d6ae':'#e2cda2';else if(d>.76)c='#2a1a12';else if(d>.71)c='#c9a24a';
+   else{const k=Math.abs(((a/(2*Math.PI)*16+16.5)%1)-.5)*2;c=k<(.71-d)*1.6?'#d9b45a':(h<.5?'#f6ead2':'#efe0c2')}
+   if(h>.985)c='#ffffff';rect(g,c,CX+x,CY+y,1,1)}
+  // chafariz com as três estátuas de mármore
+  const fonte=F(120,112,g=>{const X=60;ellipse(g,X,82,56,24,'#8a7a5a');ellipse(g,X,78,56,24,'#d8c8a4');ellipse(g,X,76,54,22,'#f3e8d0');ellipse(g,X,77,48,18,'#3f9fae');ellipse(g,X,78,45,16,'#5ab8c8');
+   for(let i=0;i<26;i++){const t=i/26*Math.PI*2;rect(g,G,X+Math.round(Math.cos(t)*52)-1,76+Math.round(Math.sin(t)*21),2,2)}
+   ellipse(g,X,68,22,9,'#cfc6b4');ellipse(g,X,65,22,9,'#f4f0e6');ellipse(g,X,65,18,7,'#7fc8d8');
+   rect(g,'#e8e0d0',X-8,46,16,18);rect(g,'#cfc6b4',X+5,46,3,18);rect(g,'#f8f4ea',X-8,46,2,18);ellipse(g,X,46,16,4,'#d8d0c0');ellipse(g,X,45,16,4,'#f4f0e6');
+   // as três estátuas de mármore abraçadas
+   const L='#fbf8f0',M='#e6dfd0',D='#bfb4a0';
+   const fig=(x,ty,ol,or)=>{disc(g,x,ty+1,2,'#d6ccb8');disc(g,x,ty+5,3,L);rect(g,M,x+1,ty+4,2,4);rect(g,L,x-1,ty+8,3,2);
+    for(let k=0;k<30;k++){const y=ty+10+k,w=k<8?8:k<11?6:Math.min(11,6+((k-11)>>2)+1);rect(g,L,x-(w>>1),y,w,1);rect(g,M,x+(w>>1)-2,y,2,1);rect(g,D,x+(w>>1)-1,y,1,1);if(k>12&&k%2===0){rect(g,M,x-2,y,1,1);rect(g,M,x+1,y,1,1)}}
+    if(ol)rect(g,L,x-6,ty+11,2,10);if(or)rect(g,L,x+4,ty+11,2,10)};
+   fig(X-11,4,1,0);fig(X+11,4,0,1);fig(X,2,0,0);
+   rect(g,L,X-7,13,4,2);rect(g,L,X+3,13,4,2); // braços nos ombros da do meio
+   rect(g,'#e0d8c8',X-17,44,34,2)},.25);
+  S.put(fonte,CX-60,CY+26,0);S.block(CX-50,CY-14,100,38);
+  S.fxTop=(c,cx,cy,t)=>{c.fillStyle='rgba(235,250,255,.85)';for(let i=0;i<10;i++){const a=i/10*Math.PI*2,k=((t/500+i*.37)%1),x=CX+Math.cos(a)*(10+k*24),y=CY-31+Math.sin(a)*(5+k*9)-Math.sin(k*Math.PI)*8;c.fillRect(Math.round(x-cx),Math.round(y-cy),1,2)}
+   for(let i=0;i<8;i++){const x=CX-40+((i*29+t/30)%80),y=CY+8+((i*13)%18);c.fillStyle='rgba(255,255,255,.4)';c.fillRect(Math.round(x-cx),Math.round(y-cy),4,1)}};
+  // colunas de mármore em volta, poltronas de veludo, vasos e lustres
+  const coluna=F(18,74,g=>{rect(g,'#d8c8a4',1,66,16,6);rect(g,'#f3e8d0',1,66,16,2);rect(g,'#f4ecda',3,10,12,56);rect(g,'#fffaf0',4,10,2,56);for(const x of[7,10,13])rect(g,'#dccfb2',x,10,1,56);rect(g,G,0,4,18,6);rect(g,'#fff0a8',0,4,18,1);rect(g,Gd,1,8,16,2);rect(g,'#efe2c6',0,0,18,4)},.2);
+  for(const[x,y]of[[26,184],[W-26,184],[26,314],[W-26,314]])S.put(coluna,x-9,y,10);
+  S.put(sofa(56,'#8a1a2a'),44,266,12);S.put(sofa(56,'#8a1a2a'),W-100,266,12);
+  S.put(plant(true),W-150,wh+36,10);
+  for(const[x,y]of[[130,110],[W-130,110]]){S.deco(CHAND,x-23,y-13,9999);S.light(x,y+20,70,'#ffe3a0')}
+  // recepção, segurança do elevador e hóspedes chiques
+  const balcao=F(96,30,g=>{rect(g,'#d8c8a4',1,4,94,24);rect(g,'#f4ecda',1,2,94,8);rect(g,'#fffaf0',1,2,94,1);rect(g,G,1,12,94,2);for(let x=8;x<92;x+=14)rect(g,'#e6d6b4',x,14,1,12);rect(g,'#3a2a20',70,0,10,4)});
+  S.put(balcao,W-112,wh+42,14);S.npc(W-80,wh+12,0,'stand',randLook(r,'fancy'),{turnT:1e9});S.npc(W-46,wh+12,0,'stand',randLook(r,'fancy'),{turnT:1e9});
+  S.npc(104,wh+14,0,'stand',randLook(r,'seguranca'),{turnT:1e9});S.npc(12+4,wh+14,0,'stand',randLook(r,'seguranca'),{turnT:1e9});
+  // mensageiros de uniforme vermelho e hóspedes de gala
+  S.npc(W-150,wh+60,3,'stand',randLook(r,'mensageiro'));S.npc(150,wh+200,0,'wander',randLook(r,'mensageiro'));
+  for(let i=0;i<14;i++)S.npc(60+r()*(W-120),wh+30+r()*210,i%4,i%3?'wander':'stand',randLook(r,'gala'));
+  for(const[x,y]of[[58,wh+170],[84,wh+170],[W-80,wh+170],[W-56,wh+170],[200,wh+16],[222,wh+16],[290,wh+16]])S.npc(x,y,0,'stand',randLook(r,'gala'));
+  for(const[x,y,c]of[[CX,CY-10,'#ffe9b0'],[CX,wh+30,'#ffe3a0'],[56,wh+10,'#ffd34d']])S.light(x,y,90,c);
+  for(const x of PIL)S.light(x+3,40,36,'#ffd98a');for(const[x,y]of[[26,184],[W-26,184],[26,314],[W-26,314]])S.light(x,y-60,40,'#ffcf73');
+  warmGlow(S,[[CX,CY-20,170,.3],[130,110,110,.45],[W-130,110,110,.45],[56,wh-10,70,.5],[W-64,wh+20,80,.4],...PIL.map(x=>[x+3,40,34,.55]),[26,124,46,.4],[W-26,124,46,.4],[26,254,46,.4],[W-26,254,46,.4]]);
+S.elev={x:56,y:wh+10};S.act(56,wh+10,'elevador',{r:26,to:'vip',title:'🛗 Elevador VIP',label:'Subir pra Festa VIP (cobertura)'});
+  return S},
+ // Festa VIP: cobertura estilo Caesars, piscina romana com estátua, colunata, cabanas, tochas e luz amarelada
+ vip(){const r=mulberry(304);const S=mkRoom({id:'vip',name:'Festa VIP',sub:'Cobertura do Club Palace',w:30,h:18,wallH:4,floor:'marble',f1:'#efe3c8',f2:'#e6d8b8',side:'#3a2a1a',dark:.42,mat:'#b0182a'});const g=S.g,W=S.W,H=S.H,wh=64,G='#e0b54a',Gd='#a87a22';
+  // céu de noite com a Strip ao fundo
+  paintSkyline(g,W,40);
+  // colunata romana no fundo, com estátuas entre as colunas e o letreiro
+  rect(g,'#d8c8a4',6,24,W-12,40);rect(g,'#c9b48a',6,56,W-12,8);rect(g,Gd,6,63,W-12,1);
+  rect(g,'#efe2c6',6,16,W-12,8);rect(g,G,6,22,W-12,2);rect(g,'#fff0a8',6,16,W-12,1);for(let x=8;x<W-8;x+=6)rect(g,'#d8c8a4',x,18,3,3);
+  rect(g,'#14100c',W/2-58,6,116,11);rect(g,G,W/2-58,6,116,1);rect(g,G,W/2-58,16,116,1);ptext(g,'CLUB PALACE',W/2-(textW('CLUB PALACE')>>1),9,'#ff4a3a');
+  for(let x=60;x<W-14;x+=28){rect(g,'#f4ecda',x,24,8,32);rect(g,'#fffaf0',x+1,24,2,32);rect(g,'#dccfb2',x+6,24,1,32);rect(g,G,x-1,24,10,3);rect(g,'#c9b48a',x-1,54,10,3)}
+  for(let x=60;x<W-40;x+=56){const sx=x+18;rect(g,'#c9b48a',sx-4,46,10,8);rect(g,'#f4f0e6',sx-1,30,4,16);disc(g,sx+1,28,2,'#f4f0e6');rect(g,'#f4f0e6',sx-3,33,2,6);rect(g,'#f4f0e6',sx+4,31,2,4)}
+  // elevador (canto esquerdo) — desce pro lobby
+  rect(g,'#c9b48a',6,24,52,40);rect(g,G,8,26,40,38);rect(g,'#8a6a2a',10,30,36,34);rect(g,'#d9b45a',11,31,16,33);rect(g,'#d9b45a',29,31,16,33);rect(g,'#6a4a1a',27,31,2,33);rect(g,'#f2d27a',12,32,2,30);rect(g,'#14100c',14,26,28,4);ptext(g,'LOBBY',28-(textW('LOBBY')>>1),26,'#ffd34d');
+  // tira a porta da rua: aqui só se desce de elevador
+  {const sc='#3a2a1a';paintFloor(g,0,H-16,W,16,'marble','#efe3c8','#e6d8b8');rect(g,sc,0,0,6,H);rect(g,sc,W-6,0,6,H);rect(g,sc,0,H-7,W,7);rect(g,shade(sc,.18),0,H-8,W,1);for(let x=0;x<S.Wt;x++)S.solid[(S.Ht-1)*S.Wt+x]=1;S.interacts=S.interacts.filter(i=>i.kind!=='iexit')}
+  // piso: faixa de mosaico em volta da piscina e trilha dourada
+  const P=[84,118,232,92],[px,py,pw,ph]=P;
+  rect(g,'#2a1a12',px-14,py-14,pw+28,ph+28);for(let x=px-14;x<px+pw+14;x+=4){rect(g,(x/4|0)%2?G:'#efe3c8',x,py-14,2,2);rect(g,(x/4|0)%2?G:'#efe3c8',x,py+ph+12,2,2)}for(let y=py-14;y<py+ph+14;y+=4){rect(g,(y/4|0)%2?G:'#efe3c8',px-14,y,2,2);rect(g,(y/4|0)%2?G:'#efe3c8',px+pw+12,y,2,2)}
+  rect(g,'#f6eedc',px-10,py-10,pw+20,ph+20);rect(g,G,px-6,py-6,pw+12,ph+12);rect(g,'#fff6dc',px-5,py-5,pw+10,ph+10);
+  // piscina romana: azul de mosaico com medalhão no fundo
+  for(let y=0;y<ph;y++)for(let x=0;x<pw;x++){const h=hash2(x+900,y+900);rect(g,h<.33?'#1e9fc4':h<.66?'#27add0':'#2fb6d8',px+x,py+y,1,1)}
+  for(let x=0;x<pw;x+=4){rect(g,'#f2d27a',px+x,py,2,2);rect(g,'#14608a',px+x+2,py,2,2)}rect(g,'#167aa0',px,py+2,pw,3);
+  for(let y=-26;y<=26;y++)for(let x=-44;x<=44;x++){const d=Math.hypot(x/44,y/26);if(d<1&&d>.86)rect(g,'#7fe0f4',px+pw/2+x,py+ph/2+y,1,1)}
+  // estátua de mármore no meio da piscina
+  const estat=F(28,64,g=>{rect(g,'#c9b48a',4,52,20,10);rect(g,'#f3e8d0',4,52,20,2);rect(g,G,4,58,20,1);rect(g,'#e6dfd0',8,46,12,6);
+   const L='#fbf8f0',M='#e6dfd0';disc(g,14,8,3,L);rect(g,'#d6ccb8',12,4,5,2);for(let k=0;k<34;k++){const w=k<10?9:k<14?7:Math.min(12,7+((k-14)>>2));rect(g,L,14-(w>>1),12+k,w,1);rect(g,M,14+(w>>1)-2,12+k,2,1)}
+   rect(g,L,19,6,2,10);rect(g,'#e0b54a',18,3,4,3);rect(g,L,6,14,2,10)},.0);
+  S.put(estat,px+pw/2-14,py+ph/2+20,0);
+  S.swim.push({x:px+40,y:py+30,ph:0,look:randLook(r,'beach')},{x:px+pw-50,y:py+60,ph:2,look:randLook(r,'beach')},{x:px+70,y:py+70,ph:4,look:randLook(r,'beach')});
+  S.block(px-4,py-4,pw+8,ph+8);
+  // estátuas nos cantos da piscina e ciprestes em vasos
+  const pedestal=F(18,52,g=>{rect(g,'#c9b48a',2,40,14,10);rect(g,'#f3e8d0',2,40,14,2);rect(g,G,2,46,14,1);const L='#fbf8f0';disc(g,9,6,3,L);for(let k=0;k<30;k++){const w=k<8?7:9;rect(g,L,9-(w>>1),10+k,w,1);rect(g,'#e6dfd0',9+(w>>1)-2,10+k,2,1)}rect(g,L,2,12,2,8);rect(g,L,14,10,2,6)});
+  for(const[x,y]of[[px-30,py+6],[px+pw+12,py+6],[px-30,py+ph+10],[px+pw+12,py+ph+10]])S.put(pedestal,x,y,10);
+  const cip=F(18,56,g=>{rect(g,'#b85a32',4,44,10,10);rect(g,G,4,44,10,2);rect(g,'#8a3a1a',4,52,10,2);for(let y=2;y<46;y++){const w=Math.round(Math.sin(Math.min(1,y/40)*Math.PI*.9)*6)+2;rect(g,'#1f4a2a',9-w,y,w*2,1);rect(g,'#2f6a3a',9-w,y,w,1)}});
+  for(const x of[194,300])S.put(cip,x,wh+40,8);
+  // cabanas vermelhas com cortinas e espreguiçadeiras listradas
+  const cabana=F(54,62,g=>{rect(g,G,2,6,50,4);rect(g,'#fff6dc',2,4,50,2);for(let x=2;x<52;x+=8){rect(g,'#b0182a',x,10,4,4);rect(g,'#f4ecda',x+4,10,4,4)}
+   for(const x of[3,48]){rect(g,'#f4ecda',x,10,3,46);rect(g,G,x-1,54,5,3)}rect(g,'#b0182a',6,14,10,40);rect(g,'#d0283a',7,14,3,40);rect(g,'#b0182a',38,14,10,40);rect(g,'#d0283a',39,14,3,40);
+   rect(g,'#f4f0e6',14,36,26,14);rect(g,'#fffaf0',14,36,26,3);rect(g,'#b0182a',18,32,6,5);rect(g,'#e0b54a',30,32,6,5)});
+  S.put(cabana,14,H-30,14);S.put(cabana,W-68,H-30,14);
+  const espre=(c)=>F(18,34,g=>{rect(g,'#f4f4f4',2,2,14,28);for(let y=4;y<28;y+=4)rect(g,c,3,y,12,2);rect(g,G,2,10,14,1);rect(g,'#c9a24a',3,30,2,2);rect(g,'#c9a24a',13,30,2,2)});
+  for(let i=0;i<5;i++)S.put(espre(i%2?'#e0b54a':'#b0182a'),96+i*30,H-22,10);
+  // templo do DJ (direita, no fundo) e bar de mármore
+  const templo=F(96,90,g=>{rect(g,'#c9b48a',0,82,96,6);rect(g,'#f3e8d0',0,82,96,2);for(const x of[4,84]){rect(g,'#f4ecda',x,22,8,60);rect(g,'#fffaf0',x+1,22,2,60);rect(g,G,x-1,20,10,3)}
+   rect(g,'#efe2c6',0,14,96,7);rect(g,G,0,19,96,2);for(let y=0;y<14;y++){const w=Math.round(48*(1-y/14));rect(g,'#f4ecda',48-w,13-y,w*2,1)}rect(g,G,40,4,16,6);ptext(g,'DJ',48-(textW('DJ')>>1),5,'#14100c')});
+  S.put(templo,W-112,wh+60,0);S.put(djBooth(),W-97,wh+50,14);S.npc(W-62,wh+30,0,'dance',randLook(r,'fancy'),{amp:2});S.put(speaker(),W-128,wh+52,12);S.put(speaker(),W-14-16,wh+52,12);
+  const balc=F(80,30,g=>{rect(g,'#d8c8a4',1,4,78,24);rect(g,'#f4ecda',1,2,78,8);rect(g,'#fffaf0',1,2,78,1);rect(g,G,1,12,78,2);for(let x=8;x<76;x+=12)rect(g,'#e6d6b4',x,14,1,12);
+   for(let i=0;i<6;i++){rect(g,['#e8c75a','#b0182a','#7fd8ff','#f4f4f4','#e8c75a','#2fa35a'][i],8+i*12,0,3,4)}});
+  S.put(balc,96,wh+40,14);S.npc(136,wh+14,0,'stand',randLook(r,'fancy'),{turnT:1e9});
+  // gente da festa
+  for(let i=0;i<8;i++)S.npc(W-150+r()*110,wh+70+r()*40,i%4,'stand',randLook(r,'gala'));
+  for(let i=0;i<6;i++)S.npc(W-140+r()*90,wh+78+r()*30,0,'dance',randLook(r,'gala'),{amp:4});
+  for(let i=0;i<4;i++)S.npc(30+r()*40,wh+110+r()*120,0,'wander',randLook(r,'gala'));S.npc(W/2,H-50,0,'wander',randLook(r,'gala'));S.npc(W/2+30,H-50,0,'wander',randLook(r,'mensageiro'));
+  S.npc(56,wh+16,0,'stand',randLook(r,'seguranca'),{turnT:1e9});
+  // tochas douradas com fogo
+  const TO=[[px-22,py-24],[px+pw+20,py-24],[px-22,py+ph+40],[px+pw+20,py+ph+40]];
+  const tocha=F(10,40,g=>{rect(g,'#8a6a2a',4,8,2,30);rect(g,G,4,8,1,30);rect(g,G,1,4,8,5);rect(g,'#fff0a8',1,4,8,1);rect(g,'#8a6a2a',2,36,6,3)},.15);
+  for(const[x,y]of TO){S.put(tocha,x-5,y+40,6);S.light(x,y+4,56,'#ffb347')}
+  // luzes: tudo amarelado
+  S.light(px+pw/2,py+ph/2,110,'#7fd8ff');S.light(W-64,wh+40,80,'#ffcf73');S.light(136,wh+30,60,'#ffcf73');S.light(41,H-40,50,'#ffd98a');S.light(W-41,H-40,50,'#ffd98a');S.light(W/2,wh+6,90,'#ffd98a');
+  S.elev={x:28,y:wh+6};S.spawn={x:28,y:wh+12};S.act(28,wh+6,'elevador',{r:24,to:'palace',title:'🛗 Elevador',label:'Descer pro lobby do Club Palace'});S.light(28,wh-8,50,'#ffe3a0');
+  warmGlow(S,[[px+pw/2,py+ph/2,150,.35],[W/2,wh,200,.3],[W-64,wh+40,90,.5],[136,wh+30,80,.45],[28,wh,60,.5],...TO.map(([x,y])=>[x,y+4,60,.7])]);
+  const fx0=(c,cx,cy,t)=>poolShimmer(c,cx,cy,t,P);
+  S.fx=fx0;const wt=S.fxTop;S.fxTop=(c,cx,cy,t)=>{for(let i=0;i<TO.length;i++){const[x,y]=TO[i],f=Math.sin(t/90+i*2)>0;const X=Math.round(x-cx),Y=Math.round(y-cy),o=f?1:0;c.fillStyle='#d8431a';c.fillRect(X-4,Y-4,8,5);c.fillStyle='#ff7a1a';c.fillRect(X-3,Y-8,6,6);c.fillRect(X-2+o,Y-11,3,3);c.fillStyle='#ffd34d';c.fillRect(X-2,Y-7,4,6);c.fillRect(X-1+o,Y-9,2,2);c.fillStyle='#fff6c0';c.fillRect(X-1,Y-4,2,3)}wt(c,cx,cy,t)};
   return S},
  churrasco(){const r=mulberry(305);const S=mkRoom({id:'churrasco',name:'Churrasco',sub:'Resenha com a galera, piscina e carne',w:26,h:16,floor:'grass',f1:'#4f9a3e',side:'#4a3220',outdoor:1,mat:'#a8774b'});const g=S.g,W=S.W;
   rect(g,'#9fd8f5',0,0,W,22);rect(g,'#c4e8fa',0,14,W,8);for(const[x,y]of[[40,6],[200,4],[330,8]])ellipse(g,x,y,10,3,'#fff');
@@ -1870,6 +2130,7 @@ const SCENES={
 function getScene(id){if(!intCache[id]){const S=SCENES[id]();addGameSpots(S);intCache[id]=S}return intCache[id]}
 function fade(fn){if(fading)return;fading=true;const f=$('fade');f.style.opacity=1;setTimeout(()=>{fn();lastPromptKey='?';setTimeout(()=>{f.style.opacity=0;fading=false},70)},190)}
 function enterInterior(id,ret){if(player.inVeh||fading)return;const S=getScene(id);fade(()=>{INT=S;S.ret=ret;player.x=S.spawn.x;player.y=S.spawn.y;player.dir=3;player.moving=false;camX=player.x;camY=player.y;parts.length=0;banner(S.name,S.sub);$('loc').textContent=S.name;uiInterior();try{parent.postMessage({type:'theclub:enter',place:id},'*')}catch(e){}})}
+function rideElevator(to){if(!INT||fading)return;const from=INT,S=getScene(to);fade(()=>{INT=S;S.ret=from.ret;const e=S.elev||S.spawn;player.x=e.x;player.y=e.y+8;player.dir=0;player.moving=false;camX=player.x;camY=player.y;parts.length=0;banner(S.name,S.sub);$('loc').textContent=S.name;uiInterior();try{parent.postMessage({type:'theclub:enter',place:to},'*')}catch(e){}})}
 function exitInterior(){if(!INT||fading)return;const S=INT;fade(()=>{INT=null;player.x=S.ret.x;player.y=S.ret.y;player.dir=0;camX=player.x;camY=player.y;parts.length=0;zoneName='';uiInterior();checkZone()})}
 function uiInterior(){const inn=!!INT,home=inn&&INT.isHouse;$('miniWrap').classList.toggle('hidden',inn);$('bMap').classList.toggle('hidden',inn);$('bInv').classList.toggle('hidden',!home);$('bCasa').innerHTML=home?'<i>🚪</i><span>Sair de casa</span><kbd>C</kbd>':'<i>🏠</i><span>Casa</span><kbd>C</kbd>'}
 function toggleHouse(){if(fading)return;if(INT){if(INT.isHouse)exitInterior();else toast('Saia deste lugar primeiro');return}
