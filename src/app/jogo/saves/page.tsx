@@ -49,6 +49,10 @@ export default function Saves() {
   }
   async function open(r: SaveRow) {
     setBusy(r.id);
+    if (r.mine) {      // save que ficou pela metade na criação: termina de montar antes de entrar (não faz nada se já está pronto)
+      const f = await supabase().rpc("finish_save", { p_world: r.id });
+      if (f.error) { setBusy(null); return setMsg({ ok: false, t: errMsg(f.error) }); }
+    }
     const { error } = await supabase().rpc("set_active_save", { p_world: r.id });
     setBusy(null);
     if (error) return setMsg({ ok: false, t: errMsg(error) });
@@ -56,10 +60,14 @@ export default function Saves() {
   }
   async function create() {
     setBusy("novo"); setMsg(null);
-    const { error } = await supabase().rpc("create_save", { p_name: name, p_year: year });
+    // em duas etapas pra nenhuma passar do limite de tempo do banco: monta o mundo e depois sorteia a temporada
+    const { data, error } = await supabase().rpc("create_save", { p_name: name, p_year: year });
+    if (error) { setBusy(null); return setMsg({ ok: false, t: errMsg(error) }); }
+    const world = (data as { world: string }).world;
+    const f = await supabase().rpc("finish_save", { p_world: world });
     setBusy(null);
-    if (error) return setMsg({ ok: false, t: errMsg(error) });
-    await go("", false);
+    if (f.error) { await load(); return setMsg({ ok: false, t: "O save foi criado, mas faltou sortear a temporada. Clique nele para terminar. (" + errMsg(f.error) + ")" }); }
+    await go(world, false);
   }
   async function join() {
     setBusy("entrar"); setMsg(null);
