@@ -164,6 +164,45 @@ const IN = { x: 0, z: 0, sprint: false, held: {} };
 let EV = [];                                   // eventos para o desenho e o som
 const ev = (type, o) => { if (EV.length < 400) EV.push({ type, ...o }); if (MG) mgOn(type, o); if (OB) OB(type, o); };
 const dirOf = t => (t === 0 ? 1 : -1) * (M.half === 1 ? 1 : -1);
+// ---------- ACRÉSCIMOS ----------
+// cada tempo guarda quanto o jogo ficou parado (bola fora, faltas, gols, trocas); no fim do tempo normal o 4º árbitro mostra os minutos
+const HALF_S = () => CFG.mins * 30;
+function acrT() { if (!M.ac || M.ac.h !== M.half) M.ac = { h: M.half, stop: 0, outs: 0, fouls: 0, goals: 0, subs: 0, add: null, last: null }; return M.ac; }
+function acrescimo() {
+  const A = acrT(), parado = A.stop / HALF_S() * 45;      // em minutos de jogo
+  const m = .5 + parado * .08 + A.fouls * .22 + A.outs * .025 + A.goals * .5 + A.subs * .3 + (M.half === 2 ? .8 : 0);
+  return clamp(Math.round(m), M.half === 1 ? 1 : 2, M.half === 1 ? 5 : 8);
+}
+/** relógio da TV: 37:12 no tempo normal, 45+2 / 90+4 nos acréscimos */
+function relogio() {
+  const h = HALF_S(), t = M.clock - (M.half - 1) * h, g = (M.half - 1) * 45 + clamp(t, 0, h) / h * 45;
+  if (t > h) return M.half * 45 + '+' + Math.max(1, Math.ceil((t - h) / h * 45 - 1e-6));
+  return String(Math.floor(g)).padStart(2, '0') + ':' + String(Math.floor(g * 60 % 60)).padStart(2, '0');
+}
+/** fim do tempo: true quando o juiz apita. Se um time está atacando no campo do adversário, ele espera o último lance acabar. */
+function apito() {
+  if (MG || M.over || (ONL && !ONL.isHost())) return false;
+  const h = HALF_S(), end0 = h * M.half, A = acrT();
+  if (M.clock < end0) return false;
+  if (A.add == null) { A.add = acrescimo(); ev('extra', { min: A.add, half: M.half }); }
+  if (M.clock < end0 + A.add * h / 45) return false;
+  const L = A.last;
+  if (L) {                                                      // último lance em andamento
+    if (M.state === 'goal') return false;                       // gol: comemora e apita na saída
+    if (M.state !== 'play') return M.state === 'dead' || M.state === 'set' || M.state === 'kickoff';   // bola saiu, falta, ou saída depois do gol
+    const o = ball.owner, d = dirOf(L.team);
+    if (o && o.team !== L.team) return true;                    // o adversário recuperou
+    if (ball.x * d < -3) return true;                           // a jogada voltou pro próprio campo
+    return M.clock - L.t > h / 45 * 1.5 + 4;                    // tolerância tem limite
+  }
+  if (M.state !== 'play' || ball.y > 3) return false;
+  const q = ball.owner || ball.last, t = q ? q.team : -1;
+  if (t >= 0) {
+    const d = dirOf(t), vx = (ball.owner ? ball.owner.vx : ball.vx) * d;
+    if (ball.x * d > 0 && (vx > 1.5 || ball.x * d > HX - BOX - 8)) { A.last = { team: t, t: M.clock }; return false; }   // contra-ataque no campo deles: deixa terminar
+  }
+  return true;
+}
 const isHuman = p => HU ? !!p.hu : !CFG.watch && p.team === 0 && M.ctrl === p;
 const LV = p => HU ? p.hu ? HLV : p.lv || TLV[p.team] : p.team === 0 && !CFG.watch ? { spd: 1, react: .22, err: .8, steal: 1, skill: .3, gk: 1, gap: 2.2, wait: .9, rest: .6 } : LEVELS[CFG.level];
 
@@ -955,7 +994,7 @@ function human(dt) {
 // ---------- REGRAS ----------
 const LABEL = { throw: 'LATERAL', corner: 'ESCANTEIO', goalkick: 'TIRO DE META', fk: 'FALTA', pen: 'PENALTI', off: 'IMPEDIMENTO' };
 function dead(type, team, x, z, sub = '', ex) {
-  if (M.state !== 'play') return; if (MG) return ev('out', { kind: type, team, x, z }); M.state = 'dead'; M.t = type === 'throw' || type === 'goalkick' ? .75 : type === 'off' ? 2.5 : 1.35; M.off = []; M.shot = null; M.recv = null; M.buf = null; M.charge = -1; if (ball.owner) { ball.vx = ball.owner.vx; ball.vz = ball.owner.vz; } ball.owner = null;
+  if (M.state !== 'play') return; if (MG) return ev('out', { kind: type, team, x, z }); { const A = acrT(); if (type === 'fk' || type === 'pen') A.fouls++; else if (type === 'off') A.fouls += .5; else A.outs++; } M.state = 'dead'; M.t = type === 'throw' || type === 'goalkick' ? .75 : type === 'off' ? 2.5 : 1.35; M.off = []; M.shot = null; M.recv = null; M.buf = null; M.charge = -1; if (ball.owner) { ball.vx = ball.owner.vx; ball.vz = ball.owner.vz; } ball.owner = null;
   if (type === 'off') { const o = M.stats[1 - team]; o.of = (o.of || 0) + 1; } M.set = { type: type === 'off' ? 'fk' : type, team, x, z }; ev('whistle', { label: LABEL[type], sub, kind: type, team, z, ...ex });
 }
 function placeSet() {
@@ -1009,7 +1048,7 @@ function goal(sx) {
   const t = dirOf(0) === sx ? 0 : 1, b = ball;
   if (MG) { b.inNet = sx; b.owner = null; M.shot = null; M.recv = null; ev('goal', { team: t, p: b.last || T[t][0], x: b.x, y: b.y, z: b.z, v: hyp(b.vx, b.vz) }); return; }
   M.score[t]++; b.inNet = sx; b.owner = null; const own = b.last && b.last.team !== t; const sc = b.last; if (b.kind === 'shot') M.stats[t].on++;
-  M.state = 'goal'; M.t = 0; M.scorer = own ? T[t].slice().sort((a, c) => dist(a, b) - dist(c, b))[0] : sc; M.shot = null; M.recv = null; M.charge = -1; M.concede = 1 - t; M.slow = .9;
+  M.state = 'goal'; acrT().goals++; M.t = 0; M.scorer = own ? T[t].slice().sort((a, c) => dist(a, b) - dist(c, b))[0] : sc; M.shot = null; M.recv = null; M.charge = -1; M.concede = 1 - t; M.slow = .9;
   ev('goal', { team: t, p: M.scorer, own, x: b.x, y: b.y, z: b.z, v: hyp(b.vx, b.vz) });
 }
 function celebrate(dt) {
@@ -1041,6 +1080,7 @@ function walkStep(dt) {
 function step() {
   const dt = DT; M.clockT = (M.clockT || 0) + dt; M.t += M.state === 'dead' ? 0 : dt;
   if (M.state === 'walk') return walkStep(dt);
+  if ((M.state === 'dead' || M.state === 'set' || M.state === 'goal') && !MG) acrT().stop += dt;      // tempo parado vira acréscimo
   if (M.state === 'play') { M.clock += dt; M.stats[possTeam()].pos += dt; if (!ball.owner && (M.pt = (M.pt || 0) - dt) <= 0) { predict(); M.pt = .07; } }
   if (M.kv && M.state === 'set') return kvSet(dt);
   if (M.state === 'kickoff' || M.state === 'set') {
@@ -1704,6 +1744,7 @@ function events() {
     else if (e.type === 'head') { sfx('touch', .7); if (e.hum) { pop('CABECADA!', e.x, e.z, '#ffd23f'); fx.push({ ring: 1, x: e.x, z: e.z, y: e.y, t: 0, l: .25, r: 9, c: '#fff' }); } }
     else if (e.type === 'jump') puff(e.x, e.z, 14, DUST.concat(GRASS), { sp: 2.4, up: 2.6 });
     else if (e.type === 'volley') { pop('VOLEIO!', e.x, e.z, '#ff9a3c', 2); for (const [q, c] of [[12, '#fff'], [20, '#ffd23f'], [28, '#ff9a3c']]) fx.push({ ring: 1, x: e.x, z: e.z, y: e.y, t: 0, l: .2 + q * .01, r: q, c }); puff(e.x, e.z, 22, ['#fff', '#ffd23f', '#ff9a3c'], { y: e.y, sp: 4, up: 3 }); flashT = .05; excite = Math.max(excite, 1.4); sfx('skill'); }
+    else if (e.type === 'extra') { say('+' + e.min, e.min > 1 ? 'MINUTOS DE ACRESCIMO' : 'MINUTO DE ACRESCIMO', 2.2); }
     else if (e.type === 'post') { cam.sh = .18; puff(e.x, e.z, 8, ['#fff', '#dfe6ee'], { y: e.y, sp: 2.2, up: 1.5 }); fx.push({ ring: 1, x: e.x, z: e.z, y: e.y, t: 0, l: .25, r: 8, c: '#fff' }); if (!MG) pop(e.y > GH - .3 ? 'TRAVESSAO!' : 'NA TRAVE!', e.x, e.z, '#ffd23f', 2); sfx('post'); excite = Math.max(excite, 1.1); trail = []; }
     else if (e.type === 'net') { bulge = { s: e.sx, x: e.x, y: e.y, z: e.z, a: Math.min(1.6, e.v / 12), t: 0 }; sfx('net'); }
     else if (e.type === 'whistle') { say(e.label, e.sub, e.kind === 'off' ? 2.3 : 1.3); if (e.kind === 'off') msg.low = e.lx != null && dirOf(1 - e.team) > 0 ? .84 : .2; sfx('whistle'); whistleLines(e); } else if (e.type === 'foul') { sfx('tackle'); puff(e.x, e.z, 16, GRASS, { sp: 2, up: 3 }); } else if (e.type === 'wipe') wipe = .55;
@@ -1781,7 +1822,7 @@ function world() {
 const kindOf = () => M.set && M.set.type === 'throw' && M.state === 'set' ? 'throw' : M.charge >= 0 ? { J: 'pass', L: 'thru', I: 'lob' }[M.ck] || 'pass' : 'pass';
 const aimed = c => pickMate(c, IN.x, IN.z, kindOf(), M.charge >= 0 && M.ck !== 'K' ? M.charge : undefined);
 function hud() {
-  const a = KITS[CFG.kit[0]], b = KITS[CFG.kit[1]], x = 10, y = 9, cl = Math.min(90, M.clock / (CFG.mins * 60) * 90), mm = String(cl | 0).padStart(2, '0') + ':' + String((cl % 1) * 60 | 0).padStart(2, '0');
+  const a = KITS[CFG.kit[0]], b = KITS[CFG.kit[1]], x = 10, y = 9, mm = relogio();
   if (tvOn()) { tvBoard(ONL ? ONL.clk() : mm); tvLogo(); if (!rep) tvCards(); } else if (ONL) ONL.board(); else { R(x - 2, y - 2, 148, 17, OUT); R(x, y, 144, 13, '#18223a'); R(x, y, 4, 13, a.a); R(x + 4, y, 2, 13, a.b); str(a.s, x + 10, y + 2, '#fff', 2, 'l', C, false); R(x + 36, y, 30, 13, '#ffd23f'); str(M.score[0], x + 44, y + 2, OUT, 2, 'c', C, false); R(x + 50, y + 5, 3, 2, OUT); str(M.score[1], x + 59, y + 2, OUT, 2, 'c', C, false); str(b.s, x + 70, y + 2, '#fff', 2, 'l', C, false); R(x + 95, y, 4, 13, b.a); R(x + 99, y, 2, 13, b.b); str(mm, x + 103, y + 2, '#47e584', 2, 'l', C, false); }
   if (rep) { if (Math.floor(time * 2) & 1) R(x, y + 57, 5, 5, '#ff4f7b'); str('REPLAY', x + 9, y + 55, '#fff', 2); return; }
   if (ONL) ONL.hud(); if (M.kv) return;
@@ -1923,7 +1964,7 @@ function update(dt) {
   if (MG) { if (mgTick(dt)) return miniResult(); camera(dt, MG.cut); MG.cut = 0; stepFx(dt); if (crowdG) crowdG.gain.value = lerp(crowdG.gain.value, .05 + Math.min(1, excite) * .3, .05); return; }
   if (ONL) ONL.post(dt); if (tick % 2 === 0 && (M.state === 'play' || M.state === 'goal' && M.t < 1.1)) snap();
   if (M.state === 'kickoff' && M.t < .05) { rec = []; } if (M.state === 'goal' && M.t > 3.4) { if (running && !(ONL && ONL.many())) { const n = Math.max(0, rec.length - 190); rec = rec.slice(n); rep = { i: 0 }; trail = []; wipe = .4; applySnap(rec[0]); camera(0, true); return; } kickoff(M.concede); }
-  const half = CFG.mins * 30; if (running && M.state === 'play' && ball.y < 3 && M.clock >= half * M.half && Math.abs(ball.x) < HX - 18 + (M.clock > half * M.half + 6 ? 99 : 0)) { if (ONL) ONL.half(); else { sfx('whistle'); if (M.half === 1) { M.half = 2; say('INTERVALO', M.score.join(' x '), 2.4); wipe = .55; for (const p of P) p.stam = Math.min(1, p.stam + .35); kickoff(1); rec = []; camera(0, true); } else { M.over = 1; M.state = 'end'; pauseIt(true, 'FIM DE JOGO'); } } }
+  if (running && apito()) { if (ONL) ONL.half(); else { sfx('whistle'); if (M.half === 1) { M.half = 2; M.clock = HALF_S(); say('INTERVALO', M.score.join(' x '), 2.4); wipe = .55; for (const p of P) p.stam = Math.min(1, p.stam + .35); kickoff(1); rec = []; camera(0, true); } else { M.over = 1; M.state = 'end'; pauseIt(true, 'FIM DE JOGO'); } } }
   camera(dt); stepFx(dt);
   if (crowdG && running) crowdG.gain.value = lerp(crowdG.gain.value, .05 + Math.min(1, excite) * .3 + (Math.abs(ball.x) > HX - 18 ? .05 : 0), .05);
 }
@@ -2654,7 +2695,7 @@ addEventListener('keydown', e => {
   }
 
   // ---------- estatística e eventos para o site ----------
-  const NET = new Set(['skid', 'kick', 'skill', 'beat', 'steal', 'slide', 'bump', 'bounce', 'control', 'save', 'dive', 'block', 'head', 'jump', 'volley', 'post', 'net', 'whistle', 'foul', 'wipe', 'goal', 'call']);
+  const NET = new Set(['skid', 'kick', 'skill', 'beat', 'steal', 'slide', 'bump', 'bounce', 'control', 'save', 'dive', 'block', 'head', 'jump', 'volley', 'post', 'net', 'whistle', 'foul', 'wipe', 'goal', 'call', 'extra']);
   function onEv(e, o) {
     if (!host()) return; const p = o.p, now = M.clockT || 0;
     if (e === 'kick' && p && p.pst) { if (o.kind === 'shot') p.pst.sh++; else if (['pass', 'thru', 'lob', 'throw'].includes(o.kind)) { p.pst.ps++; ON.lp = { p, t: now, done: 0 }; } }
@@ -2676,7 +2717,7 @@ addEventListener('keydown', e => {
 
   // ---------- trocas, conversa e prancheta ----------
   function sub(p, r, quiet) {
-    const out = p.pid, nm = p.name; keep(p, ON.pst); p.pst = newPst(); wear(p, r); r.used = 1; p.en = p.e0 = 1; p.stam = 1; p.card = 0; setHumans(ON.pids || []); dress(); toast('Sai ' + nm + ', entra ' + p.name);
+    const out = p.pid, nm = p.name; acrT().subs++; keep(p, ON.pst); p.pst = newPst(); wear(p, r); r.used = 1; p.en = p.e0 = 1; p.stam = 1; p.card = 0; setHumans(ON.pids || []); dress(); toast('Sai ' + nm + ', entra ' + p.name);
     if (!quiet && !ON.cfg.solo && out && p.pid) post({ t: 'sub', club: clubOf(p.team), out, in: p.pid, min: minuto(), text: 'Sai ' + nm + ', entra ' + p.name });
   }
   function aiSubs(dt) {
@@ -2690,7 +2731,7 @@ addEventListener('keydown', e => {
   }
   // ---------- relógio da partida ----------
   ON.half = () => {
-    if (!host() || M.state !== 'play') return; if (M.half === 1) { M.state = 'ht'; M.t = 0; M.recv = M.shot = null; ball.owner = null; ev('whistle', { label: 'INTERVALO', sub: M.score.join(' x ') }); ON.ht = performance.now(); ON.wait = !(ON.cfg.solo || QUADRA); ON.lk = ON.wait ? { t: [null, null], left: 25 } : null; ON.lk0 = ON.ht; if (ON.wait) post({ t: 'ht' }); return; }
+    if (!host() || M.state === 'ht' || M.state === 'end' || M.state === 'goal') return; if (M.half === 1) { M.state = 'ht'; M.t = 0; M.recv = M.shot = null; ball.owner = null; ev('whistle', { label: 'INTERVALO', sub: M.score.join(' x ') }); ON.ht = performance.now(); ON.wait = !(ON.cfg.solo || QUADRA); ON.lk = ON.wait ? { t: [null, null], left: 25 } : null; ON.lk0 = ON.ht; if (ON.wait) post({ t: 'ht' }); return; }
     M.over = 1; M.state = 'end'; M.t = 0; ball.owner = null; ev('whistle', { label: 'FIM DE JOGO', sub: M.score.join(' x ') }); post({ t: 'end', home: M.score[0], away: M.score[1], stats: finalStats() });
     if (ON.cfg.trophy && M.score[0] !== M.score[1]) ON.champ = M.score[0] > M.score[1] ? 0 : 1;
   };
@@ -2776,11 +2817,11 @@ addEventListener('keydown', e => {
   // ---------- tela ----------
   const crestC = [null, null]; function setCrest(t, src) { if (!src) return; const im = new Image(); im.onload = () => { const c = mk(13, 13), g = c.getContext('2d'), k = Math.min(13 / im.naturalWidth, 13 / im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k; g.imageSmoothingQuality = 'high'; g.drawImage(im, (13 - w) / 2, (13 - h) / 2, w, h); crestC[t] = c; }; im.src = src; }
   ON.board = () => {
-    const a = KITS[CFG.kit[0]], b = KITS[CFG.kit[1]], x = 10, y = 9, mm = String(Math.floor(gm())).padStart(2, '0') + ':' + String(Math.floor(gm() * 60 % 60)).padStart(2, '0'), L = (s, u, c, k = 'l') => str(s, u, y + 4, c, 2, k, C, false);
+    const a = KITS[CFG.kit[0]], b = KITS[CFG.kit[1]], x = 10, y = 9, mm = relogio(), L = (s, u, c, k = 'l') => str(s, u, y + 4, c, 2, k, C, false);
     R(x - 2, y - 2, 182, 21, OUT); R(x, y, 178, 17, '#18223a'); const badge = (t, u, k) => { if (crestC[t]) C.drawImage(crestC[t], u, y + 2); else { R(u + 1, y + 2, 11, 13, OUT); R(u + 2, y + 3, 5, 11, k.a); R(u + 7, y + 3, 4, 11, k.b); } };
     badge(0, x + 3, a); L(a.s, x + 20, '#fff'); R(x + 47, y, 40, 17, '#ffd23f'); L(M.score[0], x + 58, OUT, 'c'); R(x + 65, y + 7, 4, 2, OUT); L(M.score[1], x + 77, OUT, 'c'); L(b.s, x + 91, '#fff'); badge(1, x + 117, b); L(mm, x + 135, '#47e584');
   };
-  ON.crest = t => crestC[t]; ON.clk = () => String(Math.floor(gm())).padStart(2, '0') + ':' + String(Math.floor(gm() * 60 % 60)).padStart(2, '0');
+  ON.crest = t => crestC[t]; ON.clk = () => relogio(); ON.isHost = host;
   ON.marks = () => { for (const p of P) if (p.hu && p !== M.ctrl) { const x = wx(p.x), y = wy(p.z); ell(x, y, 9, 5, OUT); ell(x, y - 1, 9, 5, '#ff5ad0'); } };
   ON.tags = () => {
     for (const p of P) if (p.hu && p !== M.ctrl) { const x = wx(p.x), y = wy(p.z) - 42 - Math.round(p.y * PY); yellowTag(p, x + (str(p.name, x, y, '#ff9be4', 1, 'c') >> 1) + 3, y - 1); }
