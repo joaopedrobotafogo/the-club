@@ -124,13 +124,13 @@ function mgSet(x, z) { stopBall(x, z); M.set = { type: 'fk', team: M.taker.team,
 const MINI = {
   falta: {
     n: 'FALTA', sub: 'Passe a barreira', rounds: 5, stars: [150, 320, 500], pose: ['kick', 3, 6], desc: 'Cinco faltas, cada uma mais difícil. A mira balança: espere a hora certa de bater.',
-    how: { kb: ['WASD mira', 'Clique: chute forte', '2x clique colocado, com curva'], touch: ['Analógico mira', 'CHUTE: forte', 'CHUTE para baixo: com curva'], pad: ['Analógico mira', 'Quadrado: forte', 'L2 + Quadrado: com curva'] },
+    how: { kb: ['WASD mira', 'Clique: chute forte', '2x clique colocado, com curva'], touch: ['Analógico mira', 'CHUTE: forte', 'CHUTE para baixo: com curva'], pad: ['Analógico mira', 'Quadrado: forte', 'R1 + Quadrado: com curva'] },
     round(i) { const R = [[19, 0, 3], [20, 7, 3], [22, -9, 4], [25, 5, 4], [28, -4, 5]][i]; cast(1, R[2]); M.taker = T[0][1]; const z = R[1] + rnd(-1.5, 1.5); mgSet(HX - Math.sqrt(R[0] ** 2 - z * z), z); kvOpen({ wall: R[2] }); MG.D = R[0]; return R[0] + ' METROS'; },
     on(e, o) { kickRes(e, o, () => 80 + (MG.D - 18) * 6); }, step: kickTime,
   },
   penaltis: {
     n: 'PENALTIS', sub: 'Disputa: bata e defenda', rounds: 99, stars: [1, 200, 400], pose: ['kick', 2, 6], desc: 'Disputa de verdade: você bate, depois vira goleiro e defende. Cinco para cada lado e morte súbita.',
-    how: { kb: ['WASD mira', 'Clique forte · 2x clique colocado', 'No gol: A/D escolhe o lado e clique pula'], touch: ['Analógico mira', 'CHUTE · para baixo: colocado', 'No gol: analógico e PULAR'], pad: ['Analógico mira', 'Quadrado · L2 + Quadrado colocado', 'No gol: analógico e Quadrado'] },
+    how: { kb: ['WASD mira', 'Clique forte · 2x clique colocado', 'No gol: A/D escolhe o lado e clique pula'], touch: ['Analógico mira', 'CHUTE · para baixo: colocado', 'No gol: analógico e PULAR'], pad: ['Analógico mira', 'Quadrado · R1 + Quadrado colocado', 'No gol: analógico e Quadrado'] },
     round(i) { const me = i % 2 === 0; MG.me = me; cast(1, 1); M.taker = T[me ? 0 : 1][1]; mgSet((HX - 11) * (me ? 1 : -1), 0); kvOpen({ pen: 1, keep: !me, react: .12 }); return me ? 'SUA VEZ DE BATER' : 'DEFENDA!'; },
     on(e, o) { if (MG.me) kickRes(e, o, () => 60); else keepRes(e, o, 80); }, step: kickTime,
     end() { const s = [0, 1].map(t => MG.pen[t].reduce((a, b) => a + b, 0)), n = MG.pen.map(a => a.length); if (n[0] <= 5 && n[1] <= 5) { const l = [5 - n[0], 5 - n[1]]; return s[0] > s[1] + l[1] || s[1] > s[0] + l[0] || n[0] === 5 && n[1] === 5 && s[0] !== s[1]; } return n[0] === n[1] && s[0] !== s[1]; },
@@ -143,7 +143,7 @@ const MINI = {
   },
   finalizacao: {
     n: 'FINALIZACAO', sub: 'Faça o gol', rounds: 6, stars: [200, 350, 520], pose: ['kick', 1, 4], desc: 'Seis chances diferentes: cara a cara, de fora da área, de primeira e com zagueiro na cola.',
-    how: { kb: ['WASD move · Shift corre', 'Clique chuta · 2x clique colocado', 'Espaço penteada · 2x lambreta'], touch: ['Analógico · CORRER', 'CHUTE · para baixo: colocado', 'CORRER para o lado: penteada'], pad: ['Analógico · R2 corre', 'Quadrado · L2 + Quadrado colocado', 'R1 pedalada · L1 lambreta'] },
+    how: { kb: ['WASD move · Shift corre', 'Clique chuta · 2x clique colocado', 'Espaço penteada · 2x lambreta'], touch: ['Analógico · CORRER', 'CHUTE · para baixo: colocado', 'CORRER para o lado: penteada'], pad: ['Analógico · R2 corre', 'Quadrado · R1 + Quadrado colocado', 'Toque em R1 pedalada · L1 lambreta'] },
     round(i) {
       const s = Math.random() < .5 ? -1 : 1, C = [['CARA A CARA', 27, 4, 0], ['ZAGUEIRO NA COLA', 30, 9, 1], ['DE FORA DA AREA', 27, 1, 1], ['DE PRIMEIRA', 13, 2, 1], ['SEM ANGULO', 17, 14, 1], ['DOIS NA MARCACAO', 29, 3, 2]][i];
       cast(i === 3 ? 2 : 1, C[3]); const me = T[0][1]; put(me, HX - C[1], C[2] * s, { x: HX, z: 0 }); M.ctrl = me; MG.lim = i === 3 ? 7 : 6.5; MG.golaco = 0;
@@ -157,7 +157,7 @@ const MINI = {
   },
   dribles: {
     n: 'DRIBLES', sub: 'Passe por todo mundo', lives: 3, time: 75, stars: [250, 600, 900], pose: ['lambreta', 1, 2], desc: 'Seis marcadores em fila dentro do corredor. Drible vale mais que correr. Você tem três bolas.',
-    how: { kb: ['WASD move · Shift corre', 'Espaço: penteada para o lado', '2x Espaço: lambreta'], touch: ['Analógico · CORRER', 'CORRER para o lado: penteada', '2x CORRER: lambreta'], pad: ['Analógico · R2 corre', 'R1 pedalada · L1 lambreta'] },
+    how: { kb: ['WASD move · Shift corre', 'Espaço: penteada para o lado', '2x Espaço: lambreta'], touch: ['Analógico · CORRER', 'CORRER para o lado: penteada', '2x CORRER: lambreta'], pad: ['Analógico · R2 corre', 'Toque em R1 pedalada · L1 lambreta'] },
     W: 8, xs: [-30, -18, -6, 6, 18, 30],
     init() { cast(1, 6); MG.at = 0; MG.dr = -9; T[1].slice(1).forEach(p => { p.def += [.05, .15, .3][CFG.level]; p.spd += [0, .02, .05][CFG.level]; }); T[1].slice(1).forEach((p, i) => { p.home = { x: this.xs[i], z: (i % 2 ? 1 : -1) * 1.5 }; }); this.round(); return 'PASSE PELOS 6'; },
     round() { const me = T[0][1]; for (const p of P) if (!p.gk) rest(p); T[1].slice(1).forEach(p => put(p, p.home.x, p.home.z)); put(me, this.xs[MG.at] - 11, 0, { x: HX, z: 0 }); stopBall(me.x, 0); give(me); M.buf = M.recv = M.shot = M.want = null; MG.hold = .5; },
