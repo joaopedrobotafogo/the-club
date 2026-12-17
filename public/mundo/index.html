@@ -929,20 +929,20 @@ function detalhesCalcada(g){const r=mulberry(4242);const walk=(px,py)=>getG(px>>
   for(const[a,b]of[[0,1],[0,-1],[1,0],[-1,0]]){if(getG(tx+a,ty+b)!==T_.GRASS||r()>.3)continue;const k=2+(r()*7|0);const gx=a>0?X+15:a<0?X:X+k+(r()*6|0),gy=b>0?Y+15:b<0?Y:Y+k+(r()*6|0);rect(g,'#4f9a3e',gx,gy,1,1);rect(g,'#62b04c',gx+(a?0:1),gy+(b?0:1),1,1);if(r()<.5)rect(g,'#3f8a33',gx+(a?-a:0),gy+(b?-b:0),1,1)}}
 }
 // boca de lobo: abertura no meio-fio + grelha de ferro no asfalto (lado = de onde vem a calçada)
-function bocaDeLobo(g,x,y,side){const H=side==='n'||side==='s';const w=H?16:6,h=H?6:16;
+function bocaDeLobo(g,x,y,side){const H=side==='n'||side==='s';const w=H?12:4,h=H?4:12;
  rect(g,'rgba(0,0,0,.18)',x-1,y-1,w+2,h+2);rect(g,'#2b2e35',x,y,w,h);
  for(let k=1;k<(H?w:h)-1;k++){const slot=k%3!==0;if(H)rect(g,slot?'#0e1014':'#60646d',x+k,y+1,1,h-2);else rect(g,slot?'#0e1014':'#60646d',x+1,y+k,w-2,1)}
  if(H)rect(g,'#6d717a',x,side==='n'?y+h-1:y,w,1);else rect(g,'#6d717a',side==='w'?x+w-1:x,y,1,h);
  // a "boca" no meio-fio
  if(side==='n')rect(g,'#16181c',x+1,y-3,w-2,2);if(side==='s')rect(g,'#16181c',x+1,y+h+1,w-2,2);if(side==='w')rect(g,'#16181c',x-3,y+1,2,h-2);if(side==='e')rect(g,'#16181c',x+w+1,y+1,2,h-2);
  // marca de água escorrida
- g.fillStyle='rgba(20,22,28,.18)';if(H)g.fillRect(x+3,side==='n'?y+h:y-3,w-6,3);else g.fillRect(side==='w'?x+w:x-3,y+3,3,h-6)}
+ g.fillStyle='rgba(20,22,28,.18)';if(H)g.fillRect(x+2,side==='n'?y+h:y-2,w-4,2);else g.fillRect(side==='w'?x+w:x-2,y+2,2,h-4)}
 function bocasDeLobo(g){const lamps=lights.filter(L=>L.lamp);const walkT0=(tx,ty)=>getG(tx,ty)===T_.WALK,walkT=(tx,ty)=>walkT0(tx,ty)&&!lamps.some(L=>Math.abs(L.x-(tx*TS+8))<26&&Math.abs(L.y-(ty*TS+8))<26);
  // uma por quarteirão, no meio do quarteirão (longe dos cruzamentos e das outras), alternando o lado da rua
  let k=0;const offs=[0,-24,24,-48,48,-72,72];
- const ruaH=(y,x0,x1)=>{if(x1-x0<40)return;const a=k++&1,m=((x0+x1)>>1)-8;const sides=[[y-1,y*TS,'n'],[y+4,(y+4)*TS-6,'s']];if(a)sides.reverse();
+ const ruaH=(y,x0,x1)=>{if(x1-x0<40)return;const a=k++&1,m=((x0+x1)>>1)-8;const sides=[[y-1,y*TS,'n'],[y+4,(y+4)*TS-4,'s']];if(a)sides.reverse();
   for(const[ty,py,sd]of sides)for(const o of offs){const x=m+o;if(x<x0||x>x1-16)continue;if(walkT(x>>4,ty)&&walkT((x+15)>>4,ty)){bocaDeLobo(g,x,py,sd);return}}};
- const ruaV=(x,y0,y1)=>{if(y1-y0<40)return;const a=k++&1,m=((y0+y1)>>1)-8;const sides=[[x-1,x*TS,'w'],[x+4,(x+4)*TS-6,'e']];if(a)sides.reverse();
+ const ruaV=(x,y0,y1)=>{if(y1-y0<40)return;const a=k++&1,m=((y0+y1)>>1)-8;const sides=[[x-1,x*TS,'w'],[x+4,(x+4)*TS-4,'e']];if(a)sides.reverse();
   for(const[tx,px,sd]of sides)for(const o of offs){const y=m+o;if(y<y0||y>y1-16)continue;if(walkT(tx,y>>4)&&walkT(tx,(y+15)>>4)){bocaDeLobo(g,px,y,sd);return}}};
  for(const y of HR){for(let i=0;i<NV;i++)ruaH(y,VR[i]*TS+80,VR[i+1]*TS-16)}
  ruaH(HR[1],16,VR[0]*TS-16);ruaH(HR[1],VR[NV]*TS+80,WW-24);
