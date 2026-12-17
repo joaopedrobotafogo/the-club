@@ -13,7 +13,8 @@ type Item = { id: string; kind: string; name: string; price: number; morale: num
 type Status = { me: { money: number; wardrobe: Record<string, string> }; items: string[]; catalogo: Item[] };
 // velocidade máxima de cada um na cidade (VEH do public/mundo/index.html)
 const TOP: Record<string, number> = { bike: 105, moto: 185, popular: 165, seda: 190, suv: 180, esportivo: 250, importado: 280,
-  patinete: 120, moto_esportiva: 240, fusca: 150, hatch: 185, picape: 185, jipe: 175, conversivel: 230, eletrico: 240, blindado: 210, hipercarro: 320 };
+  patinete: 120, moto_esportiva: 240, fusca: 150, hatch: 185, picape: 185, jipe: 175, conversivel: 230, eletrico: 240, blindado: 210, hipercarro: 320,
+  alfa_spider: 210, corvette63: 245, f40: 325 };
 
 export default function AutoClub() {
   const { refresh } = useGame();
