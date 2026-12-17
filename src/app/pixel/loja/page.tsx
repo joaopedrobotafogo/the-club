@@ -7,7 +7,7 @@ import { drawItem, IH, IW } from "@/lib/pixel/vida";
 
 const KIT = { primary: "#c8102e", secondary: "#ffffff", pattern: "liso" } as KitDesign;
 const CASAS = ["kitnet", "loft", "apartamento", "sobrado", "casa", "sitio", "casa_praia", "cobertura", "fazenda", "mansao", "ilha"];
-const CARROS = ["bike", "patinete", "moto", "fusca", "popular", "hatch", "moto_esportiva", "seda", "picape", "jipe", "suv", "conversivel", "eletrico", "esportivo", "blindado", "importado", "hipercarro"];
+const CARROS = ["bike", "patinete", "moto", "fusca", "popular", "hatch", "moto_esportiva", "seda", "picape", "jipe", "suv", "conversivel", "eletrico", "esportivo", "alfa_spider", "corvette63", "blindado", "importado", "hipercarro", "f40"];
 const LUXO = ["oculos", "bone_grife", "fone", "airpods", "mochila", "cordao", "pulseira", "oculos_ouro", "brinco", "relogio", "corrente_prata", "relogio_diamante", "cachorro", "videogame", "sinuca", "adega", "jetski", "lancha", "helicoptero", "iate", "jatinho"];
 
 export default function PreviaLoja() {
