@@ -105,7 +105,7 @@
   }
 
   // ---------- estatística e eventos para o site ----------
-  const NET = new Set(['skid', 'kick', 'skill', 'beat', 'steal', 'slide', 'bump', 'bounce', 'control', 'save', 'dive', 'block', 'head', 'jump', 'volley', 'post', 'net', 'whistle', 'foul', 'wipe', 'goal', 'call']);
+  const NET = new Set(['skid', 'kick', 'skill', 'beat', 'steal', 'slide', 'bump', 'bounce', 'control', 'save', 'dive', 'block', 'head', 'jump', 'volley', 'post', 'net', 'whistle', 'foul', 'wipe', 'goal', 'call', 'extra']);
   function onEv(e, o) {
     if (!host()) return; const p = o.p, now = M.clockT || 0;
     if (e === 'kick' && p && p.pst) { if (o.kind === 'shot') p.pst.sh++; else if (['pass', 'thru', 'lob', 'throw'].includes(o.kind)) { p.pst.ps++; ON.lp = { p, t: now, done: 0 }; } }
@@ -127,7 +127,7 @@
 
   // ---------- trocas, conversa e prancheta ----------
   function sub(p, r, quiet) {
-    const out = p.pid, nm = p.name; keep(p, ON.pst); p.pst = newPst(); wear(p, r); r.used = 1; p.en = p.e0 = 1; p.stam = 1; p.card = 0; setHumans(ON.pids || []); dress(); toast('Sai ' + nm + ', entra ' + p.name);
+    const out = p.pid, nm = p.name; acrT().subs++; keep(p, ON.pst); p.pst = newPst(); wear(p, r); r.used = 1; p.en = p.e0 = 1; p.stam = 1; p.card = 0; setHumans(ON.pids || []); dress(); toast('Sai ' + nm + ', entra ' + p.name);
     if (!quiet && !ON.cfg.solo && out && p.pid) post({ t: 'sub', club: clubOf(p.team), out, in: p.pid, min: minuto(), text: 'Sai ' + nm + ', entra ' + p.name });
   }
   function aiSubs(dt) {
@@ -141,7 +141,7 @@
   }
   // ---------- relógio da partida ----------
   ON.half = () => {
-    if (!host() || M.state !== 'play') return; if (M.half === 1) { M.state = 'ht'; M.t = 0; M.recv = M.shot = null; ball.owner = null; ev('whistle', { label: 'INTERVALO', sub: M.score.join(' x ') }); ON.ht = performance.now(); ON.wait = !(ON.cfg.solo || QUADRA); ON.lk = ON.wait ? { t: [null, null], left: 25 } : null; ON.lk0 = ON.ht; if (ON.wait) post({ t: 'ht' }); return; }
+    if (!host() || M.state === 'ht' || M.state === 'end' || M.state === 'goal') return; if (M.half === 1) { M.state = 'ht'; M.t = 0; M.recv = M.shot = null; ball.owner = null; ev('whistle', { label: 'INTERVALO', sub: M.score.join(' x ') }); ON.ht = performance.now(); ON.wait = !(ON.cfg.solo || QUADRA); ON.lk = ON.wait ? { t: [null, null], left: 25 } : null; ON.lk0 = ON.ht; if (ON.wait) post({ t: 'ht' }); return; }
     M.over = 1; M.state = 'end'; M.t = 0; ball.owner = null; ev('whistle', { label: 'FIM DE JOGO', sub: M.score.join(' x ') }); post({ t: 'end', home: M.score[0], away: M.score[1], stats: finalStats() });
     if (ON.cfg.trophy && M.score[0] !== M.score[1]) ON.champ = M.score[0] > M.score[1] ? 0 : 1;
   };
@@ -227,11 +227,11 @@
   // ---------- tela ----------
   const crestC = [null, null]; function setCrest(t, src) { if (!src) return; const im = new Image(); im.onload = () => { const c = mk(13, 13), g = c.getContext('2d'), k = Math.min(13 / im.naturalWidth, 13 / im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k; g.imageSmoothingQuality = 'high'; g.drawImage(im, (13 - w) / 2, (13 - h) / 2, w, h); crestC[t] = c; }; im.src = src; }
   ON.board = () => {
-    const a = KITS[CFG.kit[0]], b = KITS[CFG.kit[1]], x = 10, y = 9, mm = String(Math.floor(gm())).padStart(2, '0') + ':' + String(Math.floor(gm() * 60 % 60)).padStart(2, '0'), L = (s, u, c, k = 'l') => str(s, u, y + 4, c, 2, k, C, false);
+    const a = KITS[CFG.kit[0]], b = KITS[CFG.kit[1]], x = 10, y = 9, mm = relogio(), L = (s, u, c, k = 'l') => str(s, u, y + 4, c, 2, k, C, false);
     R(x - 2, y - 2, 182, 21, OUT); R(x, y, 178, 17, '#18223a'); const badge = (t, u, k) => { if (crestC[t]) C.drawImage(crestC[t], u, y + 2); else { R(u + 1, y + 2, 11, 13, OUT); R(u + 2, y + 3, 5, 11, k.a); R(u + 7, y + 3, 4, 11, k.b); } };
     badge(0, x + 3, a); L(a.s, x + 20, '#fff'); R(x + 47, y, 40, 17, '#ffd23f'); L(M.score[0], x + 58, OUT, 'c'); R(x + 65, y + 7, 4, 2, OUT); L(M.score[1], x + 77, OUT, 'c'); L(b.s, x + 91, '#fff'); badge(1, x + 117, b); L(mm, x + 135, '#47e584');
   };
-  ON.crest = t => crestC[t]; ON.clk = () => String(Math.floor(gm())).padStart(2, '0') + ':' + String(Math.floor(gm() * 60 % 60)).padStart(2, '0');
+  ON.crest = t => crestC[t]; ON.clk = () => relogio(); ON.isHost = host;
   ON.marks = () => { for (const p of P) if (p.hu && p !== M.ctrl) { const x = wx(p.x), y = wy(p.z); ell(x, y, 9, 5, OUT); ell(x, y - 1, 9, 5, '#ff5ad0'); } };
   ON.tags = () => {
     for (const p of P) if (p.hu && p !== M.ctrl) { const x = wx(p.x), y = wy(p.z) - 42 - Math.round(p.y * PY); yellowTag(p, x + (str(p.name, x, y, '#ff9be4', 1, 'c') >> 1) + 3, y - 1); }

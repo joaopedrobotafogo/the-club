@@ -282,6 +282,7 @@ function events() {
     else if (e.type === 'head') { sfx('touch', .7); if (e.hum) { pop('CABECADA!', e.x, e.z, '#ffd23f'); fx.push({ ring: 1, x: e.x, z: e.z, y: e.y, t: 0, l: .25, r: 9, c: '#fff' }); } }
     else if (e.type === 'jump') puff(e.x, e.z, 14, DUST.concat(GRASS), { sp: 2.4, up: 2.6 });
     else if (e.type === 'volley') { pop('VOLEIO!', e.x, e.z, '#ff9a3c', 2); for (const [q, c] of [[12, '#fff'], [20, '#ffd23f'], [28, '#ff9a3c']]) fx.push({ ring: 1, x: e.x, z: e.z, y: e.y, t: 0, l: .2 + q * .01, r: q, c }); puff(e.x, e.z, 22, ['#fff', '#ffd23f', '#ff9a3c'], { y: e.y, sp: 4, up: 3 }); flashT = .05; excite = Math.max(excite, 1.4); sfx('skill'); }
+    else if (e.type === 'extra') { say('+' + e.min, e.min > 1 ? 'MINUTOS DE ACRESCIMO' : 'MINUTO DE ACRESCIMO', 2.2); }
     else if (e.type === 'post') { cam.sh = .18; puff(e.x, e.z, 8, ['#fff', '#dfe6ee'], { y: e.y, sp: 2.2, up: 1.5 }); fx.push({ ring: 1, x: e.x, z: e.z, y: e.y, t: 0, l: .25, r: 8, c: '#fff' }); if (!MG) pop(e.y > GH - .3 ? 'TRAVESSAO!' : 'NA TRAVE!', e.x, e.z, '#ffd23f', 2); sfx('post'); excite = Math.max(excite, 1.1); trail = []; }
     else if (e.type === 'net') { bulge = { s: e.sx, x: e.x, y: e.y, z: e.z, a: Math.min(1.6, e.v / 12), t: 0 }; sfx('net'); }
     else if (e.type === 'whistle') { say(e.label, e.sub, e.kind === 'off' ? 2.3 : 1.3); if (e.kind === 'off') msg.low = e.lx != null && dirOf(1 - e.team) > 0 ? .84 : .2; sfx('whistle'); whistleLines(e); } else if (e.type === 'foul') { sfx('tackle'); puff(e.x, e.z, 16, GRASS, { sp: 2, up: 3 }); } else if (e.type === 'wipe') wipe = .55;
@@ -359,7 +360,7 @@ function world() {
 const kindOf = () => M.set && M.set.type === 'throw' && M.state === 'set' ? 'throw' : M.charge >= 0 ? { J: 'pass', L: 'thru', I: 'lob' }[M.ck] || 'pass' : 'pass';
 const aimed = c => pickMate(c, IN.x, IN.z, kindOf(), M.charge >= 0 && M.ck !== 'K' ? M.charge : undefined);
 function hud() {
-  const a = KITS[CFG.kit[0]], b = KITS[CFG.kit[1]], x = 10, y = 9, cl = Math.min(90, M.clock / (CFG.mins * 60) * 90), mm = String(cl | 0).padStart(2, '0') + ':' + String((cl % 1) * 60 | 0).padStart(2, '0');
+  const a = KITS[CFG.kit[0]], b = KITS[CFG.kit[1]], x = 10, y = 9, mm = relogio();
   if (tvOn()) { tvBoard(ONL ? ONL.clk() : mm); tvLogo(); if (!rep) tvCards(); } else if (ONL) ONL.board(); else { R(x - 2, y - 2, 148, 17, OUT); R(x, y, 144, 13, '#18223a'); R(x, y, 4, 13, a.a); R(x + 4, y, 2, 13, a.b); str(a.s, x + 10, y + 2, '#fff', 2, 'l', C, false); R(x + 36, y, 30, 13, '#ffd23f'); str(M.score[0], x + 44, y + 2, OUT, 2, 'c', C, false); R(x + 50, y + 5, 3, 2, OUT); str(M.score[1], x + 59, y + 2, OUT, 2, 'c', C, false); str(b.s, x + 70, y + 2, '#fff', 2, 'l', C, false); R(x + 95, y, 4, 13, b.a); R(x + 99, y, 2, 13, b.b); str(mm, x + 103, y + 2, '#47e584', 2, 'l', C, false); }
   if (rep) { if (Math.floor(time * 2) & 1) R(x, y + 57, 5, 5, '#ff4f7b'); str('REPLAY', x + 9, y + 55, '#fff', 2); return; }
   if (ONL) ONL.hud(); if (M.kv) return;
@@ -501,7 +502,7 @@ function update(dt) {
   if (MG) { if (mgTick(dt)) return miniResult(); camera(dt, MG.cut); MG.cut = 0; stepFx(dt); if (crowdG) crowdG.gain.value = lerp(crowdG.gain.value, .05 + Math.min(1, excite) * .3, .05); return; }
   if (ONL) ONL.post(dt); if (tick % 2 === 0 && (M.state === 'play' || M.state === 'goal' && M.t < 1.1)) snap();
   if (M.state === 'kickoff' && M.t < .05) { rec = []; } if (M.state === 'goal' && M.t > 3.4) { if (running && !(ONL && ONL.many())) { const n = Math.max(0, rec.length - 190); rec = rec.slice(n); rep = { i: 0 }; trail = []; wipe = .4; applySnap(rec[0]); camera(0, true); return; } kickoff(M.concede); }
-  const half = CFG.mins * 30; if (running && M.state === 'play' && ball.y < 3 && M.clock >= half * M.half && Math.abs(ball.x) < HX - 18 + (M.clock > half * M.half + 6 ? 99 : 0)) { if (ONL) ONL.half(); else { sfx('whistle'); if (M.half === 1) { M.half = 2; say('INTERVALO', M.score.join(' x '), 2.4); wipe = .55; for (const p of P) p.stam = Math.min(1, p.stam + .35); kickoff(1); rec = []; camera(0, true); } else { M.over = 1; M.state = 'end'; pauseIt(true, 'FIM DE JOGO'); } } }
+  if (running && apito()) { if (ONL) ONL.half(); else { sfx('whistle'); if (M.half === 1) { M.half = 2; M.clock = HALF_S(); say('INTERVALO', M.score.join(' x '), 2.4); wipe = .55; for (const p of P) p.stam = Math.min(1, p.stam + .35); kickoff(1); rec = []; camera(0, true); } else { M.over = 1; M.state = 'end'; pauseIt(true, 'FIM DE JOGO'); } } }
   camera(dt); stepFx(dt);
   if (crowdG && running) crowdG.gain.value = lerp(crowdG.gain.value, .05 + Math.min(1, excite) * .3 + (Math.abs(ball.x) > HX - 18 ? .05 : 0), .05);
 }

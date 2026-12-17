@@ -40,6 +40,45 @@ const IN = { x: 0, z: 0, sprint: false, held: {} };
 let EV = [];                                   // eventos para o desenho e o som
 const ev = (type, o) => { if (EV.length < 400) EV.push({ type, ...o }); if (MG) mgOn(type, o); if (OB) OB(type, o); };
 const dirOf = t => (t === 0 ? 1 : -1) * (M.half === 1 ? 1 : -1);
+// ---------- ACRÉSCIMOS ----------
+// cada tempo guarda quanto o jogo ficou parado (bola fora, faltas, gols, trocas); no fim do tempo normal o 4º árbitro mostra os minutos
+const HALF_S = () => CFG.mins * 30;
+function acrT() { if (!M.ac || M.ac.h !== M.half) M.ac = { h: M.half, stop: 0, outs: 0, fouls: 0, goals: 0, subs: 0, add: null, last: null }; return M.ac; }
+function acrescimo() {
+  const A = acrT(), parado = A.stop / HALF_S() * 45;      // em minutos de jogo
+  const m = .5 + parado * .08 + A.fouls * .22 + A.outs * .025 + A.goals * .5 + A.subs * .3 + (M.half === 2 ? .8 : 0);
+  return clamp(Math.round(m), M.half === 1 ? 1 : 2, M.half === 1 ? 5 : 8);
+}
+/** relógio da TV: 37:12 no tempo normal, 45+2 / 90+4 nos acréscimos */
+function relogio() {
+  const h = HALF_S(), t = M.clock - (M.half - 1) * h, g = (M.half - 1) * 45 + clamp(t, 0, h) / h * 45;
+  if (t > h) return M.half * 45 + '+' + Math.max(1, Math.ceil((t - h) / h * 45 - 1e-6));
+  return String(Math.floor(g)).padStart(2, '0') + ':' + String(Math.floor(g * 60 % 60)).padStart(2, '0');
+}
+/** fim do tempo: true quando o juiz apita. Se um time está atacando no campo do adversário, ele espera o último lance acabar. */
+function apito() {
+  if (MG || M.over || (ONL && !ONL.isHost())) return false;
+  const h = HALF_S(), end0 = h * M.half, A = acrT();
+  if (M.clock < end0) return false;
+  if (A.add == null) { A.add = acrescimo(); ev('extra', { min: A.add, half: M.half }); }
+  if (M.clock < end0 + A.add * h / 45) return false;
+  const L = A.last;
+  if (L) {                                                      // último lance em andamento
+    if (M.state === 'goal') return false;                       // gol: comemora e apita na saída
+    if (M.state !== 'play') return M.state === 'dead' || M.state === 'set' || M.state === 'kickoff';   // bola saiu, falta, ou saída depois do gol
+    const o = ball.owner, d = dirOf(L.team);
+    if (o && o.team !== L.team) return true;                    // o adversário recuperou
+    if (ball.x * d < -3) return true;                           // a jogada voltou pro próprio campo
+    return M.clock - L.t > h / 45 * 1.5 + 4;                    // tolerância tem limite
+  }
+  if (M.state !== 'play' || ball.y > 3) return false;
+  const q = ball.owner || ball.last, t = q ? q.team : -1;
+  if (t >= 0) {
+    const d = dirOf(t), vx = (ball.owner ? ball.owner.vx : ball.vx) * d;
+    if (ball.x * d > 0 && (vx > 1.5 || ball.x * d > HX - BOX - 8)) { A.last = { team: t, t: M.clock }; return false; }   // contra-ataque no campo deles: deixa terminar
+  }
+  return true;
+}
 const isHuman = p => HU ? !!p.hu : !CFG.watch && p.team === 0 && M.ctrl === p;
 const LV = p => HU ? p.hu ? HLV : p.lv || TLV[p.team] : p.team === 0 && !CFG.watch ? { spd: 1, react: .22, err: .8, steal: 1, skill: .3, gk: 1, gap: 2.2, wait: .9, rest: .6 } : LEVELS[CFG.level];
 
@@ -831,7 +870,7 @@ function human(dt) {
 // ---------- REGRAS ----------
 const LABEL = { throw: 'LATERAL', corner: 'ESCANTEIO', goalkick: 'TIRO DE META', fk: 'FALTA', pen: 'PENALTI', off: 'IMPEDIMENTO' };
 function dead(type, team, x, z, sub = '', ex) {
-  if (M.state !== 'play') return; if (MG) return ev('out', { kind: type, team, x, z }); M.state = 'dead'; M.t = type === 'throw' || type === 'goalkick' ? .75 : type === 'off' ? 2.5 : 1.35; M.off = []; M.shot = null; M.recv = null; M.buf = null; M.charge = -1; if (ball.owner) { ball.vx = ball.owner.vx; ball.vz = ball.owner.vz; } ball.owner = null;
+  if (M.state !== 'play') return; if (MG) return ev('out', { kind: type, team, x, z }); { const A = acrT(); if (type === 'fk' || type === 'pen') A.fouls++; else if (type === 'off') A.fouls += .5; else A.outs++; } M.state = 'dead'; M.t = type === 'throw' || type === 'goalkick' ? .75 : type === 'off' ? 2.5 : 1.35; M.off = []; M.shot = null; M.recv = null; M.buf = null; M.charge = -1; if (ball.owner) { ball.vx = ball.owner.vx; ball.vz = ball.owner.vz; } ball.owner = null;
   if (type === 'off') { const o = M.stats[1 - team]; o.of = (o.of || 0) + 1; } M.set = { type: type === 'off' ? 'fk' : type, team, x, z }; ev('whistle', { label: LABEL[type], sub, kind: type, team, z, ...ex });
 }
 function placeSet() {
@@ -885,7 +924,7 @@ function goal(sx) {
   const t = dirOf(0) === sx ? 0 : 1, b = ball;
   if (MG) { b.inNet = sx; b.owner = null; M.shot = null; M.recv = null; ev('goal', { team: t, p: b.last || T[t][0], x: b.x, y: b.y, z: b.z, v: hyp(b.vx, b.vz) }); return; }
   M.score[t]++; b.inNet = sx; b.owner = null; const own = b.last && b.last.team !== t; const sc = b.last; if (b.kind === 'shot') M.stats[t].on++;
-  M.state = 'goal'; M.t = 0; M.scorer = own ? T[t].slice().sort((a, c) => dist(a, b) - dist(c, b))[0] : sc; M.shot = null; M.recv = null; M.charge = -1; M.concede = 1 - t; M.slow = .9;
+  M.state = 'goal'; acrT().goals++; M.t = 0; M.scorer = own ? T[t].slice().sort((a, c) => dist(a, b) - dist(c, b))[0] : sc; M.shot = null; M.recv = null; M.charge = -1; M.concede = 1 - t; M.slow = .9;
   ev('goal', { team: t, p: M.scorer, own, x: b.x, y: b.y, z: b.z, v: hyp(b.vx, b.vz) });
 }
 function celebrate(dt) {
@@ -917,6 +956,7 @@ function walkStep(dt) {
 function step() {
   const dt = DT; M.clockT = (M.clockT || 0) + dt; M.t += M.state === 'dead' ? 0 : dt;
   if (M.state === 'walk') return walkStep(dt);
+  if ((M.state === 'dead' || M.state === 'set' || M.state === 'goal') && !MG) acrT().stop += dt;      // tempo parado vira acréscimo
   if (M.state === 'play') { M.clock += dt; M.stats[possTeam()].pos += dt; if (!ball.owner && (M.pt = (M.pt || 0) - dt) <= 0) { predict(); M.pt = .07; } }
   if (M.kv && M.state === 'set') return kvSet(dt);
   if (M.state === 'kickoff' || M.state === 'set') {
