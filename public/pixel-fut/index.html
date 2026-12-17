@@ -1583,10 +1583,38 @@ function buildStadium() {
       for (let x = 2; x < W; x += 5) { if (x % 150 < 8) { R(x, y, 5, 7, '#3b4a68', q); continue; } const u = k(), t = KITS[CFG.kit[x < W * .62 ? 0 : 1]], sh = u < .5 ? t.a : u < .72 ? t.b : u < .86 ? '#dfe5ee' : '#39445e', sk = SKIN[k() * 6 | 0], j = fr && k() < .55 ? -1 : 0, e = k(); if (u > CROWD) continue; R(x, y + j, 3, 2, sk, q); R(x, y - 1 + j, 3, 1, HAIR[e * 5 | 0], q); R(x - (e < .5 ? 1 : 0), y + 2 + j, 4, 4, sh, q); R(x + 2, y + 2 + j, 1, 4, shade(sh, .75), q); if (fr && e > .7) { R(x - 1, y - 2 + j, 1, 4, sk, q); R(x + 3, y - 2 + j, 1, 4, sk, q); } } }
     const gd = q.createLinearGradient(0, 0, 0, 60); gd.addColorStop(0, '#0b1120e0'); gd.addColorStop(1, '#0b112000'); q.fillStyle = gd; q.fillRect(0, 0, W, 60); return c; });
   r(0, TOP - 34, W, 4, '#9fb0cc'); r(0, TOP - 30, W, 2, '#54617d');
-  const ads = ['THE CLUB', 'CLUBFY', 'FUT7', 'CLUBBANK', 'CLUBSHOP', 'CLUBGRAM'], col = [['#2450e0', '#fff'], ['#47e584', '#0b1120'], ['#0b1120', '#ffd23f'], ['#eef2f8', '#2450e0'], ['#ff4f7b', '#fff'], ['#ffd23f', '#0b1120']];
-  for (let i = 0, x = 4; x < W; i++, x += 92) { const c = col[i % 6]; r(x, TOP - 28, 90, 14, c[0]); r(x, TOP - 15, 90, 2, shade(c[0], .6)); str(ads[i % 6], x + 45, TOP - 26, c[1], 2, 'c', g, false); r(x, TOP - 13, 90, 3, '#0a3a1a55'); r(x, H - 18, 90, 18, '#101828'); r(x, H - 18, 90, 2, '#54617d'); }
+  // placas: começam do túnel (no meio) pros dois lados, pra nenhuma ficar cortada pela boca do túnel
+  const gap = 27, step = 92; let n0 = 0;
+  for (let x = OX + gap; x < W; x += step) adBoard(g, x, TOP - 28, AD_DIR[n0++ % AD_DIR.length]);
+  n0 = 0; for (let x = OX - gap - 90; x + 90 > 0; x -= step) adBoard(g, x, TOP - 28, AD_ESQ[n0++ % AD_ESQ.length]);
+  for (let x = 4; x < W; x += step) { r(x, H - 18, 90, 18, '#101828'); r(x, H - 18, 90, 2, '#54617d'); }
   for (const s of [-1, 1]) { const bx = s < 0 ? 0 : W - 14; r(bx, TOP - 28, 14, H, '#1a2740'); r(s < 0 ? 14 : W - 16, TOP - 28, 2, H, '#9fb0cc'); }
 }
+// ---------- PLACAS DE PUBLICIDADE (90x14) ----------
+// cada marca tem o seu desenho: fundo, ícone e letreiro nas cores dela
+// a partir do túnel: as patrocinadoras ficam perto do meio (aparecem no 7 e no 11); as da casa completam o resto
+const AD_DIR = ['theclub', 'coca', 'clubfy', 'espn', 'pepsi', 'fut7', 'clubbank', 'coca'], AD_ESQ = ['netflix', 'ge', 'clubgram', 'disney', 'youtube', 'clubshop', 'clubfy', 'pepsi'];
+function adBoard(g, x, y, id) {
+  const r = (a, b, w, h, c) => R(x + a, y + b, w, h, c, g), t = (s, a, b, c, k = 2, al = 'c', sh = false) => str(s, x + a, y + b, c, k, al, g, sh);
+  const grad = (cs) => { for (let a = 0; a < 90; a++) { const u = a / 89 * (cs.length - 1), j = Math.min(cs.length - 2, u | 0); r(a, 0, 1, 14, mix(cs[j], cs[j + 1], u - j)); } };
+  if (id === 'theclub') { r(0, 0, 90, 14, '#2450e0'); r(0, 0, 90, 1, '#4f74ff'); r(6, 3, 8, 8, '#ffd23f'); r(8, 1, 4, 12, '#ffd23f'); r(4, 5, 12, 4, '#ffd23f'); t('THE CLUB', 52, 2, '#fff'); }
+  else if (id === 'coca') { r(0, 0, 90, 14, '#e41e2b'); for (let a = 0; a < 90; a++) { const w = Math.round(Math.sin(a / 9)); r(a, 12 + w, 1, 1, '#fff'); r(a, 13 + w, 1, 1, '#b5121d'); } t('COCA-COLA', 45, 0, '#fff'); }
+  else if (id === 'clubfy') { r(0, 0, 90, 14, '#0b1120'); disc8(g, x + 9, y + 7, '#47e584'); r(5, 5, 8, 1, '#0b1120'); r(6, 7, 6, 1, '#0b1120'); r(7, 9, 4, 1, '#0b1120'); t('CLUBFY', 53, 2, '#47e584'); }
+  else if (id === 'espn') { r(0, 0, 90, 14, '#fff'); r(0, 12, 90, 2, '#111'); t('ESPN', 45, 1, '#d71a21'); for (let a = 0; a < 4; a++) r(29 + a * 8, 1, 1, 10, '#fff'); }
+  else if (id === 'pepsi') { r(0, 0, 90, 14, '#004b93'); disc8(g, x + 10, y + 7, '#fff'); r(4, 1, 12, 5, '#e32934'); r(4, 9, 12, 5, '#004b93'); disc8ring(g, x + 10, y + 7, '#fff'); r(5, 6, 10, 1, '#fff'); r(4, 7, 3, 1, '#fff'); r(13, 8, 3, 1, '#fff'); t('PEPSI', 54, 2, '#fff'); }
+  else if (id === 'netflix') { r(0, 0, 90, 14, '#0a0a0a'); t('NETFLIX', 45, 2, '#e50914'); r(16, 12, 58, 1, '#5a0a0e'); }
+  else if (id === 'ge') { r(0, 0, 90, 14, '#06aa48'); r(3, 1, 22, 12, '#fff'); t('GE', 14, 2, '#06aa48'); t('GLOBO', 58, 1, '#fff', 1); t('ESPORTE', 58, 7, '#fff', 1); }
+  else if (id === 'clubgram') { grad(['#7b2ff7', '#e1306c', '#f77737', '#fcaf45']); r(4, 2, 10, 10, '#fff'); r(5, 3, 8, 8, '#e1306c'); r(7, 5, 4, 4, '#fff'); r(8, 6, 2, 2, '#e1306c'); r(11, 3, 1, 1, '#fff'); t('CLUBGRAM', 52, 2, '#fff'); }
+  else if (id === 'disney') { grad(['#06123a', '#0f2a73', '#1d4fbf']); for (let a = -24; a <= 24; a++) r(45 + a, Math.round(a * a / 200), 1, 1, a % 3 ? '#cfe3ff' : '#ffffff'); t('DISNEY+', 45, 4, '#fff'); }
+  else if (id === 'youtube') { r(0, 0, 90, 14, '#fff'); r(4, 2, 16, 10, '#ff0000'); r(3, 3, 18, 8, '#ff0000'); r(10, 4, 1, 6, '#fff'); r(11, 5, 1, 4, '#fff'); r(12, 5, 1, 4, '#fff'); r(13, 6, 1, 2, '#fff'); t('YOUTUBE', 56, 2, '#282828'); }
+  else if (id === 'fut7') { r(0, 0, 90, 14, '#0b1120'); for (let a = 0; a < 90; a += 6) r(a, 13, 3, 1, '#ffd23f'); t('FUT7', 45, 2, '#ffd23f'); }
+  else if (id === 'clubbank') { r(0, 0, 90, 14, '#eef2f8'); r(4, 4, 12, 7, '#2450e0'); r(4, 6, 12, 1, '#ffd23f'); t('CLUBBANK', 55, 2, '#2450e0'); }
+  else { r(0, 0, 90, 14, '#ff4f7b'); r(5, 5, 10, 7, '#fff'); r(7, 3, 1, 3, '#fff'); r(12, 3, 1, 3, '#fff'); r(7, 3, 6, 1, '#fff'); t('CLUBSHOP', 55, 2, '#fff'); }
+  r(0, 13, 90, 2, '#0a3a1a55'); R(x, y + 14, 90, 1, '#00000055', g);
+}
+const mix = (a, b, k) => { const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), A = p(a), B = p(b); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * k).toString(16).padStart(2, '0')).join(''); };
+function disc8(g, cx, cy, c) { for (let dy = -6; dy <= 6; dy++) { const w = Math.round(Math.sqrt(36 - dy * dy)); R(cx - w, cy + dy, w * 2, 1, c, g); } }
+function disc8ring(g, cx, cy, c) { for (let a = 0; a < TAU; a += .05) R(Math.round(cx + Math.cos(a) * 6) - 1, Math.round(cy + Math.sin(a) * 6), 1, 1, c, g); }
 // túnel dos vestiários no meio da arquibancada: os times entram por ele (o telhado é desenhado por cima dos jogadores)
 function drawTunnel(front) {
   if (!CROWD || MG) return; const cx = wx(0), y0 = wy(-HZ) - 84, yr = wy(-HZ) - 38, y1 = wy(-HZ) - 12, hw = 21; if (cx < -60 || cx > VW + 60) return;
