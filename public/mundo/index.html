@@ -136,7 +136,7 @@ body.touch #phone{right:12px;bottom:10px}
 </div></div>
 <div id="bigmap" class="overlay hidden"><div id="bigWrap" class="card">
  <div class="mhead"><b style="font-size:17px">🗺 Mapa da Cidade</b><span id="mClock" class="chip"></span><span style="flex:1"></span>
-  <button class="btn" id="mZoomOut">－</button><span id="mZl" class="chip">1×</span><button class="btn" id="mZoomIn">＋</button><button class="btn" id="mClr">✖ Limpar GPS</button><button class="btn gold" id="mClose">Fechar <kbd>M</kbd></button></div>
+  <button class="btn" id="mZoomOut">－</button><span id="mZl" class="chip">1×</span><button class="btn" id="mZoomIn">＋</button><button class="btn" id="mClr">✖ Limpar GPS</button><button class="btn gold" id="mapClose">Fechar <kbd>M</kbd></button></div>
  <div class="mbody"><div id="mView"><div id="mInner"><canvas id="big"></canvas><canvas id="bigDyn"></canvas></div><div class="compass">N<br>▲</div></div>
  <div id="mSide"></div></div></div></div>
 <div id="touch"><div id="stick"><div id="knob"></div></div></div>
@@ -1387,7 +1387,7 @@ function drawMapDyn(){const g=bd,k=MAPK,t=performance.now();g.clearRect(0,0,bigD
  g.strokeStyle=`rgba(255,255,255,${(1-(pr-8)/14).toFixed(2)})`;g.lineWidth=2;g.beginPath();g.arc(px,py,pr,0,7);g.stroke();
  g.save();g.translate(px,py);g.rotate(ang);g.fillStyle='#ffffff';g.strokeStyle='#0e1527';g.lineWidth=2;g.beginPath();g.moveTo(9,0);g.lineTo(-6,-6);g.lineTo(-3,0);g.lineTo(-6,6);g.closePath();g.stroke();g.fill();g.fillStyle='#f3c24a';g.beginPath();g.moveTo(9,0);g.lineTo(-3,0);g.lineTo(-6,-6);g.closePath();g.fill();g.restore()}
 
-$('bMap').onclick=toggleMap;$('mClose').onclick=closeAll;$('mClr').onclick=()=>{waypoint=null;mapSel=null;toast('GPS limpo');renderMapSide()};$('mZoomIn').onclick=()=>setZoom(mapZoom*1.5);$('mZoomOut').onclick=()=>setZoom(mapZoom/1.5);
+$('bMap').onclick=toggleMap;$('mapClose').onclick=closeAll;$('mClr').onclick=()=>{waypoint=null;mapSel=null;toast('GPS limpo');renderMapSide()};$('mZoomIn').onclick=()=>setZoom(mapZoom*1.5);$('mZoomOut').onclick=()=>setZoom(mapZoom/1.5);
 $('bigmap').addEventListener('mousedown',e=>{if(e.target.id==='bigmap')closeAll()});
 (()=>{const view=$('mView');let d=null;
  view.addEventListener('wheel',e=>{e.preventDefault();const r=view.getBoundingClientRect();setZoom(mapZoom*(e.deltaY<0?1.25:.8),false,e.clientX-r.left,e.clientY-r.top)},{passive:false});
