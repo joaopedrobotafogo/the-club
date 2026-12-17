@@ -889,6 +889,18 @@ const fountain={x:0,y:0};
 
 // ---------------- render do chão ----------------
 let groundCanvas,seaFrames=[],seaTop=0,miniBase;
+// tampa de bueiro redonda em pixel art (centro cx,cy; raio 7)
+function bueiro(g,cx,cy){
+ for(let y=-8;y<=8;y++)for(let x=-8;x<=8;x++){const d=Math.hypot(x+.5,y+.5);let c=null;
+  if(d<=8&&y>=0&&d>7)c='rgba(0,0,0,.28)'; // sombrinha embaixo
+  if(d<=7)c='#25282f'; // aro
+  if(d<=6.1){const hl=x+y<-5&&d>4.6,sh=x+y>4&&d>4.6;c=hl?'#868b95':sh?'#464a53':'#61656e'; // tampa
+   if(Math.abs(d-3.6)<.5)c='#4b4f58'; // anel interno
+   else if(d<3.1&&((x+y)&1)===0)c='#53575f'; // xadrez no centro
+   else if(d>4.1&&d<5.6&&!hl&&!sh&&((x&1)^(y&1)))c='#575b64'} // textura do ferro
+  if(c){g.fillStyle=c;g.fillRect(cx+x,cy+y,1,1)}}
+ g.fillStyle='#1b1d22';g.fillRect(cx-4,cy,2,1);g.fillRect(cx+3,cy,2,1); // furos de levantar
+}
 function renderGround(){
  const[c,g]=cv(WW,WH);const img=g.createImageData(WW,WH);const d=new Uint32Array(img.data.buffer);
  const P=a=>a.map(h=>u32(h));
@@ -926,6 +938,8 @@ function renderGround(){
   if(i<NV)for(let k=0;k<7;k++)rect(g,'#e9ecef',X+67,Y+3+k*9,10,5);
   if(j>0)for(let k=0;k<7;k++)rect(g,'#e9ecef',X+3+k*9,Y-13,5,10);
   if(j<NH)for(let k=0;k<7;k++)rect(g,'#e9ecef',X+3+k*9,Y+67,5,10)}
+ // bueiros com tampa de ferro nos cruzamentos (fora da trilha central dos carros)
+ for(let i=0;i<=NV;i++)for(let j=0;j<=NH;j++){const X=VR[i]*TS,Y=HR[j]*TS,a=(i+j)&1;bueiro(g,X+(a?44:20),Y+(a?20:44))}
  // meios-fios e bordas
  for(let ty=0;ty<MH;ty++)for(let tx=0;tx<MW;tx++){const t=ground[ty*MW+tx];const X=tx*TS,Y=ty*TS;
   if(t===T_.WALK){if(getG(tx,ty+1)===T_.ROAD)rect(g,'#7e828c',X,Y+15,16,1);if(getG(tx,ty-1)===T_.ROAD)rect(g,'#e2e5ea',X,Y,16,1);if(getG(tx+1,ty)===T_.ROAD)rect(g,'#7e828c',X+15,Y,1,16);if(getG(tx-1,ty)===T_.ROAD)rect(g,'#e2e5ea',X,Y,1,16)}
