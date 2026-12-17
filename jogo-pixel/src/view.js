@@ -152,9 +152,13 @@ function buildStadium() {
   for (let i = 0; i < W * H / 26; i++) { const x = rn() * W | 0, y = TOP - 30 + rn() * (H - TOP) | 0; g.fillStyle = rn() < .5 ? '#ffffff12' : '#0a3a1a1c'; g.fillRect(x, y, 1, rn() < .6 ? 2 : 1); }
   const L = LINHA, X = x => Math.round(OX + x * PX), Y = z => Math.round(OY + z * PZ);
   const box = (a, b, c, d) => { const l = Math.min(X(a), X(c)), t = Math.min(Y(b), Y(d)), w = Math.abs(X(c) - X(a)), h = Math.abs(Y(d) - Y(b)); r(l, t, w + 2, 1, L); r(l, t + h, w + 2, 1, L); r(l, t, 2, h, L); r(l + w, t, 2, h, L); };
-  const arc = (cx, cz, rad, a0, a1, lim) => { for (let a = a0; a < a1; a += .004) { const x = cx + Math.cos(a) * rad, z = cz + Math.sin(a) * rad; if (lim && !lim(x)) continue; r(X(x), Y(z), 2, 1, L); } };
+  const arc = (cx, cz, rad, a0, a1, lim) => { for (let a = a0; a < a1; a += .004) { const x = cx + Math.cos(a) * rad, z = cz + Math.sin(a) * rad; if (lim && !lim(x, z)) continue; r(X(x), Y(z), 2, 1, L); } };
   box(-HX, -HZ, HX, HZ); r(X(0), Y(-HZ), 2, fh, L); arc(0, 0, HX > 40 ? 9.15 : 6, 0, TAU); r(X(0) - 1, Y(0) - 1, 4, 3, L);
-  for (const s of [-1, 1]) { box(s * HX, -BOXW, s * (HX - BOX), BOXW); box(s * HX, -GW / 2 - BOX / 3, s * (HX - BOX / 3), GW / 2 + BOX / 3); const pd = HX - (HX > 40 ? 11 : 8); r(X(s * pd), Y(0), 3, 2, L); if (HX > 40) arc(s * pd, 0, 9.15, 0, TAU, x => x * s < HX - BOX); for (const q of [-1, 1]) arc(s * HX, q * HZ, 1, 0, TAU, x => Math.abs(x) < HX); }
+  for (const s of [-1, 1]) { box(s * HX, -BOXW, s * (HX - BOX), BOXW); box(s * HX, -GW / 2 - BOX / 3, s * (HX - BOX / 3), GW / 2 + BOX / 3); const pd = HX - (HX > 40 ? 11 : 8); r(X(s * pd), Y(0), 3, 2, L); if (!(ONL && ONL.quadra)) arc(s * pd, 0, HX > 40 ? 9.15 : 5.5, 0, TAU, x => x * s < HX - BOX);   // meia-lua na frente da grande área
+    for (const q of [-1, 1]) {     // arco do escanteio: um quarto de círculo saindo da linha de fundo até a lateral
+      const ox = s < 0 ? X(-HX) + 2 : X(HX) - 1, oy = q < 0 ? Y(-HZ) + 1 : Y(HZ) - 1, rx = 17, ry = 11; let px = -1, py = -1;
+      for (let a = 0; a <= Math.PI / 2 + .001; a += .01) { const x = ox - s * Math.round(Math.cos(a) * rx), y = oy - q * Math.round(Math.sin(a) * ry); if (x !== px || y !== py) r(x, y, 1, 1, L); px = x; py = y; }
+    } }   // arco do escanteio: só o quarto de dentro do campo
   // arquibancada de cima, com mureta e placas
   crowd = [0, 1].map(fr => { const c = mk(W, TOP - 34), q = c.getContext('2d'); let sd = 11; const k = () => (sd = (sd * 16807) % 2147483647) / 2147483647; R(0, 0, W, TOP, '#131b30', q);
     for (let row = 0; row < 12; row++) { const y = 2 + row * 7; R(0, y + 5, W, 2, row & 1 ? '#2a3853' : '#223049', q);
