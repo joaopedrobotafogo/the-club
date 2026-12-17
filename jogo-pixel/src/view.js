@@ -410,11 +410,11 @@ function sfx(k, v = .5) { if (!AC || rep) return; ({ kick() { tone(150 + v * 60,
 
 // ---------- CONTROLES ----------
 const KM = { KeyC: 'J', KeyF: 'K', KeyE: 'L', KeyQ: 'I', Space: 'SP' }, MV = { KeyW: 'u', ArrowUp: 'u', KeyS: 'd', ArrowDown: 'd', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r' }, dn = {}; let st = { x: 0, z: 0, id: null }, pad = {};
-const tch = { run: 0 }; let dev = matchMedia('(pointer:coarse)').matches ? 'touch' : 'kb', padId = '';
+const tch = { run: 0 }; let r1 = null; let dev = matchMedia('(pointer:coarse)').matches ? 'touch' : 'kb', padId = '';
 const isX = () => /xbox|xinput|045e|microsoft/i.test(padId);
 const NM = () => dev === 'touch' ? ['PASSE', 'CHUTE', 'ENFIADA P/ CIMA'] : dev === 'pad' ? isX() ? ['A', 'X', 'B'] : ['X', 'QUADRADO', 'BOLA'] : ['BOTAO DIREITO', 'CLIQUE', 'Q'];
 function hint() { const [a, k, i] = NM(), v = CFG.assist ? 'aperte' : 'segure', f = CFG.assist ? '' : ' e solte', t = M.set && M.set.type; return M.state === 'kickoff' ? `${v} ${a}${f}` : t === 'throw' ? `mire, ${v} ${a}${f}` : t === 'pen' ? `mire, ${v} ${k}${f}` : `mire e ${v}: ${a} passe  ${i} cruza  ${k} chuta`; }
-// controle: X passa, quadrado chuta (L2 = colocado), triângulo enfia, bola lança, R1 pedalada, L1 lambreta, R2 corre. Sem a bola: L2 marca, R2 + quadrado carrinho
+// controle: X passa, quadrado chuta (R1 + quadrado = colocado), triângulo enfia, bola lança, R2 corre, L1 lambreta, R1 sozinho (toque rápido) pedalada. Sem a bola: L2 marca, R2 + quadrado carrinho
 function padRead() {
   const g = navigator.getGamepads && [...navigator.getGamepads()].find(Boolean); if (!g) return null; padId = g.id;
   const sw = g.mapping !== 'standard' && /sony|054c|wireless controller|dualshock|playstation/i.test(g.id), b = i => { const q = g.buttons[i]; return !!q && (q.pressed || q.value > .3); };
@@ -431,8 +431,11 @@ function readIn() {
   if (g) {
     if (hyp(g.x, g.z) > .25) { x = g.x; z = g.z; dev = 'pad'; } else if (g.d.some(Boolean)) { x = g.d[3] - g.d[2]; z = g.d[1] - g.d[0]; if (x && z) { x *= .707; z *= .707; } dev = 'pad'; }
     if (g.R2) sp = true; IN.x = x; IN.z = z; IN.sprint = sp;
-    for (const k of ['J', 'I', 'L', 'LAM', 'PED']) { if (g[k] && !pad[k]) { dev = 'pad'; if (k !== 'J' || mine() || coming()) press(k); } if (!g[k] && pad[k] && k !== 'J') release(k); if (k === 'J' && !g.J && pad.J) { release('J'); if (g.L2) IN.held.J = 1; } }
-    if (g.K && !pad.K) { dev = 'pad'; press('K', { now: 1, np: 1, pad: 1, curl: g.L2 }); } if (!g.K && pad.K) { if (g.L2 && M.ck === 'K') M.curl = 1; release('K', { np: 1 }); }
+    for (const k of ['J', 'I', 'L', 'LAM']) { if (g[k] && !pad[k]) { dev = 'pad'; if (k !== 'J' || mine() || coming()) press(k); } if (!g[k] && pad[k] && k !== 'J') release(k); if (k === 'J' && !g.J && pad.J) { release('J'); if (g.L2) IN.held.J = 1; } }
+    // R1 é o modificador do chute colocado; tocado sozinho e solto rápido, vira a pedalada
+    if (g.PED && !pad.PED) { dev = 'pad'; r1 = { t: performance.now(), usou: 0 }; }
+    if (!g.PED && pad.PED && r1) { if (!r1.usou && performance.now() - r1.t < 320) { press('PED'); release('PED'); } r1 = null; }
+    if (g.K && !pad.K) { dev = 'pad'; if (g.PED && r1) r1.usou = 1; press('K', { now: 1, np: 1, pad: 1, curl: g.PED }); } if (!g.K && pad.K) { if (g.PED && M.ck === 'K') M.curl = 1; release('K', { np: 1 }); }
     if (g.L2) { if (!pad.L2 && !mine() && !coming()) press('J'); IN.held.J = 1; } else if (pad.L2) IN.held.J = 0;
     pad = g;
   }
