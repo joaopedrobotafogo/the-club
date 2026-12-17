@@ -602,15 +602,87 @@ function makeBalada(){return dayNight(224,112,(g,lit,r)=>{
  rect(g,'#0b0812',92,66,40,46);rect(g,lit?'#6a2bd1':'#2a1450',94,68,36,44);if(lit){rect(g,'#ff4fd8',94,68,36,2)}
  for(let i=0;i<6;i++){rect(g,lit?['#ff4fd8','#4ff2ff','#ffe14f'][i%3]:'#3a2f55',16+i*12,64,6,6);rect(g,lit?['#4ff2ff','#ff4fd8','#ffe14f'][i%3]:'#3a2f55',140+i*12,64,6,6)}
  },'#0a0710')}
-function makeCassino(){return dayNight(224,112,(g,lit,r)=>{
- rect(g,'#3d0d18',0,0,224,14);rect(g,'#e0b54a',0,12,224,2);
- wallTex(g,3,14,218,98,'#6b1b2a','plain',r);
- for(let x=6;x<220;x+=7)rect(g,lit?((x/7|0)%2?'#fff2a0':'#ffd04a'):'#b08a3a',x,16,2,2);
- for(const x of[24,60,156,192]){rect(g,'#e0b54a',x,26,8,86);rect(g,'#b88f2e',x+6,26,2,86)}
- rect(g,'#1a0509',70,24,84,22);rect(g,'#e0b54a',70,24,84,1);rect(g,'#e0b54a',70,45,84,1);
- ptext(g,'CASSINO',112-textW('CASSINO',2)/2,30,lit?'#ff6fae':'#d44f86',2);
- rect(g,'#e0b54a',88,60,48,52);rect(g,'#2a0a10',92,64,40,48);if(lit)rect(g,'#ffcf73',94,66,36,46);rect(g,'#e0b54a',111,64,2,48);
- win(g,40,64,14,20,lit,'#e0b54a');win(g,170,64,14,20,lit,'#e0b54a')},'#1a0508')}
+// ---------- Cassino estilo Las Vegas: torre de hotel, letreiro de lâmpadas, estrela, marquise e colunas ----------
+// cada sprite tem 4 quadros de dia (fr) e 4 de noite (frN): as lâmpadas "correm" em volta do letreiro
+function vegasBulb(g,x,y,on,lit,ring){if(on){if(lit)rect(g,ring,x-1,y-1,4,4);rect(g,lit?'#fffbe6':'#fff3c4',x,y,2,2);if(!lit)rect(g,'#e8c45a',x+1,y+1,1,1)}else rect(g,lit?'#4a2a10':'#b48c3c',x,y,2,2)}
+function bulbText(g,s,x,y,sc,f,lit,ring,core){s=norm(s);for(let i=0;i<s.length;i++){const gl=FONT[s[i]];if(!gl)continue;for(let rr=0;rr<5;rr++)for(let b=0;b<3;b++)if(gl[rr]&(4>>b)){const X=x+(i*4+b)*sc,Y=y+rr*sc;rect(g,ring,X,Y,sc,sc);rect(g,hash2(X*3+f*17,Y*7+f)<(lit?.16:.08)?'#ffffff':core,X+1,Y+1,sc-2,sc-2)}}}
+function vegasStar(g,cx,cy,R,r0,lit,f){for(let y=-R;y<=R;y++)for(let x=-R;x<=R;x++){const d=Math.hypot(x,y);let t=((Math.atan2(y,x)+Math.PI/2)/(2*Math.PI)*8)%1;if(t<0)t+=1;const rad=R-(R-r0)*Math.min(t,1-t)*2;if(d>rad)continue;
+  rect(g,d>rad-1.6?(lit?'#fff0a8':'#e0b54a'):d<2.2?(lit?'#ffe0e4':'#ff8a95'):(lit?'#ff3048':'#d4202f'),cx+x,cy+y,1,1)}
+ if(lit&&(f&1)){rect(g,'#ffffff',cx,cy-R-4,1,3);rect(g,'#ffffff',cx-R-4,cy,3,1);rect(g,'#ffffff',cx+R+2,cy,3,1)}}
+function framesDN(W,H,fn,ol){const day=[],night=[];for(let f=0;f<4;f++)for(const lit of[false,true]){const[c,g]=cv(W,H);fn(g,lit,f,c);if(ol)outline(c,ol);(lit?night:day).push(c)}return{day:day[0],night:night[0],fr:day,frN:night}}
+function makeCassino(){return framesDN(256,156,(g,lit,f)=>{const W=256,G='#e0b54a',Gd='#a87a22',Gl='#fff0a8',CR='#f3e6c8',CRd='#dccaa4';
+ // torre do hotel em vidro bronze (duas alas mais baixas e o bloco central)
+ const tower=(x0,y0,w,h,seed)=>{const rr=mulberry(seed);rect(g,lit?'#2a1a10':'#7a4a22',x0,y0,w,h);
+  for(let y=y0+2;y<y0+h-1;y+=4)for(let x=x0+2;x<x0+w-2;x+=4){let c;if(lit)c=rr()<.58?(rr()<.5?'#ffd87a':'#ffe9b0'):'#3a2414';else{const t=(x-x0+(y-y0)*.7)/(w+h*.7);c=Math.abs(t-.33)<.07?'#f6dca6':t<.55?'#c48a48':'#a66d35'}rect(g,c,x,y,3,2)}
+  for(let x=x0+9;x<x0+w-2;x+=8)rect(g,lit?'#1e120a':'#8a5a2c',x,y0,1,h);rect(g,lit?'#5a3a1e':'#e7b86a',x0,y0,1,h);rect(g,'#4a2c14',x0+w-1,y0,1,h);rect(g,G,x0,y0,w,2)};
+ tower(44,26,36,40,11);tower(176,26,36,40,12);tower(80,10,96,56,13);
+ rect(g,Gd,92,4,72,6);rect(g,G,92,4,72,4);rect(g,Gd,108,0,40,4);rect(g,Gl,108,0,40,1);rect(g,Gl,92,4,72,1);
+ rect(g,'#1a0a10',86,12,84,9);rect(g,G,86,12,84,1);rect(g,G,86,20,84,1);ptext(g,'THE CLUB HOTEL',128-(textW('THE CLUB HOTEL')>>1),14,lit?'#ff4a5a':'#e7c46a');
+ for(let i=0,x=94;x<162;x+=6,i++)vegasBulb(g,x,5,((i+f)&1)===0,lit,'#ffb52e');
+ // cornija dourada com fileira de lâmpadas correndo
+ rect(g,Gd,0,58,W,10);rect(g,G,0,58,W,7);rect(g,Gl,0,58,W,1);
+ for(let i=0,x=3;x<W-3;x+=5,i++)vegasBulb(g,x,61,((i-f)&3)!==0,lit,'#ffb52e');
+ // alas laterais em pedra creme com janelas em arco
+ for(const[x0,x1]of[[0,76],[180,W]]){rect(g,CR,x0,68,x1-x0,80);for(let y=74;y<144;y+=6)rect(g,CRd,x0,y,x1-x0,1);rect(g,'#c9b48a',x0,142,x1-x0,6);rect(g,'#b39c70',x0,147,x1-x0,1);
+  rect(g,lit?'#ff4fd8':'#e7a3cc',x0,68,x1-x0,1);rect(g,lit?'#4ff2ff':'#9fd8e6',x0,141,x1-x0,1);
+  for(const px of[x0,x1-3]){rect(g,'#fff8e6',px,68,3,80);rect(g,G,px,68,3,3)}}
+ const arch=(x,y,w,h)=>{const R=w>>1;for(let yy=0;yy<h;yy++){const hw=yy<R?Math.round(Math.sqrt(R*R-(R-yy)*(R-yy))):R;rect(g,G,x+R-hw-1,y+yy,hw*2+2,1)}
+  for(let yy=1;yy<h-1;yy++){const q=R-1,hw=yy<R?Math.round(Math.sqrt(Math.max(0,q*q-(R-yy)*(R-yy)))):q;if(hw<=0)continue;rect(g,lit?(yy<h/3?'#ffe9a8':'#ffc860'):(yy<h/3?'#6a2a3a':'#3a1420'),x+R-hw,y+yy,hw*2,1)}
+  rect(g,Gd,x+R,y+2,1,h-3);rect(g,Gd,x+1,y+(h*.55|0),w-2,1);if(!lit)rect(g,'#b8798a',x+3,y+R,1,5)};
+ for(const x of[7,30,53,187,210,233])arch(x,112,16,28);
+ // ala esquerda: ás de espadas gigante + roleta girando
+ rect(g,'#2a1a1a',9,73,26,34);rect(g,'#fbfbf6',10,74,24,32);rect(g,'#c0182a',12,76,20,28);rect(g,'#fbfbf6',13,77,18,26);ptext(g,'A',14,78,'#141414');ptext(g,'A',27,97,'#141414');
+ disc(g,19,92,3,'#141414');disc(g,25,92,3,'#141414');for(let k=0;k<9;k++)rect(g,'#141414',22-(k>>1)-(k>5?1:0),84+k,(k>>1)*2+1+(k>5?2:0),1);rect(g,'#141414',21,94,3,5);rect(g,'#141414',19,98,7,1);
+ for(let y=-16;y<=16;y++)for(let x=-16;x<=16;x++){const d=Math.hypot(x,y);if(d>16)continue;const a=Math.atan2(y,x);let c;
+  if(d>14)c=d>15.2?Gd:G;else if(d>9){const s=((Math.floor((a+Math.PI)/(2*Math.PI)*18)+f)%18+18)%18;c=s===0?'#1f8a3a':s&1?'#141414':'#c0182a'}else if(d>4)c=lit?'#a86a34':'#8a5a2a';else c=d<1.5?Gl:G;rect(g,c,56+x,90+y,1,1)}
+ {const ba=-f*1.2;rect(g,'#ffffff',56+Math.round(Math.cos(ba)*12)-1,90+Math.round(Math.sin(ba)*12)-1,2,2)}
+ rect(g,G,54,82,4,16);rect(g,G,48,88,16,4);
+ // ala direita: dados gigantes + pilha de fichas
+ const die=(x,y,s,pips)=>{rect(g,'#2a1a1a',x-1,y-1,s+2,s+2);rect(g,'#d2ccc0',x,y,s,s);rect(g,'#f7f4ee',x,y,s-2,s-2);const P={tl:[.25,.25],tr:[.75,.25],ml:[.25,.5],mr:[.75,.5],bl:[.25,.75],br:[.75,.75],c:[.5,.5]};for(const p of pips){const[u,v]=P[p];rect(g,'#c0182a',x+Math.round(u*(s-2))-2,y+Math.round(v*(s-2))-2,3,3)}};
+ die(187,74,22,['tl','tr','c','bl','br']);die(213,84,18,['tl','br']);
+ for(let k=0;k<5;k++){const y=104-k*4,col=['#c0182a','#2456c4','#1f8a3a','#141414','#c0182a'][k];ellipse(g,243,y+1,9,3,shade(col,-.35));ellipse(g,243,y,9,3,col);for(let s=-8;s<=8;s+=4)rect(g,'#ffffff',243+s,y+(Math.abs(s)>5?0:2),2,1)}
+ // bloco central atrás da marquise
+ rect(g,'#5a0d1c',76,68,104,80);for(let x=80;x<178;x+=8)rect(g,'#6e1426',x,100,4,48);
+ // letreiro principal com borda de lâmpadas e letras de lâmpada
+ rect(g,'#2a0710',58,44,140,58);rect(g,G,60,46,136,54);rect(g,Gd,60,98,136,2);rect(g,'#14060c',64,50,128,46);
+ const per=[];for(let x=61;x<193;x+=4)per.push([x,47]);for(let y=51;y<96;y+=4)per.push([193,y]);for(let x=193;x>61;x-=4)per.push([x,97]);for(let y=95;y>49;y-=4)per.push([61,y]);
+ per.forEach(([x,y],i)=>vegasBulb(g,x,y,((i+f)&3)<2,lit,'#ffb52e'));
+ bulbText(g,'CASSINO',128-54,55,4,f,lit,lit?'#ff2f8f':'#d43c7c',lit?'#fff0f6':'#ffd0e4');
+ rect(g,Gd,72,79,112,1);ptext(g,'POQUER - BLACKJACK - SLOTS',128-51,84,lit?'#ffd34d':'#e0b54a');
+ rect(g,G,126,40,4,6);vegasStar(g,128,29,13,5,lit,f);
+ // entrada: portas de vidro, marquise com lâmpadas e colunas
+ rect(g,G,98,120,60,28);for(let i=0;i<4;i++){const x=100+i*14;rect(g,lit?'#ffd98a':'#22303e',x,122,12,26);rect(g,lit?'#fff0c0':'#4a6a86',x+1,123,3,24);rect(g,Gd,x+10,134,1,3)}
+ rect(g,Gd,62,103,132,16);rect(g,G,62,103,132,12);rect(g,Gl,62,103,132,1);rect(g,'#3a0a14',64,119,128,2);
+ for(let i=0,x=65;x<191;x+=5,i++)vegasBulb(g,x,108,((i+f)&3)!==0,lit,'#ffb52e');
+ if(lit)for(let x=72;x<190;x+=12)rect(g,'#fff2c0',x,121,3,1);
+ for(const x of[66,88,162,184]){rect(g,'#f7f2e6',x,121,7,26);rect(g,'#d8cfbd',x+2,121,1,26);rect(g,'#d8cfbd',x+4,121,1,26);rect(g,G,x-1,119,9,3);rect(g,G,x-1,145,9,3)}
+ // escadaria de mármore e tapete vermelho
+ rect(g,'#efe8da',52,148,152,3);rect(g,'#e2d9c6',46,151,164,3);rect(g,'#d3c8b2',40,154,176,2);rect(g,'#bdb29b',52,150,152,1);rect(g,'#b0a58e',46,153,164,1);
+ rect(g,'#b8262f',114,147,28,9);rect(g,'#d2374a',114,147,28,1);rect(g,G,113,150,30,1);rect(g,G,113,153,30,1);
+},'#1a0508')}
+// letreiro de rua estilo Strip: estrela, placa em losango com lâmpadas
+function makeVegasPlaca(){return framesDN(46,120,(g,lit,f)=>{const C=23;
+ for(const x of[16,26]){rect(g,'#9aa0aa',x,64,4,50);rect(g,'#c8ccd4',x,64,1,50);rect(g,'#6b707a',x+3,64,1,50)}
+ rect(g,'#7a7f88',10,112,26,6);rect(g,'#a9adb6',10,112,26,1);
+ const top=24,bot=68,mid=46,hw=y=>22-Math.round(Math.abs(y-mid)*.3);
+ for(let y=top;y<=bot;y++){const h=hw(y);rect(g,'#c0182a',C-h,y,h*2,1);if(y>top+1&&y<bot-1)rect(g,lit?'#fffdf4':'#f6f1e2',C-h+2,y,h*2-4,1)}
+ for(let i=0,y=top+2;y<=bot-3;y+=4,i++){const h=hw(y);vegasBulb(g,C-h,y,((i+f)&1)===0,lit,'#ff5a3a');vegasBulb(g,C+h-2,y,((i+f)&1)===1,lit,'#ff5a3a')}
+ const blue=lit?'#2f6cff':'#2456c4',red=lit?'#ff2a3a':'#d4202f';
+ ptext(g,'THE',C-5,28,red);ptext(g,'CLUB',C-15,35,red,2);ptext(g,'CASSINO',C-13,48,blue);ptext(g,'24 HORAS',C-15,56,lit?'#e0a020':'#b8862a');
+ vegasStar(g,C,12,11,5,lit,f)},'#20180f')}
+// espelho d'água com jatos dançantes (dia e noite)
+function makeVegasFonte(){return framesDN(64,46,(g,lit,f,c)=>{const W=64;
+ rect(g,'#b8b0a0',0,42,W,4);rect(g,'#e9e3d4',0,18,W,25);rect(g,'#f6f2e8',0,18,W,1);
+ rect(g,lit?'#1d5f96':'#2f93c4',3,21,W-6,19);rect(g,lit?'#2a7fbf':'#4cb8e6',4,22,W-8,17);
+ for(let i=0;i<14;i++)rect(g,lit?'#7fe6ff':'#a8e8fb',6+((i*17+f*5)%50),24+((i*7)%13),3,1);
+ outline(c,'#20180f');
+ const L=lit?'#f2fdff':'#ffffff',B=lit?'#8ff0ff':'#bfeeff',base=31;
+ const arco=(xa,xb)=>{for(let k=0;k<=24;k+=2){const t=k/24;rect(g,k%4?B:L,Math.round(xa+(xb-xa)*t),Math.round(base-3-Math.sin(Math.PI*t)*18),1,1)}};
+ if(f&1)arco(20,44);else{arco(8,32);arco(32,56)}
+ for(let j=0;j<5;j++){const x=7+j*12,h=Math.round(9+13*(.5+.5*Math.sin(f*Math.PI/2+j*1.3)));
+  for(let y=base-h;y<base;y++)rect(g,(y+f)%3?L:B,x,y,2,1);
+  for(let k=0;k<5;k++)rect(g,B,x-2+((k*3+f+j)%6),base-h-1+((k+f)%3),1,1);ellipse(g,x+1,base,3,1,B)}
+},null)}
 function makeVIP(){return dayNight(160,244,(g,lit,r)=>{
  rect(g,'#1c2c4a',0,18,160,226);
  for(let y=26;y<228;y+=14){rect(g,'#2d4a7a',2,y,156,11);for(let x=4;x<156;x+=12){const on=lit&&r()<.45;rect(g,on?'#ffd87a':'#3d6aa8',x,y+1,10,9);if(!on){rect(g,'#6d9ad4',x,y+1,3,1)}}rect(g,'#14203a',2,y+11,156,3)}
@@ -815,9 +887,15 @@ function buildWorld(){
  // ===== Quadra 4: Cassino + Balada =====
  zone('Centro Noturno',47,38,34,22,'Cassino e balada');
  reserve(48,39,32,20);
- const cs=addBuilding(makeCassino(),49,40,14,6,{path:false,glow:56,glowCol:'#ffcf73'});
+ const csSpr=makeCassino(),cs=addBuilding(csSpr,48,40,16,6,{path:false,glow:60,glowCol:'#ffcf73'});cs.o.fr=csSpr.fr;cs.o.frN=csSpr.frN;
  const bl=addBuilding(makeBalada(),65,40,14,6,{path:false,glow:56,glowCol:'#c04fff'});
- lights.push({x:56*TS,y:43*TS,r:70,col:'#ff6fae'},{x:72*TS,y:43*TS,r:70,col:'#4ff2ff'});
+ lights.push({x:72*TS,y:43*TS,r:70,col:'#4ff2ff'});
+ // Las Vegas: letreiro com estrela, espelhos d'água com jatos e palmeiras na entrada do cassino
+ {const pl=makeVegasPlaca(),o=placeSprite(pl,49*TS-23,49*TS+14,{});o.fr=pl.fr;o.frN=pl.frN;setSolid(48,49,2,1);
+  const fo=makeVegasFonte();for(const tx of[50,58]){const p=placeSprite(fo,tx*TS,49*TS,{});p.fr=fo.fr;p.frN=fo.frN;setSolid(tx,47,4,2);lights.push({x:tx*TS+32,y:48*TS,r:44,col:'#7fe6ff'})}
+  trees.push([54,46,'palm'],[57,46,'palm']);
+  const top=46*TS-156,cx=56*TS;
+  lights.push({x:cx,y:top+72,r:100,col:'#ff4fa3'},{x:cx,y:top+29,r:52,col:'#ff3048'},{x:cx,y:top+14,r:60,col:'#ffcf73'},{x:cx,y:top+112,r:84,col:'#ffd98a'},{x:48*TS+38,y:top+100,r:50,col:'#ffcf73'},{x:48*TS+218,y:top+100,r:50,col:'#ffcf73'},{x:49*TS,y:49*TS-74,r:48,col:'#ff5a3a'})}
  fillG(48,46,32,4,T_.PLAZA);fillG(48,50,32,9,T_.ASPH);
  fillG(47,53,1,3,T_.ASPH);fillG(80,53,1,3,T_.ASPH); // entradas do estacionamento: cortam a calçada até as ruas dos lados
  fillG(55,46,2,4,T_.CARPET);fillG(71,46,2,4,T_.CARPET);
@@ -1347,7 +1425,7 @@ function render(){
  for(const d of ducks){if(d.x<cx-20||d.x>cx+VW+20||d.y<cy-20||d.y>cy+VH+20)continue;const x=Math.round(d.x-cx),y=Math.round(d.y-cy);if(d.dir<0){ctx.save();ctx.translate(x+5,0);ctx.scale(-1,1);ctx.drawImage(DUCK,-5,y-4);ctx.restore()}else ctx.drawImage(DUCK,x-5,y-4)}
  for(let i=0;i<dlN;i++){const e=dl[i],o=e.o;
   switch(e.t){
-   case 0:ctx.drawImage(o.fr?o.fr[(performance.now()/150|0)%o.fr.length]:night&&o.imgN?o.imgN:o.img,o.x-cx,o.y-cy);if(o.home&&casaBase()===o.home)ctx.drawImage(homeTag,Math.round(o.x+o.w/2-homeTag.width/2-cx),o.y-cy-12+Math.round(Math.sin(performance.now()/300)*1.5));break;
+   case 0:ctx.drawImage(o.fr?(night&&o.frN?o.frN:o.fr)[(performance.now()/150|0)%o.fr.length]:night&&o.imgN?o.imgN:o.img,o.x-cx,o.y-cy);if(o.home&&casaBase()===o.home)ctx.drawImage(homeTag,Math.round(o.x+o.w/2-homeTag.width/2-cx),o.y-cy-12+Math.round(Math.sin(performance.now()/300)*1.5));break;
    case 1:drawChar(o,cx,cy);break;
    case 2:drawVeh(o,cx,cy,o.type,false);break;
    case 3:drawVeh(o,cx,cy,o.type,player.inVeh===o);break;
