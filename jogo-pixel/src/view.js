@@ -364,10 +364,30 @@ function hud() {
   if (ONL) ONL.hud(); if (M.kv) return;
   if (offL || tvIntro()) return;       // bandeira em pé ou abertura da TV: sem o radar na frente
   // radar
-  const rw = VH < 250 ? 70 : 92, rh = Math.round(rw * HZ / HX), rx = (VW - rw) >> 1, ry = VH - rh - 7; C.globalAlpha = .5; R(rx - 2, ry - 2, rw + 4, rh + 4, OUT); R(rx, ry, rw, rh, '#1d5a30'); C.globalAlpha = 1; R(rx + rw / 2, ry, 1, rh, '#ffffff66'); for (const s of [0, 1]) R(s ? rx + rw - 12 : rx, ry + rh / 2 - 11, 12, 22, '#ffffff22');
-  const pt = (o, w, c) => R(rx + (o.x / HX + 1) / 2 * rw - w / 2, ry + (o.z / HZ + 1) / 2 * rh - w / 2, w, w, c); for (const p of P) { if (p === M.ctrl && !CFG.watch) pt(p, 5, '#fff'); pt(p, 3, p.gk ? GK[p.team].a : p.team ? (b.a === '#f4f4f4' ? '#fff' : b.a) : a.a === '#148a48' ? '#47e584' : a.a); } pt(ball, 3, '#ffd23f');
+  radar(a, b);
   const p = M.ctrl; if (p && !CFG.watch && !document.body.classList.contains('touch')) { R(8, VH - 27, 96, 19, OUT); R(9, VH - 26, 94, 17, '#18223a'); R(9, VH - 26, 3, 17, '#47e584'); yellowTag(p, 16 + str(p.num + ' ' + p.name, 16, VH - 23, '#fff', 1, 'l', C, false) + 4, VH - 24); R(16, VH - 14, 80, 3, '#0b1120'); R(16, VH - 14, Math.round(80 * p.stam), 3, p.stam > .5 ? '#47e584' : p.stam > .25 ? '#ffd23f' : '#ff4f7b'); }
   if (M.state === 'set' || M.state === 'kickoff') { if (!CFG.watch && M.taker === M.ctrl) str(hint(), VW / 2, 34, '#ffd23f', 1, 'c'); }
+}
+// radar no estilo dos jogos de futebol atuais: campo escuro translúcido com as linhas, bolinhas nas cores dos times,
+// o seu jogador com anel branco e setinha pra onde ele olha, e a bola branca por cima
+function radar(a, b) {
+  const rw = VH < 250 ? 58 : 76, rh = Math.round(rw * HZ / HX), rx = (VW - rw) >> 1, ry = VH - rh - 8, sx = rw / (HX * 2), sz = rh / (HZ * 2);
+  const X = x => rx + (x + HX) * sx, Y = z => ry + (z + HZ) * sz, L = 'rgba(255,255,255,.38)';
+  C.globalAlpha = .62; R(rx - 3, ry - 3, rw + 6, rh + 6, '#05080f'); R(rx - 2, ry - 2, rw + 4, rh + 4, '#0c1424'); C.globalAlpha = .9;
+  for (let i = 0; i < 8; i++) R(rx + Math.floor(i * rw / 8), ry, Math.ceil(rw / 8), rh, i & 1 ? '#173a26' : '#1a4229');   // listras do gramado
+  C.globalAlpha = 1;
+  const box = (x0, z0, x1, z1) => { const l = Math.round(Math.min(X(x0), X(x1))), t = Math.round(Y(z0)), w = Math.round(Math.abs(X(x1) - X(x0))), h = Math.round(Y(z1)) - t; R(l, t, w + 1, 1, L); R(l, t + h, w + 1, 1, L); R(l, t, 1, h, L); R(l + w, t, 1, h + 1, L); };
+  box(-HX, -HZ, HX, HZ); R(Math.round(X(0)), ry, 1, rh, L);
+  const cr = (HX > 40 ? 9.15 : HX > 30 ? 6 : 3) ; for (let t = 0; t < TAU; t += .05) R(Math.round(X(Math.cos(t) * cr)), Math.round(Y(Math.sin(t) * cr)), 1, 1, L);
+  for (const s of [-1, 1]) { box(s * HX, -BOXW, s * (HX - BOX), BOXW); box(s * HX, -GW / 2 - BOX / 3, s * (HX - BOX / 3), GW / 2 + BOX / 3); R(Math.round(X(s * HX)) + (s > 0 ? 1 : -2), Math.round(Y(-GW / 2)), 2, Math.max(2, Math.round(GW * sz)), '#ffffffcc'); }
+  const vivo = c => { const n = parseInt(c.slice(1, 7), 16), l = ((n >> 16) * .3 + (n >> 8 & 255) * .59 + (n & 255) * .11) / 255; return l < .28 ? mix(c.slice(0, 7), '#ffffff', .45) : c; };
+  const cor = [vivo(a.a === '#148a48' ? '#2fd36f' : a.a), vivo(b.a)], dot = (x, y, c) => { R(x - 2, y - 1, 5, 3, '#05080f'); R(x - 1, y - 2, 3, 5, '#05080f'); R(x - 1, y - 1, 3, 3, c); };
+  const mineP = new Set(HU ? HU.map(h => h.p).filter(Boolean) : M.ctrl && !CFG.watch ? [M.ctrl] : []);
+  for (const p of P) { if (mineP.has(p)) continue; const x = Math.round(X(p.x)), y = Math.round(Y(p.z)); dot(x, y, p.gk ? vivo(GK[p.team].a) : cor[p.team]); }
+  for (const p of mineP) { if (!P.includes(p)) continue; const x = Math.round(X(p.x)), y = Math.round(Y(p.z)), eu = p === M.ctrl;
+    const fx = Math.cos(p.yaw), fz = Math.sin(p.yaw); for (let i = 3; i <= 5; i++) R(Math.round(x + fx * i), Math.round(y + fz * i * .8), 1, 1, eu ? '#fff' : '#cfd6e2');   // pra onde olha
+    R(x - 3, y - 2, 7, 5, eu ? '#ffffff' : '#9aa6bb'); R(x - 2, y - 3, 5, 7, eu ? '#ffffff' : '#9aa6bb'); R(x - 1, y - 1, 3, 3, p.gk ? vivo(GK[p.team].a) : cor[p.team]); }
+  const bx = Math.round(X(clamp(ball.x, -HX - 1, HX + 1))), by = Math.round(Y(clamp(ball.z, -HZ - 1, HZ + 1))); R(bx - 1, by - 1, 3, 3, '#05080f'); R(bx, by - 1, 1, 3, '#fff'); R(bx - 1, by, 3, 1, '#fff');
 }
 function overlay() {
   for (const f of fx) if (f.conf) R(f.x * VW + Math.sin(f.t * 3 + f.w) * 5, (f.y + f.t * f.v) * VH, Math.sin(f.t * 8 + f.w) > 0 ? 3 : 2, 2, f.c);
