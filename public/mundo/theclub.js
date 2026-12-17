@@ -27,7 +27,7 @@
   const HAIR = ['#17151c', '#3b2314', '#6b4423', '#b5874d', '#ecc879', '#c1442e', '#d8d8de', '#f4ecc8', '#f06aa8', '#3f7fe0', '#3fae6a'];
   const STYLE = { curto: 'short', espetado: 'short', topete: 'short', raspado: 'buzz', moicano: 'buzz', afro: 'afro', cacheado: 'afro', longo: 'long', careca: 'bald',
     degrade: 'buzz', risca: 'buzz', lado: 'short', franja: 'short', reto: 'flat', black_alto: 'flat', dreads: 'dread', trancas: 'dread', coque: 'bun', rabo: 'tail', mullet: 'long', ondulado: 'long' };
-  const PLACE_NAME = { futevolei: 'Futevôlei', treino_cedo: 'Treino cedo', churrasco: 'Churrasco', pagode: 'Pagode', balada: 'Balada', vip: 'Festa VIP', cassino: 'Cassino', nada: 'Descanso' };
+  const PLACE_NAME = { futevolei: 'Futevôlei', treino_cedo: 'Treino cedo', churrasco: 'Churrasco', pagode: 'Pagode', balada: 'The Club Nights', vip: 'Club Palace', cassino: 'Cassino', nada: 'Descanso' };
   const CASINO = new Set(['poker', 'blackjack', 'slots']);
 
   const brl = (v) => { const a = Math.abs(v), s = v < 0 ? '-' : '';
@@ -187,6 +187,8 @@
     if (it && it.kind === 'place' && it.id === 'treino') { entrarPeloPortao(); return; }
     if (it && it.cedo) { chegarCedo(); return; }
     if (it && it.craque) { abrirPapo(it.craque); return; }
+    if (it && it.kind === 'place' && it.id === 'vip') { enterInterior('palace', { x: it.x, y: it.y + 10 }); return; }   // o lobby do Club Palace é aberto; a festa é no elevador
+    if (it && it.kind === 'elevador' && it.to === 'vip') { subirPraFesta(); return; }
     if (it && it.kind === 'place') { lugar(it); return; }
     if (it && it.kind === 'house' && casaBase() !== it.id) { toast(`${HOUSES[it.id].nome}: compre no app ClubHome do celular`); return; }
     if (it && it.garagem) { delete intCache.garagem; enterInterior('garagem', INT && INT.ret ? INT.ret : { x: player.x, y: player.y }); return; }   // garagem é montada de novo: os carros mudam
@@ -201,6 +203,14 @@
       const r = await req('lugar', { place: it.id });
       if (r && r.entrar && it.id !== 'praia') enterInterior(it.id === 'treino' ? 'ct' : it.id, { x: it.x, y: it.y + 10 });   // porta do CT leva pro CT inteiro
     } catch (e) { toast(e.message); }
+    finally { asking = false; soltarControles(); }
+  }
+
+  async function subirPraFesta() {   // o elevador do lobby leva pra Festa VIP na cobertura
+    const cedo = foraDeHora('vip'); if (cedo) { toast(cedo); return; }
+    if (asking) return; asking = true; soltarControles();
+    try { const r = await req('lugar', { place: 'vip' }); if (r && r.entrar) rideElevator('vip'); }
+    catch (e) { toast(e.message); }
     finally { asking = false; soltarControles(); }
   }
 
@@ -537,7 +547,7 @@
   };
 
   // ---------------- roupa certa pra cada lugar ----------------
-  const LUGAR_ROUPA = { cassino: 'cassino', balada: 'festa', vip: 'festa', pagode: 'festa', churrasco: 'praia', ct: 'clube', treino: 'clube' };
+  const LUGAR_ROUPA = { cassino: 'cassino', balada: 'festa', vip: 'festa', palace: 'festa', pagode: 'festa', churrasco: 'praia', ct: 'clube', treino: 'clube' };
   const PADRAO = { praia: 'regata', festa: 'camiseta', cassino: 'blazer' };
   const lugarAtual = () => (INT ? LUGAR_ROUPA[INT.id] || '' : player.y > praiaY && !window.NATAL ? 'praia' : '');
   function roupaDoLugar() {
@@ -879,15 +889,6 @@
   const TEMAS = [['futebol', '⚽ Futebol'], ['noite', '🎉 Noite'], ['time', '🏟️ Meu clube'], ['conselho', '💡 Conselho'], ['selecao', '🏆 Glórias'], ['resenha', '😂 Resenha']];
   const filaX = (i) => Math.round((53 + i * 2.55) * TS), FILA_Y = 27 * TS + 10;
 
-  function fazLetreiroVip() {
-    return dayNight(132, 40, (g, lit) => {
-      for (const x of [16, 112]) rect(g, '#8a8f98', x, 30, 4, 10);
-      rect(g, '#f2c94c', 0, 0, 132, 32); rect(g, '#1a1024', 2, 2, 128, 28);
-      for (let x = 6; x < 128; x += 8) { rect(g, lit ? '#fff6c8' : '#f2c94c', x, 3, 2, 2); rect(g, lit ? '#fff6c8' : '#f2c94c', x, 27, 2, 2); }
-      letreiro(g, 'VIP', 66, 5, 120, lit ? '#ff9ad5' : '#ff5fb4', '#4a1038');
-      ptext(g, 'ESTACIONAMENTO', 66 - textW('ESTACIONAMENTO') / 2, 20, lit ? '#8ff6ff' : '#4fd8ea');
-    });
-  }
   function fazGuarita() {
     return dayNight(34, 40, (g, lit) => {
       rect(g, '#f2c94c', 0, 0, 34, 9); rect(g, '#5a2a8a', 2, 9, 30, 31); rect(g, lit ? '#ffe9a0' : '#8fd0f0', 6, 13, 22, 12);
@@ -902,7 +903,6 @@
   const antesDoVip = buildWorld;
   buildWorld = function () {
     antesDoVip();
-    placeSprite(fazLetreiroVip(), 57 * TS - 66, 10 * TS + 6, {});
     placeSprite(fazGuarita(), 52 * TS + 4, 25 * TS + 6, {}); setSolid(52, 24, 3, 1);
     const corda = makeRope(); for (let x = 55; x < 71; x += 2) placeSprite(corda, x * TS, 25 * TS + 6, {});
     CRAQUES.forEach((c, i) => {
@@ -913,10 +913,8 @@
   renderGround = function () {
     antesDoChao();
     const g = groundCanvas.getContext('2d');
-    for (const y of [12, 19]) for (let i = 0; i <= 5; i++) rect(g, '#f2c94c', (48 + i * 3 + .9) * TS, y * TS - 6, 2, 38);   // vagas
-    rect(g, '#c04fff', 48 * TS, 10 * TS, 18 * TS, 2); rect(g, '#c04fff', 48 * TS, 24 * TS - 2, 18 * TS, 2);
-    for (let x = 53; x < 65; x += 3) {   // calçada da fama
-      const cx = x * TS + 8, cy = 30 * TS + 8;
+    for (const [x, y] of [49, 52, 55, 58, 61, 64, 67, 70, 75, 78].map((x) => [x, 30]).concat([50, 53, 56, 59, 62, 65, 68, 76].map((x) => [x, 32]))) {   // calçada da fama, de ponta a ponta
+      const cx = x * TS + 8, cy = y * TS + 8;
       g.fillStyle = '#e0b54a'; g.beginPath();
       for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, raio = k % 2 ? 3 : 8; g.lineTo(cx + Math.cos(a) * raio, cy + Math.sin(a) * raio); }
       g.fill();
@@ -960,7 +958,7 @@
     maisGente();
   };
   // por onde os craques circulam (em quadradinhos): tapete, corredor do estacionamento e calçada da fama
-  const RONDAS = [[53, 26, 18, 2.5], [49, 13.5, 16, 4.5], [52, 29, 13, 3], [53, 26, 18, 5], [49, 21, 16, 5]];
+  const RONDAS = [[53, 26, 18, 2.5], [52, 29.5, 13, 2.5], [52, 29, 13, 3], [53, 26, 18, 5], [48.5, 29, 4, 3]];
   function passeante(look, area, spd, x, y) {
     return { kind: 'wander', x, y, tx: x, ty: y, wait: Math.random() * 3, spd, area, look, dir: 0, anim: Math.random() * 9, moving: false, hop: 0, emote: 0, face: 1 };
   }
@@ -969,8 +967,8 @@
     const r = mulberry(1906);
     const ponto = (a) => { for (let k = 0; k < 30; k++) { const x = (a[0] + r() * a[2]) * TS, y = (a[1] + r() * a[3]) * TS; if (!isSolidPx(x, y)) return [x, y]; } return null; };
     const grupo = (n, area, tipo) => { for (let i = 0; i < n; i++) { const p = ponto(area); if (p) npcs.push(passeante(randLook(r, tipo), area, 14 + r() * 14, p[0], p[1])); } };
-    grupo(7, [50, 13, 20, 20], 'fancy');   // chegando na festa VIP
-    grupo(4, [50, 13, 20, 20], 'city');
+    grupo(7, [48.5, 21.5, 19, 11], 'fancy');   // chegando no Club Palace
+    grupo(4, [48.5, 21.5, 19, 11], 'city');
     grupo(8, [9, 10, 33, 22], 'city');     // praça
     grupo(6, [48.5, 46.3, 30, 12], 'fancy');   // cassino e balada
     grupo(5, [9, 39, 17, 18], 'beach');    // churrasco
@@ -1036,7 +1034,7 @@
   };
 
   // ---------------- de noite os craques vão pras festas: o lugar de cada um muda a cada dia ----------------
-  const FESTAS = { vip: 'Festa VIP', balada: 'Balada', pagode: 'Pagode' };
+  const FESTAS = { vip: 'Club Palace', balada: 'The Club Nights', pagode: 'Pagode' };
   let eraNoite = null, noites = 0, chaveNoite = '';
   const escuro = () => gameHour >= 18 || gameHour < 5;
   function sortear(chave) {
