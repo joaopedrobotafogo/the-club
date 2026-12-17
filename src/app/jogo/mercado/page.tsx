@@ -1,5 +1,6 @@
 "use client";
 // Mercado de transferências: buscar jogadores, propor, negociar e responder propostas.
+import { MoneyInput, full } from "@/components/MoneyInput";
 import { useCallback, useEffect, useState } from "react";
 import { Search, ArrowRightLeft, Inbox, Send, Newspaper, Wallet, Users, X, BadgeDollarSign, Handshake, Megaphone } from "lucide-react";
 import { useGame, useLive } from "@/components/layout/GameProvider";
@@ -131,7 +132,7 @@ export default function Mercado() {
                     <p className="flex items-center gap-1.5 truncate font-semibold">{p.nickname}
                       {p.human && <span className="chip bg-grass text-ink">amigo</span>}{p.listed && <span className="chip bg-gold text-ink">à venda</span>}</p>
                     <p className="flex items-center gap-1 truncate text-xs text-muted">{p.crest && <Crest club={p.crest} size={14} />}{p.position} • {p.age} anos • {p.club ? `${p.club}${p.division ? ` (Série ${p.division})` : ""}` : "Sem clube"}</p>
-                    <p className="text-xs">Valor <b>{eur(p.market_value)}</b>{p.salary ? <> • ganha {brl(p.salary)}/mês</> : null}</p>
+                    <p className="text-xs">Valor <b className="num">{eur(p.market_value)}</b>{p.salary ? <> • ganha {brl(p.salary)}/mês</> : null}</p>
                   </div>
                   <Ovr value={p.overall} />
                   {mk?.can_negotiate && (p.open
@@ -197,7 +198,7 @@ export default function Mercado() {
               <PlayerFace photo={o.player.photo_url} appearance={o.player.appearance} kit={camisa(o.seller?.id, o.player.position)} goalkeeper={o.player.position === "GOL"} size={40} />
               <div className="min-w-0 flex-1"><p className="truncate font-semibold">{o.player.nickname} <span className="text-xs text-muted">{o.player.position} • {o.player.overall}</span></p>
                 <p className="flex items-center gap-1 truncate text-xs text-muted">{o.seller && <Crest club={o.seller} size={14} />}{o.seller?.name ?? "Sem clube"} → {o.buyer && <Crest club={o.buyer} size={14} />}<b className="text-chalk">{o.buyer?.name}</b></p></div>
-              <p className="font-jersey text-2xl text-gold">{o.fee ? eur(o.fee) : "livre"}</p>
+              <p className="num text-xl font-bold text-gold">{o.fee ? eur(o.fee) : "livre"}</p>
             </div>
           ))}
         </section>
@@ -228,8 +229,8 @@ function OfferCard({ o, side, act, kit }: { kit?: KitDesign; o: Offer; side: "bu
         <span className={`chip ${st.cls}`}>{st.t}</span>
       </div>
       <div className="mt-2 grid grid-cols-3 gap-2 text-center text-xs">
-        <div className="rounded bg-bg2 p-1.5"><p className="text-muted">Transferência</p><p className="font-bold">{o.fee ? eur(o.fee) : "livre"}</p></div>
-        <div className="rounded bg-bg2 p-1.5"><p className="text-muted">Salário</p><p className="font-bold">{brl(o.salary)}</p><p className="text-[10px] text-muted">hoje {brl(o.current_salary)}</p></div>
+        <div className="rounded bg-bg2 p-1.5"><p className="text-muted">Transferência</p><p className="num font-bold">{o.fee ? eur(o.fee) : "livre"}</p></div>
+        <div className="rounded bg-bg2 p-1.5"><p className="text-muted">Salário</p><p className="num font-bold">{brl(o.salary)}</p><p className="text-[10px] text-muted">hoje {brl(o.current_salary)}</p></div>
         <div className="rounded bg-bg2 p-1.5"><p className="text-muted">Contrato</p><p className="font-bold">{o.seasons} temp.</p></div>
       </div>
       {o.status === "contraproposta" && <p className="mt-2 rounded bg-gold/15 p-2 text-sm"><b>{o.counter_by === "clube" ? "O clube pede" : "O jogador pede"}:</b> {o.counter_by === "clube" ? eur(o.counter_fee ?? 0) : `${brl(o.counter_salary ?? 0)} por mês`}</p>}
@@ -240,7 +241,7 @@ function OfferCard({ o, side, act, kit }: { kit?: KitDesign; o: Offer; side: "bu
       {(sellerTurn || playerTurn) && (
         <div className="mt-2 flex flex-wrap items-center gap-2">
           <button className="btn btn-green !min-h-9" onClick={() => act(o.id, "aceitar")}>{playerTurn ? "Assinar" : "Vender"}</button>
-          <input className="input !h-9 w-36" type="number" placeholder={playerTurn ? "Salário que quer" : "Valor que quer"} value={counter} onChange={(e) => setCounter(e.target.value)} aria-label="Contraproposta" />
+          <MoneyInput className="!h-9 w-44 !text-base" placeholder={playerTurn ? "Salário que quer" : "Valor que quer"} value={counter} onChange={setCounter} aria-label="Contraproposta" />
           <button className="btn btn-ghost !min-h-9" disabled={!counter} onClick={() => act(o.id, "contra", Number(counter))}><BadgeDollarSign size={15} /> Contraproposta</button>
           <button className="btn btn-ghost !min-h-9 text-red" onClick={() => act(o.id, "recusar")}>Recusar</button>
         </div>
@@ -284,13 +285,15 @@ function OfferModal({ p, budget, room, onClose, onDone, kit }: { kit?: KitDesign
         <div className="space-y-3 p-4">
           {p.club_id && (
             <label className="block"><span className="label">Valor da transferência (em euros)</span>
-              <input className="input mt-1" type="number" min={0} step={1000} value={fee} onChange={(e) => setFee(e.target.value)} />
-              <span className="mt-1 block text-[11px] text-muted">{p.human ? "O clube dele decide." : <>O {p.club} pede cerca de <b className="text-gold">{eur(p.ask)}</b>.</>} Seu caixa: {brl(budget)} (≈ {eur(Math.round(budget / EUR_BRL))})</span>
+              <MoneyInput className="mt-1" value={fee} onChange={setFee} aria-label="Valor da transferência" />
+              <span className="num mt-1 block text-sm font-bold text-gold">{full(Number(fee) || 0)}</span>
+              <span className="mt-1 block text-[11px] text-muted">{p.human ? "O clube dele decide." : <>O {p.club} pede cerca de <b className="num text-gold">{eur(p.ask)}</b>.</>} Seu caixa: {brl(budget)} (≈ {eur(Math.round(budget / EUR_BRL))})</span>
             </label>
           )}
           <div className="grid grid-cols-[1fr_auto] gap-2">
             <label className="block"><span className="label">Salário por mês</span>
-              <input className="input mt-1" type="number" min={500} step={100} value={salary} onChange={(e) => setSalary(e.target.value)} />
+              <MoneyInput className="mt-1" value={salary} onChange={setSalary} aria-label="Salário por mês" />
+              <span className="num mt-1 block text-sm font-bold text-gold">{full(Number(salary) || 0, "R$")}</span>
               <span className="mt-1 block text-[11px] text-muted">Hoje ganha {brl(p.salary ?? 0)} • cabe na folha até {brl(Math.max(0, room))}</span>
             </label>
             <label className="block"><span className="label">Contrato</span>

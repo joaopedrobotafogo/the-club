@@ -351,3 +351,7 @@ html.natal .logo-natal::after {   /* gorro no logo */
   content: ""; position: absolute; left: -7px; top: -9px; width: 24px; height: 20px; rotate: -14deg; image-rendering: pixelated;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 10' shape-rendering='crispEdges'%3E%3Cpath fill='%230b1120' d='M5 0h4v1h1v2h1v3h1v4H0V6h1V4h1V2h2V1h1z'/%3E%3Cpath fill='%23d8283a' d='M5 1h3v2h1v3H2V4h1V3h1V2h1z'/%3E%3Cpath fill='%23fff' d='M1 7h10v2H1zM9 3h2v2H9z'/%3E%3C/svg%3E") center / contain no-repeat;
 }
+
+/* números de dinheiro legíveis: 0 cortado, dígitos largos e alinhados */
+.num, .input-money { font-family: var(--font-num), ui-monospace, monospace !important; font-variant-numeric: tabular-nums slashed-zero; letter-spacing: 0; text-transform: none; }
+.input-money { font-weight: 700; font-size: 1.15rem; letter-spacing: .02em; }

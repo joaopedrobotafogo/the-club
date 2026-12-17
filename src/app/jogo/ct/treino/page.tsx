@@ -13,7 +13,7 @@ import { Bar, Toast } from "@/components/ui/bits";
 import { TreinoPosicao } from "@/components/ct/TreinoPosicao";
 import { DRILLS, GYM_DRILLS, ALL_DRILLS, rollLance, type Drill } from "@/lib/game/lances";
 import { errMsg, supabase, clubCrestSrc } from "@/lib/supabase/client";
-import { xpToNext } from "@/lib/game/attributes";
+import { xpToNext, ptsBetween } from "@/lib/game/attributes";
 import type { Player } from "@/lib/game/types";
 import { drawAcademia, academiaStations, ACADEMIA_ME, type StationKind } from "@/lib/pixel/ct";
 import { useFacilities, useTod, clubColors } from "@/lib/pixel/useClubScene";
@@ -269,7 +269,7 @@ function Treino() {
                 <p className="font-pixel text-3xl text-gold">Treino concluído!</p>
                 <p className="mt-2 text-muted">{drill.label}: {results.filter((r) => r.success).length} de {ROUNDS} acertos</p>
                 <p className="font-jersey mt-4 text-6xl text-grass">+{summary.xp} XP</p>
-                {summary.ups > 0 && <p className="font-pixel mt-2 text-xl text-gold">SUBIU PARA O NÍVEL {summary.level}! +{summary.ups * 3} pontos</p>}
+                {summary.ups > 0 && <p className="font-pixel mt-2 text-xl text-gold">SUBIU PARA O NÍVEL {summary.level}! +{ptsBetween(summary.level - summary.ups, summary.level)} pontos</p>}
                 {extra?.relations && extra.relations.length > 0 && (
                   <div className="mt-3 flex flex-wrap justify-center gap-1.5">{extra.relations.map((r, i) => <span key={i} className="champ-pop rounded-full border-2 border-ink bg-grass px-2.5 py-0.5 text-xs font-bold text-ink">{r.who} +{r.d}</span>)}</div>
                 )}

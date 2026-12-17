@@ -106,6 +106,9 @@ export function creationBase(pos: Position, spec?: string): Attrs {
 }
 
 export const xpToNext = (level: number) => 100 + (level - 1) * 50;
+/** pontos de atributo ganhos ao chegar no nível (igual a pts_for_level no banco): 6 até o 25, 5 até o 50, 4 até o 80, 3 depois */
+export const ptsForLevel = (l: number) => (l <= 25 ? 6 : l <= 50 ? 5 : l <= 80 ? 4 : 3);
+export const ptsBetween = (fromLevel: number, toLevel: number) => { let t = 0; for (let l = fromLevel + 1; l <= toLevel; l++) t += ptsForLevel(l); return t; };
 
 export function ovrColor(o: number) {
   if (o >= 85) return "#ffd166";
