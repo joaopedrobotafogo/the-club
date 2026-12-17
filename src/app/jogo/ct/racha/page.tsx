@@ -1,6 +1,7 @@
 "use client";
 // Racha: o FUT7 com o seu time contra outro clube do mundo, fora do calendário.
 // Vale um pouco de XP e entrosamento com os amigos que jogaram junto (2 por dia do jogo).
+import { pickMatchKits, type KitRow } from "@/lib/game/uniformes";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, Gamepad2, Maximize2, Volume2, VolumeX, Trophy } from "lucide-react";
@@ -9,7 +10,6 @@ import { errMsg, supabase } from "@/lib/supabase/client";
 import { loadClubs } from "@/lib/game/match";
 import { buildFutTeam, futConfig, type FutConfig } from "@/lib/game/acao";
 import type { Player } from "@/lib/game/types";
-import type { KitDesign } from "@/lib/game/pixel";
 
 type Side = { club: string; formation: string; starters: string[]; bench: string[] };
 type Setup = { session: string; left: number; home: Side; away: Side };
@@ -43,12 +43,7 @@ export default function Racha() {
       const ids = [r.home.club, r.away.club];
       const clubs = await loadClubs(ids);
       const { data: k } = await sb.from("club_kits").select("club_id,kind,design").in("club_id", ids);
-      const kits: Record<string, KitDesign> = {};
-      for (const row of (k as { club_id: string; kind: string; design: KitDesign }[]) ?? []) {
-        if (row.club_id === r.home.club && row.kind === "titular") kits[row.club_id] = row.design;
-        if (row.club_id === r.away.club && row.kind === "reserva") kits[row.club_id] = row.design;
-        if (row.kind === "goleiro") kits[row.club_id + ":gk"] = row.design;
-      }
+      const kits = pickMatchKits(r.home.club, r.away.club, (k as KitRow[]) ?? [], r.home.club + r.away.club + Date.now());
       const pids = [...r.home.starters, ...r.home.bench, ...r.away.starters, ...r.away.bench];
       const { data: ps } = await sb.from("players").select("*").in("id", pids).eq("world_id", me.world_id);
       const players = Object.fromEntries(((ps as Player[]) ?? []).map((p) => [p.id, p]));

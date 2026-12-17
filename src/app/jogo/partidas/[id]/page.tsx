@@ -1,4 +1,5 @@
 "use client";
+import { pickMatchKits, type KitRow } from "@/lib/game/uniformes";
 import Link from "next/link";
 import { use, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, Hourglass, Trophy, Volume2, VolumeX, Users, Flag, FastForward } from "lucide-react";
@@ -83,15 +84,8 @@ export default function PartidaAoVivo({ params }: { params: Promise<{ id: string
     const ids = [data.home_club_id, data.away_club_id];
     setClubs(await loadClubs(ids));
     const { data: k } = await sb.from("club_kits").select("club_id,kind,design").in("club_id", ids);
-    const map: Record<string, KitDesign> = {};
-    const rows = (k as { club_id: string; kind: string; design: KitDesign }[]) ?? [];
-    const kitOf = (club: string, kind: string) => rows.find((r) => r.club_id === club && r.kind === kind)?.design;
-    const homeKit = kitOf(data.home_club_id, "titular"), awayMain = kitOf(data.away_club_id, "titular"), awayAlt = kitOf(data.away_club_id, "reserva");
-    if (homeKit) map[data.home_club_id] = homeKit;
-    // visitante joga com a camisa principal; só usa a reserva se as cores ficarem parecidas com as do mandante
-    const away = awayMain && (!homeKit || !kitsClash(homeKit, awayMain)) ? awayMain : awayAlt ?? awayMain;
-    if (away) map[data.away_club_id] = away;
-    for (const r of rows) if (r.kind === "goleiro") map[r.club_id + ":gk"] = r.design;
+    // uniformes: mandante de titular, visitante mais de reserva, nunca com cores parecidas (ver lib/game/uniformes)
+    const map = pickMatchKits(data.home_club_id, data.away_club_id, (k as KitRow[]) ?? [], String(id));
     setKits(map);
   }, [id]);
 
@@ -569,13 +563,6 @@ export default function PartidaAoVivo({ params }: { params: Promise<{ id: string
       {status === "encerrada" && stats.length > 0 && <Summary stats={stats} players={players} m={m} home={home} away={away} meId={me?.id} />}
     </div>
   );
-}
-
-/** dois uniformes parecidos demais (cor principal perto uma da outra)? */
-function kitsClash(a: KitDesign, b: KitDesign) {
-  const rgb = (h?: string) => { const n = parseInt((h ?? "#000000").replace("#", "").padEnd(6, "0").slice(0, 6), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
-  const [x, y] = [rgb(a.primary), rgb(b.primary)];
-  return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]) < 110;
 }
 
 function Summary({ stats, players, m, home, away, meId }: { stats: Stat[]; players: Record<string, Player>; m: MatchRow; home: ClubLite; away: ClubLite; meId?: string }) {
