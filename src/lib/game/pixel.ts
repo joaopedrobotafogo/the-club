@@ -28,9 +28,9 @@ export type KitDesign = {
 export const SKINS = ["#ffdcb8", "#f3c48c", "#e0a96a", "#c68642", "#8d5524", "#5a3519"];
 export const HAIR_COLORS = ["#17151c", "#3b2314", "#6b4423", "#b5874d", "#ecc879", "#c1442e", "#d8d8de", "#f4ecc8", "#f06aa8", "#3f7fe0", "#3fae6a"];
 export const HAIR_STYLES = [
-  { id: "curto", label: "Curto" }, { id: "espetado", label: "Espetado" }, { id: "raspado", label: "Raspado" },
+  { id: "baguncado", label: "Bagunçado" }, { id: "curto", label: "Curto" }, { id: "espetado", label: "Espetado" }, { id: "raspado", label: "Raspado" },
   { id: "afro", label: "Black" }, { id: "cacheado", label: "Cacheado" }, { id: "moicano", label: "Moicano" },
-  { id: "longo", label: "Longo" }, { id: "topete", label: "Topete" }, { id: "careca", label: "Careca" },
+  { id: "longo", label: "Longo" }, { id: "repartido", label: "Dividido no meio" }, { id: "topete", label: "Topete" }, { id: "careca", label: "Careca" },
   { id: "degrade", label: "Degradê" }, { id: "risca", label: "Risca na régua" }, { id: "lado", label: "De lado" },
   { id: "franja", label: "Franja" }, { id: "reto", label: "Reto (flat top)" }, { id: "black_alto", label: "Black alto" },
   { id: "dreads", label: "Dreads" }, { id: "trancas", label: "Trança nagô" }, { id: "coque", label: "Coque" },

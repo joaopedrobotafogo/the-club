@@ -426,7 +426,9 @@ function paintChar(g,ox,oy,L,dir,fr){
 const sheetCache=new Map();
 function lookKey(L){return[L.skin,L.hair,L.style,L.outfitId||JSON.stringify(L.outfit),L.acc?Object.keys(L.acc).filter(k=>L.acc[k]).join(','):''].join('|')}
 function getSheet(L){
+ if(L&&L.custom&&window.CUSTOM_SHEET)return CUSTOM_SHEET(L.custom);
  const k=lookKey(L);let s=sheetCache.get(k);if(s)return s;
+ if(window.NOVO_SHEET){s=NOVO_SHEET(L);sheetCache.set(k,s);return s}
  const[c,g]=cv(CW*4,CH*4);
  for(let f=0;f<4;f++){paintChar(g,f*CW+2,2,L,0,f);paintChar(g,f*CW+2,CH+2,L,1,f);paintChar(g,f*CW+2,CH*3+2,L,3,f)}
  for(let f=0;f<4;f++){g.save();g.translate(f*CW+CW,2*CH);g.scale(-1,1);g.drawImage(c,f*CW,CH,CW,CH,0,0,CW,CH);g.restore()}
@@ -1537,6 +1539,7 @@ function update(dt){
  const v=player.inVeh;const look=v?.45:0;
  camTX=player.x+(v?Math.cos(v.ang)*v.speed*look:0);camTY=player.y-10+(v?Math.sin(v.ang)*v.speed*look:0);
  camX+=(camTX-camX)*Math.min(1,dt*7);camY+=(camTY-camY)*Math.min(1,dt*7);
+ camX=player.x+Math.round(camX-player.x-VW/2)+VW/2;camY=player.y+Math.round(camY-player.y-VH/2)+VH/2;
  zoneTimer-=dt;if(zoneTimer<=0){zoneTimer=.3;checkZone()}
 }
 
@@ -1573,7 +1576,7 @@ function drawParts(cx,cy){for(const p of parts){const a=p.life/p.max;if(p.img){c
 function drawChar(n,cx,cy){const sh=getSheet(n.look);const fr=n.moving?((n.anim/5|0)%4):0;let hopY=0;
  if(n.hop>0)hopY=Math.sin(n.hop/.5*Math.PI)*9;if(n.jump>0)hopY=Math.sin(n.jump/.35*Math.PI)*(n.amp||8);
  const x=Math.round(n.x-cx),y=Math.round(n.y-cy);ctx.drawImage(SHADOW,x-6,y-2);
- ctx.drawImage(sh,fr*CW,n.dir*CH,CW,CH,x-10,y-25-Math.round(hopY),CW,CH);
+ ctx.drawImage(sh,fr*CW,(n.ddir!=null?n.ddir:n.dir)*CH,CW,CH,x-10,y-25-Math.round(hopY),CW,CH);
  if(n.emote>0)ctx.drawImage(EMO,x-3,y-36-Math.round(hopY))}
 function drawVeh(v,cx,cy,typeKey,rider){const spr=vehSprites(typeKey,rider);const D=spr.D;ctx.drawImage(spr[rotIdx(v.ang)],Math.round(v.x-cx-D/2),Math.round(v.y-cy-D/2))}
 const visLights=[];
@@ -1610,7 +1613,7 @@ function render(){
  drawParts(cx,cy);
  if(0)for(const p of parts){const a=p.life/p.max;ctx.fillStyle=`rgba(${p.col},${(a*.8).toFixed(2)})`;const s=p.s===3?Math.round(3+(1-a)*4):p.s;ctx.fillRect(Math.round(p.x-cx-s/2),Math.round(p.y-cy-s/2),s,s)}
  // fantasma do jogador atrás de prédios
- if(!player.inVeh){ctx.globalAlpha=.35;const sh=getSheet(player.look);const fr=player.moving?((player.anim/5|0)%4):0;ctx.drawImage(sh,fr*CW,player.dir*CH,CW,CH,Math.round(player.x-cx)-10,Math.round(player.y-cy)-25,CW,CH);ctx.globalAlpha=1}
+ if(!player.inVeh){ctx.globalAlpha=.35;const sh=getSheet(player.look);const fr=player.moving?((player.anim/5|0)%4):0;ctx.drawImage(sh,fr*CW,(player.ddir!=null?player.ddir:player.dir)*CH,CW,CH,Math.round(player.x-cx)-10,Math.round(player.y-cy)-25,CW,CH);ctx.globalAlpha=1}
  // pôr do sol
  if(gameHour>16.3&&gameHour<19.6){const t=1-Math.abs(gameHour-18)/1.65;ctx.fillStyle=`rgba(255,120,50,${(clamp(t,0,1)*.13).toFixed(3)})`;ctx.fillRect(0,0,VW,VH)}
  // noite
@@ -2176,6 +2179,7 @@ function toggleHouse(){if(fading)return;if(INT){if(INT.isHouse)exitInterior();el
  closeAll();enterInterior('casa_'+casaBase(),{x:player.x,y:player.y})}
 function updateInterior(dt){const S=INT;updatePlayer(dt);for(const n of S.npcs)updateNPC(n,dt);updateParts(dt);
  camX+=(player.x-camX)*Math.min(1,dt*7);camY+=(player.y-10-camY)*Math.min(1,dt*7);
+ camX=player.x+Math.round(camX-player.x-VW/2)+VW/2;camY=player.y+Math.round(camY-player.y-VH/2)+VH/2;
  if(!fading&&player.y>S.H-7)exitInterior()}
 function drawPet(n,cx,cy){const f=DOGF[n.moving?((n.anim/6|0)%2):0];const x=Math.round(n.x-cx),y=Math.round(n.y-cy);if(n.face<0){ctx.save();ctx.translate(x,0);ctx.scale(-1,1);ctx.drawImage(f,-9,y-12);ctx.restore()}else ctx.drawImage(f,x-9,y-12)}
 function renderInterior(){const S=INT,now=performance.now();
@@ -2906,7 +2910,7 @@ const parkedCars=[];
 let last=performance.now(),acc=0,frames=0,fpsT=0,hudT=0;const STEP=1/60;
 function loop(now){let dt=(now-last)/1000;last=now;if(dt>.25)dt=.25;gpPoll(dt);
  if(MG){acc=0;mgTick(dt);frames++;fpsT+=dt;if(fpsT>=.5){fpsEl.textContent=Math.round(frames/fpsT)+' fps';frames=0;fpsT=0}requestAnimationFrame(loop);return}acc+=dt;let n=0;
- if(!menuOpen()){while(acc>=STEP&&n<5){update(STEP);acc-=STEP;n++}if(n===5)acc=0}else acc=0;
+ if(!menuOpen()){n=Math.min(5,Math.max(1,Math.ceil(dt/STEP-.05)));for(let i=0;i<n;i++)update(dt/n);acc=0}else acc=0;
  INT?renderInterior():render();frames++;fpsT+=dt;hudT+=dt;
  if(fpsT>=.5){fpsEl.textContent=Math.round(frames/fpsT)+' fps';frames=0;fpsT=0}
  if(hudT>=.12){hudT=0;drawMini();updateClock();updateSpeedo()}
@@ -2937,5 +2941,8 @@ addEventListener('DOMContentLoaded',()=>setTimeout(init,30));
 <script src="/natal.js"></script>
 <script src="theclub.js"></script>
 <script src="natal.js"></script>
+<script src="npcs-moldes.js"></script>
+<script src="npcs-estilo.js"></script>
+<script src="personagem.js"></script>
 </body>
 </html>

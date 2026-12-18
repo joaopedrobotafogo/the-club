@@ -161,7 +161,7 @@ export default function CriarJogador() {
             </div>
           </div>
           <div className="relative -mt-4 flex justify-center">
-            <PixelPlayer appearance={look} kit={PREVIEW_KIT} size={150} idle goalkeeper={!coach && pos === "GOL"}
+            <PixelPlayer estilo="novo" appearance={look} kit={PREVIEW_KIT} size={110} idle goalkeeper={!coach && pos === "GOL"}
               outfit={sid === "roupas" ? ward[previewOcc ?? "social"] : coach ? ward.social : null} />
           </div>
           <div className="relative mt-1 text-center">
@@ -227,7 +227,7 @@ export default function CriarJogador() {
                   {HAIR_STYLES.map((h) => (
                     <button key={h.id} onClick={() => setLook({ ...look, hair: h.id })}
                       className={`flex flex-col items-center rounded-md border-2 p-1.5 text-xs ${look.hair === h.id ? "border-grass bg-grass/15" : "border-line bg-bg2"}`}>
-                      <PixelPlayer appearance={{ ...look, hair: h.id }} kit={PREVIEW_KIT} size={40} shadow={false} />
+                      <PixelPlayer estilo="novo" cabeca appearance={{ ...look, hair: h.id }} kit={PREVIEW_KIT} size={46} shadow={false} />
                       {h.label}
                     </button>
                   ))}
@@ -259,7 +259,7 @@ export default function CriarJogador() {
                     {g.items.map((it) => (
                       <button key={it.id} type="button" onMouseEnter={() => setPreviewOcc(g.occ)} onClick={() => { setWard((w) => ({ ...w, [g.occ]: it.id })); setPreviewOcc(g.occ); }}
                         className={`flex flex-col items-center rounded-md border-2 p-1.5 text-xs ${ward[g.occ] === it.id ? "border-grass bg-grass/15" : "border-line bg-bg2"}`}>
-                        <PixelPlayer appearance={look} kit={PREVIEW_KIT} outfit={it.id} size={48} shadow={false} />
+                        <PixelPlayer estilo="novo" appearance={look} kit={PREVIEW_KIT} outfit={it.id} size={40} shadow={false} />
                         {it.name}
                       </button>
                     ))}
