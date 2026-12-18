@@ -34,7 +34,8 @@ export function buildSpriteNovo(app: Appearance, kit: KitDesign, opts?: { goalke
   // ---- que molde de tronco/perna e que cores ----
   let top = "jersey", legs = "socks";
   let topC = kit.primary, alt = kit.secondary, pattern: string | undefined;
-  let pants = kit.shorts ?? kit.secondary, socks = kit.socks ?? kit.primary, shoes = app.boots ?? "#111111";
+  let pants = kit.shorts ?? kit.secondary, shoes = app.boots ?? "#111111";
+  const socks = kit.socks ?? kit.primary;
   let collar = kit.trim ?? kit.secondary, tie: string | undefined, chain: string | undefined, hat: string | undefined;
   if (o) {
     top = o.shirtless ? "shirtless" : o.sleeves === "regata" ? "tank" : o.sleeves === "longa" ? "jacket" : "tee";
