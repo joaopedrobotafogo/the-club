@@ -62,7 +62,7 @@ export function NewsCard({ channel, tag, caption, about, when }: { channel: stri
         {c.host.img
           // eslint-disable-next-line @next/next/no-img-element
           ? <img src={c.host.img} alt={c.host.name} className="pixelated absolute bottom-0 left-1/2 h-full w-auto max-w-none -translate-x-1/2" draggable={false} />
-          : <div className="absolute bottom-0 left-1/2 flex h-full -translate-x-1/2 items-end"><PixelPlayer appearance={c.host.app} outfit={c.host.outfit} size={220} shadow={false} className="h-full w-auto" /></div>}
+          : <div className="absolute bottom-0 left-1/2 flex h-full -translate-x-1/2 items-end"><PixelPlayer estilo="novo" appearance={c.host.app} outfit={c.host.outfit} size={220} shadow={false} className="h-full w-auto" /></div>}
       </div>
 
       {/* manchete */}

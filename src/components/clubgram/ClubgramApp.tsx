@@ -28,7 +28,7 @@ function ChannelAvatar({ ch, size = 40 }: { ch: string; size?: number }) {
 function PlayerAvatar({ p, size = 40 }: { p: Pick<Player, "appearance">; size?: number }) {
   return (
     <div style={{ width: size, height: size }} className="grid shrink-0 place-items-end justify-center overflow-hidden rounded-full bg-gradient-to-b from-[#2b3a5c] to-[#16203a]">
-      <PixelPlayer appearance={p.appearance} size={size * 1.25} shadow={false} className="-mb-[18%]" />
+      <PixelPlayer estilo="novo" cabeca appearance={p.appearance} size={size * 0.8} shadow={false} />
     </div>
   );
 }
