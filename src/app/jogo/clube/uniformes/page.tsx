@@ -59,8 +59,8 @@ export default function Uniformes() {
             <KitShirt kit={kit} side={side} club={club} name={me.nickname} number={me.shirt_number ?? 10} size={250} />
           </div>
           <div className="pitch -mx-5 -mb-5 flex justify-center gap-4 pt-3">
-            <PixelPlayer appearance={me.appearance} kit={kit} goalkeeper={kind === "goleiro"} size={84} idle />
-            <PixelPlayer appearance={{ skin: 4, hair: "afro" }} kit={kit} goalkeeper={kind === "goleiro"} size={84} idle />
+            <PixelPlayer estilo="novo" appearance={me.appearance} kit={kit} goalkeeper={kind === "goleiro"} size={62} idle />
+            <PixelPlayer estilo="novo" appearance={{ skin: 4, hair: "afro" }} kit={kit} goalkeeper={kind === "goleiro"} size={62} idle />
           </div>
         </aside>
 

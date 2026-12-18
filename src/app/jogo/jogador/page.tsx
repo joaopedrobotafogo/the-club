@@ -86,7 +86,7 @@ export default function MeuJogador() {
               </div>
             </div>
             <div className="relative -mt-3 flex justify-center">
-              <PixelPlayer appearance={editLook ? look : me.appearance} kit={kit} size={150} idle goalkeeper={me.position === "GOL"} />
+              <PixelPlayer estilo="novo" appearance={editLook ? look : me.appearance} kit={kit} size={110} idle goalkeeper={me.position === "GOL"} />
             </div>
             <div className="relative text-center">
               <p className="font-pixel text-2xl">{me.nickname}</p>

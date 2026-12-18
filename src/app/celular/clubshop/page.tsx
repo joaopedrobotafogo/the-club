@@ -87,7 +87,7 @@ export default function ClubShop() {
     <div className="relative flex w-full items-end justify-center overflow-hidden" style={{ aspectRatio: grande ? "1" : `${IW}/${IH + 8}`, background: "linear-gradient(180deg,#eef1f7,#d9dfeb)" }}>
       {i.kind === "roupa" ? (
         <><div className="absolute bottom-[6%] h-[7%] w-[46%] rounded-[50%] bg-black/15" />
-          <PixelPlayer appearance={me.appearance} kit={homeKit(kits)} outfit={i.id} size={64} idle className="relative mb-[7%] h-[84%] w-auto" title={i.name} /></>
+          <PixelPlayer estilo="novo" appearance={me.appearance} kit={homeKit(kits)} outfit={i.id} size={64} idle className="relative mb-[7%] h-[84%] w-auto" title={i.name} /></>
       ) : <div className="m-auto w-full" style={{ aspectRatio: `${IW}/${IH}` }}><PixelCanvas w={IW} h={IH} draw={draws[i.id]} fps={6} label={i.name} /></div>}
     </div>
   );

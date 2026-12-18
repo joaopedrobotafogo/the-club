@@ -146,7 +146,7 @@ export function Poker({ money, left, onMoney, msg }: { money: number; left: numb
           {(h?.seats.slice(1) ?? [0, 1, 2].map((i) => ({ name: ["Tio Bigode", "Gringo", "Dona Cida"][i], folded: false, last: "", in: 0, cards: null, hand: null }))).map((s, i) => (
             <div key={i} className={`flex flex-col items-center ${s.folded ? "opacity-45" : ""}`}>
               <div className="relative">
-                <span className="grid h-11 w-11 place-items-end justify-center overflow-hidden rounded-full border-2 border-[#e3b458] bg-[#10213a]"><PixelPlayer appearance={OPP_LOOK[i]} size={52} shadow={false} className="-mb-2" /></span>
+                <span className="grid h-11 w-11 place-items-end justify-center overflow-hidden rounded-full border-2 border-[#e3b458] bg-[#10213a]"><PixelPlayer estilo="novo" cabeca appearance={OPP_LOOK[i]} size={32} shadow={false} /></span>
                 {s.last && <span className="absolute -right-8 -top-1 whitespace-nowrap rounded-full bg-black/70 px-1.5 py-0.5 text-[10px] font-semibold text-white">{s.last}</span>}
               </div>
               <p className="mt-0.5 text-[11px] font-semibold text-white">{s.name}</p>

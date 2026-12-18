@@ -58,7 +58,7 @@ export default function Inicio() {
         <div className="pitch absolute inset-x-0 bottom-0 h-20 opacity-70" />
         <div className="relative grid gap-4 p-5 sm:grid-cols-[auto_1fr_auto] sm:items-end">
           <div className="flex justify-center">
-            <PixelPlayer appearance={me.appearance} kit={kit} size={120} idle goalkeeper={me.position === "GOL"} />
+            <PixelPlayer estilo="novo" appearance={me.appearance} kit={kit} size={88} idle goalkeeper={me.position === "GOL"} />
           </div>
           <div className="pb-2">
             <div className="flex items-center gap-3">
@@ -129,7 +129,7 @@ export default function Inicio() {
           )}
           {club && coach && (
             <div className="flex items-center gap-3 rounded-md border-2 border-line bg-bg2 p-3">
-              <PixelPlayer appearance={coach.appearance} kit={{ primary: "#2b2f3a", secondary: "#e5e5e5", pattern: "liso", shorts: "#2b2f3a", socks: "#2b2f3a", trim: "#e5e5e5" }} size={30} shadow={false} />
+              <PixelPlayer estilo="novo" appearance={coach.appearance} kit={{ primary: "#2b2f3a", secondary: "#e5e5e5", pattern: "liso", shorts: "#2b2f3a", socks: "#2b2f3a", trim: "#e5e5e5" }} size={22} shadow={false} />
               <div className="text-sm">
                 <p className="font-semibold">{coach.name}</p>
                 <p className="text-xs text-muted">Treinador {coach.is_ai ? "IA" : "humano"} • {COACH_PERSONALITIES[coach.personality]}</p>
