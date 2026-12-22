@@ -57,7 +57,7 @@ function relogio() {
 }
 /** fim do tempo: true quando o juiz apita. Se um time está atacando no campo do adversário, ele espera o último lance acabar. */
 function apito() {
-  if (MG || M.over || (ONL && !ONL.isHost())) return false;
+  if (MG || M.over || ball.ct || (ONL && !ONL.isHost())) return false;
   const h = HALF_S(), end0 = h * M.half, A = acrT();
   if (M.clock < end0) return false;
   if (A.add == null) { A.add = acrescimo(); ev('extra', { min: A.add, half: M.half }); }
@@ -148,7 +148,7 @@ function setup() {
 }
 function rest(p) { Object.assign(p, { vx: 0, vz: 0, wx: 0, wz: 0, y: 0, vy: 0, anim: null, stun: 0, cd: 0, tcd: 0, kcd: 0, boost: 0, immune: 0, skid: 0, run: null, skill: null, slide: null, dive: null, down: 0, lunge: 0, hold: 0 }); }
 function put(p, x, z, look = ball) { rest(p); p.x = x; p.z = z; p.yaw = Math.atan2(look.z - z, look.x - x); }
-function stopBall(x, z) { Object.assign(ball, { x, z, y: 0, vx: 0, vy: 0, vz: 0, s: 0, top: 0, owner: null, kind: '', inNet: 0 }); predict(); }
+function stopBall(x, z) { Object.assign(ball, { x, z, y: 0, vx: 0, vy: 0, vz: 0, s: 0, top: 0, owner: null, kind: '', inNet: 0, ct: null }); predict(); }
 function kickoff(team) {
   stopBall(0, 0); M.off = []; M.recv = null; M.buf = null; M.charge = -1; M.kickTeam = team; M.set = null;
   for (const p of P) { const d = dirOf(p.team); put(p, Math.min(-1.2, (p.bx * .62 - .36) * HX * .75) * d, p.bz * HZ * .85); if (p.gk) put(p, -HX * .96 * d, 0); }
@@ -329,11 +329,22 @@ function skillBall(p, dt) {
 }
 
 // ---------- CHUTES E PASSES ----------
+// CHUTE CERTEIRO: brincadeira do Botafogo. Com ele no controle, todo chute dele vira gol (menos nos treinos)
+const certeiro = p => !MG && !!ONL && p.name === 'BOTAFOGO' && !!p.pid && isHuman(p);
+// leva a bola até o canto mirado: corrige a rota a cada passo e ninguém encosta nela no caminho
+function guiaChute(b) {
+  const g = b.ct, D = Math.abs(g.x - b.x), v = Math.max(g.v, 14, g.D / 2.2), t = Math.max(D / v, DT); b.s = b.top = 0;
+  b.vx = sgn(g.x) * v; b.vz = (g.z - b.z) / t; b.vy = (g.y - b.y) / t + GRAV * t / 2;
+}
 function kick(p, vx, vy, vz, o = {}) {
-  const b = ball; p.hold = 0; p.skill = null; b.over = null; M.pend = null; b.owner = null; b.last = p; b.vx = vx; b.vy = vy; b.vz = vz; b.s = o.s || 0; b.top = o.top || 0; b.kind = o.kind || 'pass'; b.hot = 0; b.kt = 0;
+  const b = ball; p.hold = 0; p.skill = null; b.over = null; M.pend = null; b.owner = null; b.last = p; b.vx = vx; b.vy = vy; b.vz = vz; b.s = o.s || 0; b.top = o.top || 0; b.kind = o.kind || 'pass'; b.hot = 0; b.kt = 0; b.ct = null;
   p.kcd = .38; p.sinceT = 0; if (HU ? p.hu && M.ctx === p.hu : p.team === 0) M.charge = -1;
   const a = Math.atan2(vz, vx); p.yaw += clamp(angD(p.yaw, a), -1.6, 1.6);
   anim(p, o.anim || (b.kind === 'shot' ? 'kick' : b.kind === 'lob' ? 'kick' : 'pass'));
+  if (b.kind === 'shot' && certeiro(p)) {
+    const gx = HX * dirOf(p.team), t = Math.abs(gx - b.x) / Math.max(1, Math.abs(vx)), lz = GW / 2 - .5; let z = clamp(b.z + vz * t, -lz, lz); if (Math.abs(z) < .8) z = sgn(z || 1) * lz * .8;
+    b.ct = { x: gx, z, y: clamp(b.y + vy * t - GRAV * t * t / 2, .3, GH - .45), v: hyp(vx, vz), D: Math.abs(gx - b.x) }; guiaChute(b);
+  }
   M.shot = null; M.buf = null;
   M.off = OFS() && !o.noOff && !MG ? T[p.team].filter(q => q !== p && offside(q)) : []; M.offC = M.off.length ? { lx: lastLine(p.team) * dirOf(p.team), at: M.off.map(q => [q.x, q.z]), snap: P.map(q => [q, q.x, q.z, q.yaw]), b: [ball.x, ball.z] } : null;
   if (M.state === 'kickoff' || M.state === 'set') { M.state = 'play'; M.set = null; M.off = []; }
@@ -490,7 +501,7 @@ function slides() {
   for (const p of P) {
     if (!p.slide || M.state !== 'play') continue;
     const fx = p.x + Math.cos(p.yaw) * .7, fz = p.z + Math.sin(p.yaw) * .7, ow = ball.owner;
-    if (!p.slide.hit && ball.y < .6 && hyp(ball.x - fx, ball.z - fz) < .8 && !(ow && (ow.hold > 0 || ow.immune > 0 && ow.team !== p.team))) {
+    if (!p.slide.hit && !ball.ct && ball.y < .6 && hyp(ball.x - fx, ball.z - fz) < .8 && !(ow && (ow.hold > 0 || ow.immune > 0 && ow.team !== p.team))) {
       p.slide.hit = 1; if (ow && ow.team !== p.team) { M.stats[p.team].st++; ow.stun = .45; anim(ow, 'stumble'); }
       const s = hyp(p.vx, p.vz) * .9 + 2; ball.owner = null; ball.last = p; ball.vx = Math.cos(p.yaw + rnd(-.4, .4)) * s; ball.vz = Math.sin(p.yaw + rnd(-.4, .4)) * s; ball.vy = 1.6; p.kcd = .5; M.recv = null; predict(); ev('steal', { p, x: ball.x, z: ball.z });
     }
@@ -501,7 +512,7 @@ function slides() {
     }
   }
 }
-function foul(p, o) {
+function foul(p, o) { if (ball.ct) return;
   o.down = 1.3; p.slide = null; p.stun = .6; const behind = Math.abs(angD(o.yaw, p.yaw)) < 1; const d = dirOf(o.team);
   const card = behind && Math.random() < .6; if (card) p.card++; const red = card && HU && !HU.soft && !p.gk && (p.card > 1 || Math.random() < .06); if (red) (M.gone = M.gone || []).push(p);
   ev('foul', { p, o, x: o.x, z: o.z, card, red });
@@ -526,7 +537,7 @@ function take(p) {
 }
 const airOf = p => { const b = HU ? p.hu && (M.ctx === p.hu ? M.buf : p.hu.s.buf) : isHuman(p) && M.buf; return b && b.k === 'K' && b.air ? 1 + b.two : 0; };
 function pickups() {
-  const b = ball; if (b.owner || M.state !== 'play' || b.inNet) return;
+  const b = ball; if (b.owner || M.state !== 'play' || b.inNet || b.ct) return;
   let best = null, bd = 9; const sp = hyp(b.vx, b.vz);
   for (const p of P) {
     const ab = airOf(p); if (ab === 2 && b.y > 1.75) continue;      // voleio: espera a bola descer
@@ -630,7 +641,7 @@ function keeper(p, dt) {
   if (o && o.team !== p.team && !o.immune && dist(p, b) < 1.15 && b.y < 1 && inOwnBox(p) && Math.random() < .18) { o.stun = .4; gkTouch(p, 5); }
 }
 function diveSave(p) {
-  const b = ball; if (b.owner || p.kcd > 0 || M.state !== 'play') return; const k = clamp(p.dive.t / .3, 0, 1);
+  const b = ball; if (b.owner || b.ct || p.kcd > 0 || M.state !== 'play') return; const k = clamp(p.dive.t / .3, 0, 1);
   const hx = p.x, hz = p.z + p.dive.dir * lerp(Math.min(.4, p.dive.rx), p.dive.rx, k), hy = lerp(1.1 + p.y, p.dive.ay, k);
   const t = clamp(((b.z - p.z) * (hz - p.z) + (b.y - .7) * (hy - .7)) / ((hz - p.z) ** 2 + (hy - .7) ** 2), 0, 1), cz = lerp(p.z, hz, t), cy = lerp(.6, hy, t);
   if (Math.abs(b.x - hx) < .6 && hyp(b.z - cz, b.y - cy) < (p.dive.rad || .5 * Math.min(1.08, LV(p).gk))) gkTouch(p, hyp(b.vx, b.vz));
@@ -869,7 +880,7 @@ function human(dt) {
 
 // ---------- REGRAS ----------
 const LABEL = { throw: 'LATERAL', corner: 'ESCANTEIO', goalkick: 'TIRO DE META', fk: 'FALTA', pen: 'PENALTI', off: 'IMPEDIMENTO' };
-function dead(type, team, x, z, sub = '', ex) {
+function dead(type, team, x, z, sub = '', ex) { ball.ct = null;
   if (M.state !== 'play') return; if (MG) return ev('out', { kind: type, team, x, z }); { const A = acrT(); if (type === 'fk' || type === 'pen') A.fouls++; else if (type === 'off') A.fouls += .5; else A.outs++; } M.state = 'dead'; M.t = type === 'throw' || type === 'goalkick' ? .75 : type === 'off' ? 2.5 : 1.35; M.off = []; M.shot = null; M.recv = null; M.buf = null; M.charge = -1; if (ball.owner) { ball.vx = ball.owner.vx; ball.vz = ball.owner.vz; } ball.owner = null;
   if (type === 'off') { const o = M.stats[1 - team]; o.of = (o.of || 0) + 1; } M.set = { type: type === 'off' ? 'fk' : type, team, x, z }; ev('whistle', { label: LABEL[type], sub, kind: type, team, z, ...ex });
 }
@@ -921,6 +932,7 @@ function lines() {
 }
 function netBall() { const b = ball, D = 1.75, sx = b.inNet; if (Math.abs(b.x) > HX + D) { if (Math.abs(b.vx) > 3) ev('net', { x: b.x, y: b.y, z: b.z, v: Math.abs(b.vx), sx }); b.x = sx * (HX + D); b.vx *= -.12; b.vz *= .3; b.vy *= .3; } if (Math.abs(b.z) > GW / 2 - .1) { b.z = sgn(b.z) * (GW / 2 - .1); b.vz *= -.2; } if (b.y > GH - .1) { b.y = GH - .1; b.vy = -1; } if (Math.abs(b.x) < HX + .25) { b.x = sx * (HX + .25); b.vx = 0; } }
 function goal(sx) {
+  ball.ct = null;
   const t = dirOf(0) === sx ? 0 : 1, b = ball;
   if (MG) { b.inNet = sx; b.owner = null; M.shot = null; M.recv = null; ev('goal', { team: t, p: b.last || T[t][0], x: b.x, y: b.y, z: b.z, v: hyp(b.vx, b.vz) }); return; }
   M.score[t]++; b.inNet = sx; b.owner = null; const own = b.last && b.last.team !== t; const sc = b.last; if (b.kind === 'shot') M.stats[t].on++;
@@ -981,7 +993,7 @@ function liveStep(dt) {
   teamAI(dt); if (M.state !== 'play') return;
   for (const p of P) body(p, dt); bodies();
   const o = ball.owner; if (o) carry(o, dt);
-  if (!(ball.owner && ball.owner.hold > 0)) { ball.kt = (ball.kt || 0) + dt; const bn = stepB(ball, dt); if (bn > 1.2) ev('bounce', { x: ball.x, z: ball.z, v: bn }); }
+  if (!(ball.owner && ball.owner.hold > 0)) { ball.kt = (ball.kt || 0) + dt; if (ball.ct) guiaChute(ball); const bn = stepB(ball, dt); if (bn > 1.2) ev('bounce', { x: ball.x, z: ball.z, v: bn }); }
   if (M.recv && (M.recv.down || ball.kt > 4)) M.recv = null;
   if (M.kv) kvWall();
   contest(); slides(); pickups(); lines(); if (MG) mgStep(dt);
