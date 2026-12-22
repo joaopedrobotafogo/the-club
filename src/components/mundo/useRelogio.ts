@@ -1,5 +1,5 @@
 "use client";
-// Relógio da cidade (tempo real, cada jogador no seu ritmo): pergunta ao banco a cada 5 s.
+// Relógio da cidade (tempo real, cada jogador no seu ritmo): a cidade anda o relógio sozinha; a cada 30 s confere com o banco.
 import { useCallback, useEffect, type RefObject } from "react";
 import { useLive } from "@/components/layout/GameProvider";
 import { supabase } from "@/lib/supabase/client";
@@ -13,7 +13,7 @@ export function useRelogio(frame: RefObject<HTMLIFrameElement | null>, meId: str
   useEffect(() => {
     if (!meId) return;
     void Promise.resolve().then(atualizar);
-    const t = setInterval(() => void atualizar(), 5000);
+    const t = setInterval(() => void atualizar(), 30000);
     return () => clearInterval(t);
   }, [meId, live, atualizar]);
   return atualizar;

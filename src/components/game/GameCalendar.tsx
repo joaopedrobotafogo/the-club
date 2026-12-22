@@ -3,7 +3,7 @@
 // o próximo jogo (campeonato, adversário, dia e hora) e os botões +1 dia / Ir pro jogo.
 // Tocar na folhinha abre o calendário do mês. No dia do jogo aparece "Começar rodada".
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { CalendarDays, ChevronRight, ClipboardList, FastForward, Play, Radio, X } from "lucide-react";
@@ -47,8 +47,15 @@ export function GameCalendar({ compact = false, demo }: { compact?: boolean; /**
   const load = useCallback(async () => {
     const { data, error } = await supabase().rpc("game_calendar");
     if (!error) setCal(data as Calendar);
-  }, [pulse]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []);
   useEffect(() => { if (!demo) void Promise.resolve().then(load); }, [load, world?.game_date, demo]);
+  // avisos ao vivo chegam em rajada durante a rodada: junta e recarrega no máximo a cada 5 s
+  const calT = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    if (demo || !pulse || calT.current) return;
+    calT.current = setTimeout(() => { calT.current = null; void load(); }, 5000);
+  }, [pulse, demo, load]);
+  useEffect(() => () => { if (calT.current) { clearTimeout(calT.current); calT.current = null; } }, []);
   // durante a rodada ao vivo, confere quando acaba
   useEffect(() => {
     if (!cal?.live) return;
@@ -69,7 +76,7 @@ export function GameCalendar({ compact = false, demo }: { compact?: boolean; /**
     const { data, error } = await supabase().rpc(fn, args);
     setBusy(false);
     if (error) return setToast({ t: "erro", m: errMsg(error) });
-    const c = data as Calendar & { started?: number; simulated?: number };
+    const c = data as Calendar & { started?: number; simulated?: number; parcial?: boolean };
     setCal(c);
     if (fn === "start_round") {
       setToast({ t: "ok", m: c.my_live ? "Rodada começou! Abrindo a sala do jogo: a bola rola quando todos clicarem em Pronto." : `Rodada jogada: ${c.simulated ?? 0} jogo(s) simulados.` });
@@ -78,7 +85,7 @@ export function GameCalendar({ compact = false, demo }: { compact?: boolean; /**
     } else {
       const today = c.round_today > 0;
       const sims = c.simulated ? ` ${c.simulated} jogo(s) dos outros clubes aconteceram no caminho.` : "";
-      setToast({ t: "ok", m: `${c.passed === 1 ? "Passou 1 dia" : `Passaram ${c.passed} dias`}. ${today ? "Hoje é dia de jogo!" : `Hoje: ${gameDateLabel(c.date)}.`}${sims}` });
+      setToast({ t: "ok", m: `${c.passed === 1 ? "Passou 1 dia" : `Passaram ${c.passed} dias`}. ${today ? "Hoje é dia de jogo!" : `Hoje: ${gameDateLabel(c.date)}.`}${sims}${c.parcial ? " Parou no meio porque tinha muito jogo: passe de novo pra continuar." : ""}` });
       await refresh();
     }
   }

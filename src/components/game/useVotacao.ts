@@ -1,29 +1,48 @@
 "use client";
 // Votação pra passar o dia (save com 2 ou mais jogadores): quem está no site conta como online.
+// O calendário e a cidade usam a mesma consulta (uma só por aba), pra não pesar no banco.
 import { useCallback, useEffect, useState } from "react";
 import { useGameMaybe, useLive } from "@/components/layout/GameProvider";
 import { errMsg, supabase } from "@/lib/supabase/client";
 
 export type Votacao = { humanos: number; online: number; votos: number; meu: 1 | 3 | null; nomes: string[]; passou: number; aviso: string | null; rodada_votos?: number; rodada_meu?: boolean };
 
+const CALMO = 15000;     // o banco considera online quem apareceu nos últimos 40 s
+const VOTANDO = 5000;    // com voto em andamento, atualiza mais rápido
+const ouvintes = new Set<(v: Votacao | null) => void>();
+let ultima = 0;          // quando foi a última consulta
+let ultimo: Votacao | null = null;
+let emCurso: Promise<string | null> | null = null;
+
+async function chamar(voto: 0 | 1 | 3 | null, refresh?: () => Promise<void>): Promise<string | null> {
+  ultima = Date.now();
+  const { data, error } = await supabase().rpc("dia_votacao", { p_voto: voto });
+  if (error) return voto === null ? null : errMsg(error);
+  ultimo = data as Votacao | null;
+  ouvintes.forEach((f) => f(ultimo));
+  if (ultimo?.passou) await refresh?.();
+  return ultimo?.aviso ?? null;
+}
+
 export function useVotacao() {
   const g = useGameMaybe();
   const meId = g?.me?.id, dia = g?.world?.game_date, refresh = g?.refresh;
   const live = useLive("mundo");
   const [v, setV] = useState<Votacao | null>(null);
-  const votar = useCallback(async (voto: 0 | 1 | 3 | null) => {
-    const { data, error } = await supabase().rpc("dia_votacao", { p_voto: voto });
-    if (error) return voto === null ? null : errMsg(error);
-    const r = data as Votacao | null;
-    setV(r);
-    if (r?.passou) await refresh?.();
-    return r?.aviso ?? null;
+  const votar = useCallback((voto: 0 | 1 | 3 | null) => {
+    if (voto !== null) return chamar(voto, refresh);
+    emCurso ??= chamar(null, refresh).finally(() => { emCurso = null; });   // consulta simples: aproveita a que já está indo
+    return emCurso;
   }, [refresh]);
   useEffect(() => {
     if (!meId) return;
+    ouvintes.add(setV);
     void Promise.resolve().then(() => votar(null));
-    const t = setInterval(() => void votar(null), 5000);
-    return () => clearInterval(t);
+    const t = setInterval(() => {
+      const espera = ultimo && (ultimo.votos > 0 || (ultimo.rodada_votos ?? 0) > 0) ? VOTANDO : CALMO;
+      if (Date.now() - ultima >= espera - 500) void votar(null);
+    }, VOTANDO);
+    return () => { ouvintes.delete(setV); clearInterval(t); };
   }, [meId, dia, live, votar]);
   return { v, votar };
 }

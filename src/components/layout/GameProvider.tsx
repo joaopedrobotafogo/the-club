@@ -86,6 +86,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   const pend = useRef<Set<string>>(new Set());
   const flushT = useRef<ReturnType<typeof setTimeout> | null>(null);
   const refT = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const refEm = useRef(0);   // quando a recarga do topo está marcada
   const worldId = s.world?.id ?? null, myClub = s.club?.id ?? null;
   useEffect(() => {
     if (!worldId || !s.user) return;
@@ -99,8 +100,13 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
           const t = [...pend.current]; pend.current.clear(); flushT.current = null;
           setLive((v) => { const n = { ...v }; for (const k of t) n[k] = (n[k] ?? 0) + 1; return n; });
         }, 700);
-        if (["mundo", "clubes", "clube", "jogadores"].includes(row.topic) && !refT.current) {
-          refT.current = setTimeout(() => { refT.current = null; void refresh(); }, 1500);
+        if (["mundo", "clubes", "clube", "jogadores"].includes(row.topic)) {
+          // data e cargos: logo; jogadores e clubes mudam o tempo todo (rodada, mercado): no máximo a cada 6 s
+          const espera = row.topic === "mundo" || row.topic === "clube" ? 1500 : 6000, em = Date.now() + espera;
+          if (refT.current && refEm.current <= em) return;
+          if (refT.current) clearTimeout(refT.current);
+          refEm.current = em;
+          refT.current = setTimeout(() => { refT.current = null; void refresh(); }, espera);
         }
       })
       .subscribe();
