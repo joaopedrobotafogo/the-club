@@ -151,6 +151,7 @@
   // ---------- neve caindo ----------
   const flocos = Array.from({ length: 170 }, (_, i) => ({ x: Math.random() * 900, y: Math.random() * 700, v: 16 + Math.random() * 30, f: Math.random() * 6, p: .5 + (i % 3) * .3, s: i % 6 === 0 ? 2 : 1 }));
   function nevando() {
+    if (window.LEVE) return;   // gráfico leve: fica a neve no chão, sai a que cai
     const t = performance.now() / 1000, m = (v, n) => ((v % n) + n) % n;
     for (const q of flocos) { ctx.fillStyle = q.s === 2 ? '#ffffff' : 'rgba(255,255,255,.8)'; ctx.fillRect(m(q.x + Math.sin(t * .8 + q.f) * 10 + t * 7 - camX * q.p, VW) | 0, m(q.y + t * q.v - camY * q.p, VH) | 0, q.s, q.s); }
   }

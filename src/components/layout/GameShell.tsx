@@ -3,12 +3,13 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import {
-  Home, User, Shield, Swords, ArrowLeftRight, Trophy, BarChart3, Newspaper, ScrollText, Menu, X, LogOut, Moon, Bell, ShieldCheck, Save } from "lucide-react";
+  Home, User, Shield, Swords, ArrowLeftRight, Trophy, BarChart3, Newspaper, ScrollText, Menu, X, LogOut, Moon, Bell, ShieldCheck, Save, Leaf } from "lucide-react";
 import { useGame, homeKit } from "./GameProvider";
 import { Crest } from "@/components/club/Crest";
 import { PixelPlayer } from "@/components/pixel/PixelPlayer";
 import { Logo } from "@/components/ui/Logo";
 import { supabase } from "@/lib/supabase/client";
+import { mudaLeve, useLeve } from "@/lib/leve";
 import { xpToNext } from "@/lib/game/attributes";
 import { GameCalendar } from "@/components/game/GameCalendar";
 import { DayNews } from "@/components/game/DayNews";
@@ -26,6 +27,15 @@ export const NAV = [
   { href: "/jogo/noticias", label: "Notícias", icon: Newspaper },
   { href: "/jogo/historico", label: "Histórico", icon: ScrollText },
 ];
+/** liga e desliga o gráfico leve (cidade, partida e telas) */
+function BotaoLeve({ className, size }: { className: string; size: number }) {
+  const leve = useLeve();
+  return (
+    <button onClick={() => mudaLeve(!leve)} aria-pressed={leve} className={className} title="Menos efeitos e 30 quadros por segundo, para PC ou celular fraco">
+      <Leaf size={size} className={leve ? "text-grass" : ""} /> <span>Gráfico leve: <b className={leve ? "text-grass" : "text-muted"}>{leve ? "ligado" : "desligado"}</b></span>
+    </button>
+  );
+}
 const noSub = () => () => {};
 const inFrame = () => { try { return window.self !== window.top; } catch { return true; } };
 const MOBILE = ["/jogo", "/jogo/vida", "/jogo/jogador", "/jogo/clube", "/jogo/partidas"];
@@ -102,6 +112,7 @@ export function GameShell({ children }: { children: React.ReactNode }) {
         <Link href="/jogo/saves" className={`flex items-center gap-3 border-t border-line px-7 py-3 text-[14px] hover:bg-white/5 ${active("/jogo/saves") ? "text-gold" : "text-chalk/80"}`} title="Trocar de save">
           <Save size={18} /> <span className="min-w-0 flex-1"><span className="block text-[11px] text-muted">Save</span><span className="block truncate">{world?.name ?? "Mundo 1"}</span></span>
         </Link>
+        <BotaoLeve className="flex items-center gap-3 border-t border-line px-7 py-3 text-[14px] text-chalk/80 hover:bg-white/5 hover:text-chalk" size={18} />
         <button onClick={logout} className="flex items-center gap-3 border-t border-line px-7 py-4 text-[15px] text-chalk/80 hover:bg-white/5 hover:text-chalk">
           <LogOut size={18} /> Sair
         </button>
@@ -167,6 +178,7 @@ export function GameShell({ children }: { children: React.ReactNode }) {
               <Link href="/jogo/saves" onClick={() => setMore(false)} className="flex flex-col items-center gap-1 rounded-xl border border-line bg-bg2 p-3 text-xs text-chalk">
                 <Save size={22} /> Saves
               </Link>
+              <BotaoLeve className="flex flex-col items-center gap-1 rounded-xl border border-line bg-bg2 p-3 text-xs text-chalk" size={22} />
               <button onClick={logout} className="flex flex-col items-center gap-1 rounded-xl border border-line bg-bg2 p-3 text-xs text-muted">
                 <LogOut size={22} /> Sair
               </button>

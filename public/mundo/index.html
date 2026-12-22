@@ -1624,7 +1624,7 @@ function render(){
   for(const c of cars)cone(c,NPCVEH[c.type]);if(player.inVeh)cone(player.inVeh,VEH[player.inVeh.type]);
   lctx.globalAlpha=k*.8;const pl=lightSpr(24);lctx.drawImage(pl,Math.round(player.x-cx-24),Math.round(player.y-cy-34));
   lctx.globalAlpha=1;lctx.globalCompositeOperation='source-over';ctx.drawImage(lightC,0,0);
-  ctx.globalCompositeOperation='lighter';ctx.globalAlpha=k*.55;for(const L of visLights){const r=Math.round(L.r*.8);ctx.drawImage(glowSpr(L.col,r),Math.round(L.x-cx-r),Math.round(L.y-cy-r))}ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over'}
+  if(!window.LEVE){ctx.globalCompositeOperation='lighter';ctx.globalAlpha=k*.55}for(const L of window.LEVE?[]:visLights){const r=Math.round(L.r*.8);ctx.drawImage(glowSpr(L.col,r),Math.round(L.x-cx-r),Math.round(L.y-cy-r))}ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over'}
  // marcador do jogador
  const bob=Math.round(Math.sin(performance.now()/250)*1.5);
  if(!player.inVeh)ctx.drawImage(MARK,Math.round(player.x-cx)-4,Math.round(player.y-cy)-36+bob);
@@ -1766,11 +1766,13 @@ function renderMenu(){document.querySelectorAll('.tab').forEach(b=>b.classList.t
    if(st==='own')el.querySelector('.btn').textContent='Definir como minha';
    if(mine){const go=document.createElement('button');go.className='btn gold';go.textContent='🚪 Entrar';go.onclick=()=>{closeAll();if(INT&&INT.isHouse)exitInterior();else toggleHouse()};el.appendChild(go)}gd.appendChild(el)}body.appendChild(gd)}
  else if(curTab==='mundo'){body.innerHTML=`<div class="sec">Horário</div><div class="row"><button class="btn" data-h="8">☀ Manhã</button><button class="btn" data-h="15">🌤 Tarde</button><button class="btn" data-h="18">🌇 Pôr do sol</button><button class="btn" data-h="22">🌙 Noite</button></div>
+  <div class="sec">Gráfico</div><div class="row"><label class="note"><input type="checkbox" id="gLeve" ${window.LEVE?'checked':''}> 🍃 Gráfico leve (para PC ou celular fraco)</label></div>
   <div class="sec">Perfil</div><div class="row"><label class="note"><input type="checkbox" id="mt" ${PROFILE.modoTeste?'checked':''}> Modo teste (liberar tudo)</label></div>
   <div class="row"><button class="btn" id="tpHome">📍 Voltar pra praça</button><button class="btn" id="fpsT">Mostrar FPS <kbd>F</kbd></button><button class="btn" id="rst">Restaurar perfil padrão</button></div>
   <div class="sec">Controles</div><div class="note">PC: <b>WASD/setas</b> andar · <b>Shift</b> correr · <b>E</b> interagir / entrar / sair do carro · <b>Espaço</b> freio de mão · <b>H</b> buzina · <b>M</b> mapa (clique num lugar pra marcar o GPS) · <b>Tab</b> menu.<br>Celular: arraste no lado esquerdo pra andar/dirigir; botões à direita.</div>
   <div class="sec">Integração The Club</div><div class="note">O mundo lê o perfil por <code>TheClubMundo.setProfile({casa, veiculos, roupas, acessorios, usando})</code> ou <code>postMessage({type:'theclub:profile', profile})</code>. Ao entrar num lugar, envia <code>{type:'theclub:enter', place}</code> pro jogo principal.</div>`;
   body.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{gameHour=+b.dataset.h;updateClock();toast('Horário alterado')});
+  $('gLeve').onchange=e=>{window.mudaLeve(e.target.checked);toast(e.target.checked?'Gráfico leve ligado':'Gráfico completo ligado')};
   $('mt').onchange=e=>{PROFILE.modoTeste=e.target.checked;saveProfile()};
   $('tpHome').onclick=()=>{if(player.inVeh){toast('Saia do veículo primeiro');return}spawnAtHome();closeAll()};
   $('fpsT').onclick=()=>fpsEl.classList.toggle('hidden');
@@ -2908,7 +2910,8 @@ addEventListener('message',e=>{const d=e.data;if(d&&d.type==='theclub:profile'&&
 // =====================================================================
 const parkedCars=[];
 let last=performance.now(),acc=0,frames=0,fpsT=0,hudT=0;const STEP=1/60;
-function loop(now){let dt=(now-last)/1000;last=now;if(dt>.25)dt=.25;gpPoll(dt);
+function loop(now){if(window.LEVE&&now-last<28){requestAnimationFrame(loop);return}   // gráfico leve: 30 quadros por segundo
+ let dt=(now-last)/1000;last=now;if(dt>.25)dt=.25;gpPoll(dt);
  if(MG){acc=0;mgTick(dt);frames++;fpsT+=dt;if(fpsT>=.5){fpsEl.textContent=Math.round(frames/fpsT)+' fps';frames=0;fpsT=0}requestAnimationFrame(loop);return}acc+=dt;let n=0;
  if(!menuOpen()){n=Math.min(5,Math.max(1,Math.ceil(dt/STEP-.05)));for(let i=0;i<n;i++)update(dt/n);acc=0}else acc=0;
  INT?renderInterior():render();frames++;fpsT+=dt;hudT+=dt;
@@ -2938,6 +2941,7 @@ addEventListener('DOMContentLoaded',()=>setTimeout(init,30));
 </script>
 <!-- THE CLUB: visual e ponte com o jogo (não fazem parte do arquivo do amigo) -->
 <link rel="stylesheet" href="theclub.css">
+<script src="/leve.js"></script>
 <script src="/natal.js"></script>
 <script src="theclub.js"></script>
 <script src="natal.js"></script>

@@ -355,3 +355,8 @@ html.natal .logo-natal::after {   /* gorro no logo */
 /* números de dinheiro legíveis: 0 cortado, dígitos largos e alinhados */
 .num, .input-money { font-family: var(--font-num), ui-monospace, monospace !important; font-variant-numeric: tabular-nums slashed-zero; letter-spacing: 0; text-transform: none; }
 .input-money { font-weight: 700; font-size: 1.15rem; letter-spacing: .02em; }
+
+/* ---------- GRÁFICO LEVE (src/lib/leve.ts): sem desfoque e sem animação que fica rodando à toa ---------- */
+html.leve *, html.leve *::before, html.leve *::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+html.leve .shell-top { background-color: #131c2f; }
+html.leve .logo-shine::after, html.leve :is(.ct-cloud, .ct-pulse, .tv-breathe, .tv-static, .decisive-glow, .pixel-idle-body) { animation: none !important; }

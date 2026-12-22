@@ -235,7 +235,7 @@ let flares = [], chao = [], festaWas = null, fAcc = {};
 const cada = (k, s, dt) => { fAcc[k] = (fAcc[k] || 0) + dt; if (fAcc[k] < s) return false; fAcc[k] = 0; return true; };
 const corCasa = () => { const k = KITS[CFG.kit[0]] || KITS[0]; return [k.a, k.b]; };
 // confete caindo nas faixas de fora das linhas laterais (em cima, perto da torcida, e embaixo)
-function sideConf(n, fall, x0) { const [a, b] = corCasa(); for (let i = 0; i < n && chao.length < 170; i++) { const top = Math.random() < .6, z = top ? -HZ - rnd(.3, 1.6) : HZ + rnd(.4, 5); chao.push({ x: x0 == null ? rnd(-HX - 5, HX + 5) : clamp(x0 + rnd(-14, 14), -HX - 5, HX + 5), z, y: fall ? rnd(2, 6) : 0, v: rnd(1.8, 3), w: rnd(0, 6), c: i & 1 ? b : a, r: Math.random() < .5 }); } }
+function sideConf(n, fall, x0) { const [a, b] = corCasa(); for (let i = 0; i < n && chao.length < (window.LEVE ? 40 : 170); i++) { const top = Math.random() < .6, z = top ? -HZ - rnd(.3, 1.6) : HZ + rnd(.4, 5); chao.push({ x: x0 == null ? rnd(-HX - 5, HX + 5) : clamp(x0 + rnd(-14, 14), -HX - 5, HX + 5), z, y: fall ? rnd(2, 6) : 0, v: rnd(1.8, 3), w: rnd(0, 6), c: i & 1 ? b : a, r: Math.random() < .5 }); } }
 // sinalizadores acesos na arquibancada (a maioria na torcida da casa)
 function acende(n) { const W = bg ? bg.width : 900; for (let i = 0; i < n; i++) { const home = Math.random() < .75; flares.push({ x: home ? rnd(24, W * .6) : rnd(W * .64, W - 24), y: rnd(14, TOP - 50), t: -rnd(0, 2), l: Math.max(2, WALK_T - M.t) + rnd(2, 6), s: rnd(0, 9) }); } }
 function torcida(dt) {
@@ -245,20 +245,21 @@ function torcida(dt) {
   if (walk) {
     if (festaWas !== 'walk') { chao = []; flares = []; acende(6 + lv * 6); }
     excite = Math.max(excite, 1.1);
-    if (lv && cada('wc', lv > 1 ? .05 : .08, dt)) { const [a, b] = corCasa(); for (let i = 0, n = lv > 1 ? 10 : 7; i < n; i++) fx.push({ conf: 1, x: rnd(0, 1), y: rnd(-.3, 0), t: 0, l: 4, v: rnd(.25, .5), w: rnd(0, 6), c: i & 1 ? b : a }); }   // jogo normal não tem confete
+    if (lv && cada('wc', lv > 1 ? .05 : .08, dt)) { const [a, b] = corCasa(); for (let i = 0, n = window.LEVE ? 1 : lv > 1 ? 10 : 7; i < n; i++) fx.push({ conf: 1, x: rnd(0, 1), y: rnd(-.3, 0), t: 0, l: 4, v: rnd(.25, .5), w: rnd(0, 6), c: i & 1 ? b : a }); }   // jogo normal não tem confete
     if (cada('wf', lv > 1 ? .35 : lv ? .7 : 1.3, dt)) fogos(lv > 1 ? 2 : 1, Math.random() < .75 ? 0 : 1);
   } else if (festaWas === 'walk') { fx = fx.filter(f => !f.conf); if (lv) sideConf(50 + lv * 12, true); }   // apitou: a chuva para, o confete assenta nas laterais
   festaWas = M.state;
 }
 function drawFlares() {
+  if (window.LEVE) return;
   for (const f of flares) { if (f.t < 0) continue; const X = Math.round(f.x - cam.rx), Y = Math.round(f.y - cam.ry), k = Math.min(1, f.t / .4) * Math.min(1, (f.l - f.t) / 1.5); if (X < -40 || X > VW + 40) continue;
     C.globalAlpha = k * .22; ell(X, Y, 18, 11, '#ff3d2e', true); C.globalAlpha = k * (.45 + Math.random() * .15); ell(X, Y, 8, 5, '#ff6a3c', true);      // a luz vermelha na galera
     for (let j = 0; j < 6; j++) { const a = (time * .45 + j / 6 + f.s) % 1, r = 2 + Math.round(a * 7); C.globalAlpha = k * .38 * (1 - a); ell(X + Math.round(Math.sin(f.s + a * 4) * a * 10), Y - 4 - Math.round(a * 40), r, r, '#c9ccd6', true); }   // fumaça subindo
     C.globalAlpha = k; R(X, Y - 1, 2, 3, '#fff6d0'); R(X - 1, Y - 2 + (Math.random() < .5 ? 0 : 1), 4, 1, '#ff9a3c'); C.globalAlpha = 1; }
 }
-const fogos = (n, t) => { const k = KITS[CFG.kit[t ?? 0]] || KITS[0]; for (let i = 0; i < n && fx.length < 460; i++) fx.push({ fw: 1, x: rnd(.06, .94), y: rnd(.06, .26), t: -rnd(0, .5), l: 1.25, c: [k.a, k.b, '#ffd23f', '#ffffff', '#ff5a5a'][i % 5] }); };
+const fogos = (n, t) => { const k = KITS[CFG.kit[t ?? 0]] || KITS[0]; for (let i = 0; i < n && fx.length < (window.LEVE ? 6 : 460); i++) fx.push({ fw: 1, x: rnd(.06, .94), y: rnd(.06, .26), t: -rnd(0, .5), l: 1.25, c: [k.a, k.b, '#ffd23f', '#ffffff', '#ff5a5a'][i % 5] }); };
 let fx = [], trail = [], ghosts = [], pops = [], marks = [], lines2 = [], msg = null, wipe = 0, flashT = 0, hitstop = 0, excite = 0;
-const puff = (x, z, n, cols, o = {}) => { for (let i = 0; i < n && fx.length < 420; i++) fx.push({ x: x + rnd(-.15, .15), z: z + rnd(-.1, .1), y: o.y || 0, vx: (o.dx || 0) + rnd(-1, 1) * (o.sp || 1), vz: (o.dz || 0) + rnd(-1, 1) * (o.sp || 1), vy: rnd(.3, 1) * (o.up ?? 2), l: rnd(.5, 1) * (o.l || .45), t: 0, c: cols[Math.random() * cols.length | 0], g: o.g ?? 9, s: o.s || 1 }); };
+const puff = (x, z, n, cols, o = {}) => { for (let i = 0; i < n && fx.length < (window.LEVE ? 60 : 420); i++) fx.push({ x: x + rnd(-.15, .15), z: z + rnd(-.1, .1), y: o.y || 0, vx: (o.dx || 0) + rnd(-1, 1) * (o.sp || 1), vz: (o.dz || 0) + rnd(-1, 1) * (o.sp || 1), vy: rnd(.3, 1) * (o.up ?? 2), l: rnd(.5, 1) * (o.l || .45), t: 0, c: cols[Math.random() * cols.length | 0], g: o.g ?? 9, s: o.s || 1 }); };
 const GRASS = ['#5fc26a', '#1d6b30', '#8a6a3a', '#2f8a42'], DUST = ['#d9e6c4', '#b8cf9e', '#e9f2da'];
 const TC = { pass: ['#ffffff', '#4cc9ff'], thru: ['#d8ff5a', '#47e584'], lob: ['#ffffff', '#ffd23f'], throw: ['#ffffff', '#ffffff'], shot: ['#fff3b0', '#ff9a3c'], hot: ['#fff3b0', '#ff3d2e'], curl: ['#ffffff', '#ff5ad0'], clear: ['#fff', '#fff'] };
 const pop = (s, x, z, c, k = 1) => pops.push({ s, x, z, c, k, t: 0 });
@@ -323,7 +324,7 @@ function drawPlayer(p) {
   if (a === 'dive') { const e = p.yaw > 1 || p.yaw < -1; d = p.dive.dir < 0 ? (e ? 3 : 5) : (e ? 1 : 7); spr = sprite(p, d, 'dive', f); C.drawImage(spr, x - AX, y - AY - Math.round(p.y * PY)); return; }
   if ((a === 'penteada' || a === 'corte' || a === 'elastico' || a === 'vaca') && p.skill.side < 0) { const m = (12 - d) % 8; spr = sprite(p, m, a, f); C.save(); C.translate(x, 0); C.scale(-1, 1); C.drawImage(spr, -AX - 1, y - AY); C.restore(); }   // drible para o outro lado = espelho
   else { spr = sprite(p, d, a, f); C.drawImage(spr, x - AX, y - AY - Math.round(p.y * PY)); }
-  if ((p.skill || p.boost > .15 || p.anim === 'volley') && !rep && Math.random() < .55) ghosts.push({ spr, x: p.x, z: p.z, t: 0, m: p.skill && p.skill.side < 0 && a !== 'pedalada' && a !== 'roleta' && a !== 'chapeu' && a !== 'lambreta' });
+  if ((p.skill || p.boost > .15 || p.anim === 'volley') && !rep && !window.LEVE && Math.random() < .55) ghosts.push({ spr, x: p.x, z: p.z, t: 0, m: p.skill && p.skill.side < 0 && a !== 'pedalada' && a !== 'roleta' && a !== 'chapeu' && a !== 'lambreta' });
 }
 function drawBall() {
   const b = ball, x = wx(b.x), y = wy(b.z) - Math.round(b.y * PY), q = Math.floor(b.spin) & 3; R(x - 2, y - 5, 5, 6, OUT); R(x - 3, y - 4, 7, 4, OUT); R(x - 1, y - 4, 3, 4, '#fff'); R(x - 2, y - 3, 5, 2, '#fff'); R(x + 1, y - 2, 1, 2, '#c3cada'); const s = [[-1, -4], [1, -3], [0, -2], [-2, -3]][q]; R(x + s[0], y + s[1], q === 2 ? 2 : 1, 1, '#2a2a38'); R(x + [1, -1, -1, 1][q], y + [-2, -2, -4, -2][q], 1, 1, '#2a2a38');
@@ -515,7 +516,8 @@ function update(dt) {
   if (crowdG && running) crowdG.gain.value = lerp(crowdG.gain.value, .05 + Math.min(1, excite) * .3 + (Math.abs(ball.x) > HX - 18 ? .05 : 0), .05);
 }
 function render() { if (running && ONL && ONL.room && ONL.room()) return overlay(); if (M.kv) kvWorld(); else world(); if (running) { if (MG) miniHud(); else hud(); if (M.kv) kvHud(); overlay(); } }
-function frame(now) { requestAnimationFrame(frame); let d = Math.min(.1, (now - last) / 1000); last = now; padUI(); if (paused) return; time += d; acc += d; let n = 0; while (acc >= DT && n++ < 5) { acc -= DT; update(DT); if (paused) break; } if (n >= 5) acc = 0; if (n) render(); }
+let desenhou = 0;   // gráfico leve: o jogo calcula 60x por segundo e desenha 30x
+function frame(now) { requestAnimationFrame(frame); let d = Math.min(.1, (now - last) / 1000); last = now; padUI(); if (paused) return; time += d; acc += d; let n = 0; while (acc >= DT && n++ < 5) { acc -= DT; update(DT); if (paused) break; } if (n >= 5) acc = 0; if (n && !(window.LEVE && now - desenhou < 28)) { desenhou = now; render(); } }
 function resize() { const dpr = devicePixelRatio || 1, w = innerWidth * dpr, h = innerHeight * dpr; const big = Math.max(1, Math.round(Math.min(h / 262, w / 420))); SC = CFG.cam || MG && !MGCAM[MG.id] ? big : Math.max(1, Math.min(big, Math.round(Math.min(h / 345, w / 600)))); VW = Math.ceil(w / SC); VH = Math.ceil(h / SC); cv.width = VW; cv.height = VH; cv.style.width = VW * SC / dpr + 'px'; cv.style.height = VH * SC / dpr + 'px'; C.imageSmoothingEnabled = false; if (bg && M) camera(0, true); }
 addEventListener('resize', resize);
 // tela cheia: no celular também deita a tela, quando o aparelho deixa

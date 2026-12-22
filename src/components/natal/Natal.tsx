@@ -2,16 +2,18 @@
 // Clima de Natal em todas as telas: neve caindo no fundo, pisca-pisca no topo e as cores da época (globals.css, html.natal).
 import { useEffect, useRef } from "react";
 import { useNatal } from "@/lib/natal";
+import { useLeve } from "@/lib/leve";
 
 const CORES = ["#ff4d5e", "#ffd23f", "#47e584", "#4cc9ff", "#ff8ad1"];
 
 export function Natal() {
-  const on = useNatal();
+  const on = useNatal(), leve = useLeve();   // gráfico leve: ficam as cores, saem a neve e as luzes piscando
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     document.documentElement.classList.toggle("natal", on);
+    document.documentElement.classList.toggle("leve", leve);
     const cv = ref.current, c = cv?.getContext("2d");
-    if (!on || !cv || !c) return;
+    if (!on || leve || !cv || !c) return;
     const P = 3;   // tamanho do pixel
     const tam = () => { cv.width = Math.ceil(innerWidth / P); cv.height = Math.ceil(innerHeight / P); };
     tam(); addEventListener("resize", tam);
@@ -24,8 +26,8 @@ export function Natal() {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) pinta(0);
     else { const loop = (n: number) => { raf = requestAnimationFrame(loop); if (document.hidden || n - ult < 50) return; ult = n; pinta(n / 1000); }; raf = requestAnimationFrame(loop); }
     return () => { cancelAnimationFrame(raf); removeEventListener("resize", tam); };
-  }, [on]);
-  if (!on) return null;
+  }, [on, leve]);
+  if (!on || leve) return null;
   return (
     <div aria-hidden="true">
       <canvas ref={ref} className="natal-neve" />
