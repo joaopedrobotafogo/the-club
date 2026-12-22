@@ -1,4 +1,5 @@
 "use client";
+import { worldTick } from "@/lib/game/leveBanco";
 import { useLive } from "@/components/layout/GameProvider";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -16,7 +17,7 @@ export function NextMatch({ clubId, seasonId }: { clubId: string; seasonId: stri
     let alive = true;
     (async () => {
       const sb = supabase();
-      await sb.rpc("world_tick");
+      await worldTick();
       const { data } = await sb.from("matches").select(MATCH_COLS).eq("season_id", seasonId).in("status", ["ao_vivo", "agendada"])
         .or(`home_club_id.eq.${clubId},away_club_id.eq.${clubId}`).order("status", { ascending: true }).order("scheduled_at").limit(1);
       const row = ((data as unknown as MatchRow[]) ?? [])[0] ?? null;

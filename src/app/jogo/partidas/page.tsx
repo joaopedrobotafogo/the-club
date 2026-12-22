@@ -5,6 +5,7 @@ import { CalendarClock, Play, Radio, Shuffle } from "lucide-react";
 import { useGame, useLive } from "@/components/layout/GameProvider";
 import { Empty, PageTitle, Toast } from "@/components/ui/bits";
 import { errMsg, supabase } from "@/lib/supabase/client";
+import { abaEscondida, worldTick } from "@/lib/game/leveBanco";
 import { compStyle, kickoffLabel, loadClubs, matchTag, MATCH_COLS, STAGE_NAME, type ClubLite, type MatchRow } from "@/lib/game/match";
 import { GameCalendar } from "@/components/game/GameCalendar";
 import { MatchCalendar } from "@/components/game/MatchCalendar";
@@ -25,8 +26,7 @@ export default function Partidas() {
 
   const load = useCallback(async () => {
     const sb = supabase();
-    await sb.rpc("world_tick");
-    const { data: a } = await sb.rpc("is_admin"); setAdmin(!!a);
+    await worldTick();
     if (!season) return;
     const [{ data: my }, { data: lv }] = await Promise.all([
       club ? sb.from("matches").select(MATCH_COLS).eq("season_id", season.id).or(`home_club_id.eq.${club.id},away_club_id.eq.${club.id}`).order("scheduled_at") : Promise.resolve({ data: [] }),
@@ -47,7 +47,9 @@ export default function Partidas() {
     setClubs(await loadClubs([...myRows, ...rr, ...((lv as unknown as MatchRow[]) ?? [])].flatMap((m) => [m.home_club_id, m.away_club_id])));
   }, [club, season, pulse]);
 
-  useEffect(() => { load(); const id = setInterval(load, 15000); return () => clearInterval(id); }, [load]);
+  useEffect(() => { void supabase().rpc("is_admin").then(({ data }) => setAdmin(!!data)); }, [world?.id]);
+  // os avisos ao vivo já recarregam a tela; isto é só uma garantia
+  useEffect(() => { void Promise.resolve().then(load); const id = setInterval(() => { if (!abaEscondida()) void load(); }, 60000); return () => clearInterval(id); }, [load]);
 
   async function rpc(fn: string, ok: string) {
     setBusy(true);

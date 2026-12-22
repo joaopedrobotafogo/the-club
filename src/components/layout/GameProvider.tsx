@@ -23,7 +23,7 @@ type GameState = {
 const Ctx = createContext<GameState | null>(null);
 
 /** Tempo real: assuntos que o banco avisa quando algo muda no save */
-export type LiveTopic = "mundo" | "jogadores" | "clubes" | "clube" | "escalacao" | "jogos" | "tabela" | "noticias" | "mercado" | "treino" | "dia";
+export type LiveTopic = "mundo" | "jogadores" | "clubes" | "clube" | "escalacao" | "jogos" | "tabela" | "noticias" | "mercado" | "treino" | "dia" | "social" | "chat";
 const LiveCtx = createContext<Record<string, number>>({});
 /** Número que muda quando um dos assuntos muda no save: ponha nas dependências do efeito que carrega a tela. */
 export function useLive(...topics: LiveTopic[]) {
@@ -92,8 +92,8 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     if (!worldId || !s.user) return;
     const sb = supabase();
     const ch = sb.channel(`save-${worldId}`)
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "live_pulse", filter: `world_id=eq.${worldId}` }, (msg) => {
-        const row = msg.new as { topic: string; club_id: string | null };
+      .on("broadcast", { event: "pulso" }, (msg) => {   // enviado pelo banco (live_emit); não usa postgres_changes, que pesava no banco
+        const row = msg.payload as { topic: string; club_id: string | null };
         if (row.club_id && row.club_id !== myClub) return;   // assunto de outro clube
         pend.current.add(row.topic);
         if (!flushT.current) flushT.current = setTimeout(() => {

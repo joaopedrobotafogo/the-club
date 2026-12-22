@@ -6,7 +6,7 @@ import { Grand_Hotel } from "next/font/google";
 import {
   Heart, MessageCircle, ImagePlus, Send, Trash2, X, ArrowLeft, Plus, ChevronDown, Home, Search, Clapperboard,
   Bookmark, SquarePlus, Grid3x3, Signal, MoreHorizontal } from "lucide-react";
-import { useGame } from "@/components/layout/GameProvider";
+import { useGame, useLive } from "@/components/layout/GameProvider";
 import { PixelPlayer } from "@/components/pixel/PixelPlayer";
 import { Toast } from "@/components/ui/bits";
 import { errMsg, supabase, SUPABASE_URL } from "@/lib/supabase/client";
@@ -108,12 +108,8 @@ export function ClubgramApp({ embedded = false }: { embedded?: boolean }) {
     setPeople(Object.fromEntries(all.map((p) => [p.id, p])));
     setHumans((hu as Lite[]) ?? []);
   }, [me, profile]);
-  useEffect(() => { void Promise.resolve().then(load); }, [load]);
-  useEffect(() => {
-    const sb = supabase();
-    const ch = sb.channel("resenha").on("postgres_changes", { event: "INSERT", schema: "public", table: "social_posts" }, () => load()).subscribe();
-    return () => { sb.removeChannel(ch); };
-  }, [load]);
+  const pulse = useLive("social");   // post novo no save
+  useEffect(() => { void Promise.resolve().then(load); }, [load, pulse]);
   useEffect(() => { scroller.current?.scrollTo({ top: 0 }); }, [profile, view]);
 
   async function like(id: number, only = false) {

@@ -7,7 +7,8 @@ import { errMsg, supabase } from "@/lib/supabase/client";
 
 export type Votacao = { humanos: number; online: number; votos: number; meu: 1 | 3 | null; nomes: string[]; passou: number; aviso: string | null; rodada_votos?: number; rodada_meu?: boolean };
 
-const CALMO = 15000;     // o banco considera online quem apareceu nos últimos 40 s
+const SOZINHO = 60000;   // save de um jogador só: não tem votação
+const CALMO = 20000;     // o banco considera online quem apareceu nos últimos 40 s
 const VOTANDO = 5000;    // com voto em andamento, atualiza mais rápido
 const ouvintes = new Set<(v: Votacao | null) => void>();
 let ultima = 0;          // quando foi a última consulta
@@ -39,7 +40,7 @@ export function useVotacao() {
     ouvintes.add(setV);
     void Promise.resolve().then(() => votar(null));
     const t = setInterval(() => {
-      const espera = ultimo && (ultimo.votos > 0 || (ultimo.rodada_votos ?? 0) > 0) ? VOTANDO : CALMO;
+      const espera = ultimo && (ultimo.votos > 0 || (ultimo.rodada_votos ?? 0) > 0) ? VOTANDO : ultimo && ultimo.humanos < 2 ? SOZINHO : CALMO;
       if (Date.now() - ultima >= espera - 500) void votar(null);
     }, VOTANDO);
     return () => { ouvintes.delete(setV); clearInterval(t); };

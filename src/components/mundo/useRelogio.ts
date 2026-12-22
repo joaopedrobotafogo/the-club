@@ -1,7 +1,8 @@
 "use client";
-// Relógio da cidade (tempo real, cada jogador no seu ritmo): a cidade anda o relógio sozinha; a cada 30 s confere com o banco.
+// Relógio da cidade (tempo real, cada jogador no seu ritmo): a cidade anda o relógio sozinha; a cada 1 min confere com o banco.
 import { useCallback, useEffect, type RefObject } from "react";
 import { useLive } from "@/components/layout/GameProvider";
+import { abaEscondida } from "@/lib/game/leveBanco";
 import { supabase } from "@/lib/supabase/client";
 
 export function useRelogio(frame: RefObject<HTMLIFrameElement | null>, meId: string | undefined) {
@@ -13,8 +14,10 @@ export function useRelogio(frame: RefObject<HTMLIFrameElement | null>, meId: str
   useEffect(() => {
     if (!meId) return;
     void Promise.resolve().then(atualizar);
-    const t = setInterval(() => void atualizar(), 30000);
-    return () => clearInterval(t);
+    const t = setInterval(() => { if (!abaEscondida()) void atualizar(); }, 60000);
+    const voltou = () => { if (!abaEscondida()) void atualizar(); };
+    document.addEventListener("visibilitychange", voltou);
+    return () => { clearInterval(t); document.removeEventListener("visibilitychange", voltou); };
   }, [meId, live, atualizar]);
   return atualizar;
 }

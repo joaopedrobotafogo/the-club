@@ -13,6 +13,7 @@ import { Crest } from "@/components/club/Crest";
 import { MatchCalendar } from "@/components/game/MatchCalendar";
 import { useVotacao } from "@/components/game/useVotacao";
 import { errMsg, supabase } from "@/lib/supabase/client";
+import { abaEscondida, buscarCalendario } from "@/lib/game/leveBanco";
 import { compStyle, gameDateLabel, loadClubs, MATCH_COLS, STAGE_NAME, type ClubLite, type MatchRow } from "@/lib/game/match";
 
 export type Calendar = {
@@ -45,7 +46,7 @@ export function GameCalendar({ compact = false, demo }: { compact?: boolean; /**
   const { v, votar } = useVotacao();
 
   const load = useCallback(async () => {
-    const { data, error } = await supabase().rpc("game_calendar");
+    const { data, error } = await buscarCalendario();
     if (!error) setCal(data as Calendar);
   }, []);
   useEffect(() => { if (!demo) void Promise.resolve().then(load); }, [load, world?.game_date, demo]);
@@ -59,7 +60,7 @@ export function GameCalendar({ compact = false, demo }: { compact?: boolean; /**
   // durante a rodada ao vivo, confere quando acaba
   useEffect(() => {
     if (!cal?.live) return;
-    const id = setInterval(load, 15000);
+    const id = setInterval(() => { if (!abaEscondida()) void load(); }, 30000);
     return () => clearInterval(id);
   }, [cal?.live, load]);
   const oppId = cal?.next?.opp;

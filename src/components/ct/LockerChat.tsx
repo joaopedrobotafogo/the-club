@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Send, Megaphone, Reply, X } from "lucide-react";
-import { useGame, homeKit } from "@/components/layout/GameProvider";
+import { useGame, useLive, homeKit } from "@/components/layout/GameProvider";
 import { PixelPlayer } from "@/components/pixel/PixelPlayer";
 import { Crest } from "@/components/club/Crest";
 import { Empty, Toast } from "@/components/ui/bits";
@@ -18,6 +18,7 @@ export function LockerChat() {
   const [reply, setReply] = useState<Msg | null>(null);
   const [official, setOfficial] = useState(false);
   const [toast, setToast] = useState<{ t: "ok" | "erro"; m: string } | null>(null);
+  const pulse = useLive("chat"), clubId = club?.id;
   const bottom = useRef<HTMLDivElement>(null);
   const canAnnounce = myRoles.some((r) => ["presidente", "diretor", "treinador"].includes(r));
 
@@ -27,12 +28,17 @@ export function LockerChat() {
     sb.from("players").select("*").eq("club_id", club.id).then(({ data }: { data: Player[] | null }) => setPeople(Object.fromEntries((data ?? []).map((p) => [p.id, p]))));
     sb.from("locker_messages").select("*").eq("club_id", club.id).order("created_at", { ascending: false }).limit(150)
       .then(({ data }: { data: Msg[] | null }) => setMsgs((data ?? []).reverse()));
-    const ch = sb.channel(`vestiario-${club.id}`)
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "locker_messages", filter: `club_id=eq.${club.id}` },
-        (p: { new: Msg }) => setMsgs((m) => (m.some((x) => x.id === p.new.id) ? m : [...m, p.new])))
-      .subscribe();
-    return () => { sb.removeChannel(ch); };
   }, [club]);
+  // mensagem nova no vestiário: busca só as últimas
+  useEffect(() => {
+    if (!clubId || !pulse) return;
+    let vivo = true;
+    supabase().from("locker_messages").select("*").eq("club_id", clubId).order("created_at", { ascending: false }).limit(20)
+      .then(({ data }: { data: Msg[] | null }) => {
+        if (vivo) setMsgs((m) => { const tem = new Set(m.map((x) => x.id)); const novas = (data ?? []).filter((x) => !tem.has(x.id)).reverse(); return novas.length ? [...m, ...novas] : m; });
+      });
+    return () => { vivo = false; };
+  }, [clubId, pulse]);
 
   useEffect(() => { const el = bottom.current?.parentElement; if (el) el.scrollTop = el.scrollHeight; }, [msgs.length]);
   const byId = useMemo(() => Object.fromEntries(msgs.map((m) => [m.id, m])), [msgs]);
