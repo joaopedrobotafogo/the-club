@@ -2851,7 +2851,7 @@ function openPhone(){if(PH.open||MG)return;PH.open=true;PH.hov=-1;phDraw();$('ph
 function closePhone(){if(!PH.open)return;PH.open=false;$('phone').classList.remove('open');$('bCel').classList.remove('on');clearInterval(PH.iv)}
 function togglePhone(){PH.open?closePhone():openPhone()}
 $('bCel').onclick=e=>{e.currentTarget.blur();togglePhone()};
-$('bFull').onclick=()=>{const d=document;if(!d.fullscreenElement&&!d.webkitFullscreenElement){const el=d.documentElement,rq=el.requestFullscreen||el.webkitRequestFullscreen;if(rq){const pr=rq.call(el);if(pr&&pr.then)pr.then(()=>{try{screen.orientation.lock('landscape').catch(()=>{})}catch(_){}}).catch(()=>{})}}else{(d.exitFullscreen||d.webkitExitFullscreen).call(d)}};
+if(!document.documentElement.requestFullscreen&&!document.documentElement.webkitRequestFullscreen)$('bFull').remove();else $('bFull').onclick=()=>{const d=document;if(!d.fullscreenElement&&!d.webkitFullscreenElement){const el=d.documentElement,rq=el.requestFullscreen||el.webkitRequestFullscreen;if(rq){const pr=rq.call(el);if(pr&&pr.then)pr.then(()=>{try{screen.orientation.lock('landscape').catch(()=>{})}catch(_){}}).catch(()=>{})}}else{(d.exitFullscreen||d.webkitExitFullscreen).call(d)}};
 // ---------- controle (gamepad) ----------
 const gp={act:false,x:0,y:0,rt:0,lt:0,run:false,hand:false,prev:[],cx:0,cy:0,cur:false,lastUse:0,down:null};
 const gpEl=document.createElement('div');gpEl.id='gpc';document.body.appendChild(gpEl);

@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, Gamepad2, Maximize2, Volume2, VolumeX, Trophy } from "lucide-react";
 import { useGame } from "@/components/layout/GameProvider";
+import { useTelaCheia } from "@/components/match/useTelaCheia";
 import { errMsg, supabase } from "@/lib/supabase/client";
 import { loadClubs } from "@/lib/game/match";
 import { buildFutTeam, futConfig, type FutConfig } from "@/lib/game/acao";
@@ -84,7 +85,7 @@ export default function Racha() {
   }, [cfg, setup, me, rival, sound, toGame, refresh]);
   useEffect(() => { toGame({ t: "sound", on: sound }); }, [sound, toGame]);
 
-  const full = () => { const el = frame.current; if (el?.requestFullscreen) void el.requestFullscreen().catch(() => {}); el?.focus(); };
+  const { abrir: full, sair, classe } = useTelaCheia(frame);
   const coachOnly = me?.career === "treinador";
 
   return (
@@ -106,8 +107,9 @@ export default function Racha() {
 
       {cfg && setup && (
         <section className="panel overflow-hidden">
-          <iframe key={setup.session} ref={frame} src="/pixel-fut/index.html?online=1" title="Racha" className="block aspect-[16/9] w-full border-0 bg-ink"
+          <iframe key={setup.session} ref={frame} src="/pixel-fut/index.html?online=1" title="Racha" className={classe}
             allow="fullscreen; gamepad; autoplay" onLoad={() => frame.current?.focus()} />
+          {sair}
           <div className="flex flex-wrap items-center gap-2 border-t-2 border-ink bg-panel2 px-3 py-2 text-xs">
             <span className="font-bold">{club?.short_name} x {rival}</span>
             <span className="text-muted">• racha {3 - setup.left} de 2 hoje</span>

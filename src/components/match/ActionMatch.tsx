@@ -8,6 +8,7 @@ import { AcaoNet, type FutInput } from "@/lib/game/acaoNet";
 import { buildFutTeam, futBench, futConfig, futForm, futLook, type FutTeam, type MatchFut } from "@/lib/game/acao";
 import { Crest } from "@/components/club/Crest";
 import { TeamTactics } from "@/components/match/TeamTactics";
+import { useTelaCheia } from "@/components/match/useTelaCheia";
 import type { ClubLite } from "@/lib/game/match";
 import type { Player } from "@/lib/game/types";
 import type { KitDesign } from "@/lib/game/pixel";
@@ -279,16 +280,17 @@ export function ActionMatch(props: {
 
   useEffect(() => { toGame({ t: "sound", on: sound }); }, [sound, toGame]);
 
-  const full = () => { const el = frame.current; if (el?.requestFullscreen) void el.requestFullscreen().catch(() => {}); el?.focus(); };
+  const { abrir: full, sair, classe } = useTelaCheia(frame);
   const friendNames = friends.map((p) => players[p]?.nickname).filter(Boolean);
 
   if (!teams) return <div className="grid aspect-[16/9] place-items-center bg-ink text-sm text-muted">Montando os times…</div>;
   return (
     <div className="relative bg-ink">
       {role ? (
-        <iframe key={gen} ref={frame} src="/pixel-fut/index.html?online=1" title="Partida jogada" className="block aspect-[16/9] w-full border-0"
+        <iframe key={gen} ref={frame} src="/pixel-fut/index.html?online=1" title="Partida jogada" className={classe}
           allow="fullscreen; gamepad; autoplay" onLoad={() => frame.current?.focus()} />
       ) : <div className="grid aspect-[16/9] place-items-center text-sm text-muted">Entrando em campo…</div>}
+      {sair}
       <div className="flex flex-wrap items-center gap-2 border-t-2 border-ink bg-panel2 px-3 py-2 text-xs">
         <span className="flex items-center gap-1 font-bold">
           <Gamepad2 size={14} className="text-gold" />

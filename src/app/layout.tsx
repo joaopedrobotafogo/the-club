@@ -16,6 +16,7 @@ export const metadata: Metadata = {
   description: "Seu jogador, seu clube, sua história no futebol. Fut7 com os amigos.",
   applicationName: "The Club",
   appleWebApp: { capable: true, title: "The Club", statusBarStyle: "black-translucent" },
+  other: { "apple-mobile-web-app-capable": "yes" },   // iPhones mais antigos só entendem este nome
 };
 
 export const viewport: Viewport = {

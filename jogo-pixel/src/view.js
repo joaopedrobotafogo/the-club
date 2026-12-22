@@ -417,10 +417,18 @@ const isX = () => /xbox|xinput|045e|microsoft/i.test(padId);
 const NM = () => dev === 'touch' ? ['PASSE', 'CHUTE', 'ENFIADA P/ CIMA'] : dev === 'pad' ? isX() ? ['A', 'X', 'B'] : ['X', 'QUADRADO', 'BOLA'] : ['BOTAO DIREITO', 'CLIQUE', 'Q'];
 function hint() { const [a, k, i] = NM(), v = CFG.assist ? 'aperte' : 'segure', f = CFG.assist ? '' : ' e solte', t = M.set && M.set.type; return M.state === 'kickoff' ? `${v} ${a}${f}` : t === 'throw' ? `mire, ${v} ${a}${f}` : t === 'pen' ? `mire, ${v} ${k}${f}` : `mire e ${v}: ${a} passe  ${i} cruza  ${k} chuta`; }
 // controle: X passa, quadrado chuta (R1 + quadrado = colocado), triângulo enfia, bola lança, R2 corre, R3 pedalada, L1 lambreta. Sem a bola: L2 marca, R2 + quadrado carrinho
+// eixo travado (controle virtual, drift ou volante parado num valor) não pode andar sozinho nem tirar o teclado:
+// o repouso de cada eixo é o primeiro valor lido; só conta quando sai dele, e volta a 0 quando o analógico centraliza
+const padRest = {};
+function eixo(g, i) { const v = g.axes[i] || 0, k = g.index + ':' + i; if (!(k in padRest) || Math.abs(v) < .15) padRest[k] = Math.abs(v) < .15 ? 0 : v; return Math.abs(v - padRest[k]) > .25 ? v : 0; }
+// botão que já vem apertado quando o controle aparece (controle preso embaixo de algo, Bluetooth com estado velho)
+// fica ignorado até ser solto uma vez
+const padPreso = {};
+function botao(g, i) { const q = g.buttons[i], on = !!q && (q.pressed || q.value > .3), k = g.index + ':' + i; if (!(k in padPreso) || !on) padPreso[k] = on; return on && !padPreso[k]; }
 function padRead() {
-  const g = navigator.getGamepads && [...navigator.getGamepads()].find(Boolean); if (!g) return null; padId = g.id;
-  const sw = g.mapping !== 'standard' && /sony|054c|wireless controller|dualshock|playstation/i.test(g.id), b = i => { const q = g.buttons[i]; return !!q && (q.pressed || q.value > .3); };
-  return { x: g.axes[0] || 0, z: g.axes[1] || 0, d: [b(12), b(13), b(14), b(15)], J: b(0), I: b(1), K: b(sw ? 3 : 2), L: b(sw ? 2 : 3), LAM: b(4), R1: b(5), PED: b(11), L2: b(6), R2: b(7), ST: b(9) };
+  const gs = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean) : [], g = gs.find(q => q.mapping === 'standard') || gs[0]; if (!g) return null; padId = g.id;
+  const sw = g.mapping !== 'standard' && /sony|054c|wireless controller|dualshock|playstation/i.test(g.id), b = i => botao(g, i);
+  return { x: eixo(g, 0), z: eixo(g, 1), d: [b(12), b(13), b(14), b(15)], J: b(0), I: b(1), K: b(sw ? 3 : 2), L: b(sw ? 2 : 3), LAM: b(4), R1: b(5), PED: b(11), L2: b(6), R2: b(7), ST: b(9) };
 }
 function padUI() {       // menu, pausa e replay pelo controle
   const g = padRead(); if (!g) return; const hit = k => g[k] && !pad[k]; if (menuPad(g, hit)) { pad = g; return; }
@@ -431,7 +439,7 @@ function readIn() {
   let x = (dn.r ? 1 : 0) - (dn.l ? 1 : 0), z = (dn.d ? 1 : 0) - (dn.u ? 1 : 0); if (x && z) { x *= .707; z *= .707; } let sp = !!dn.sh || !!tch.run; if (st.id != null) { x = st.x; z = st.z; }
   const g = padRead();
   if (g) {
-    if (hyp(g.x, g.z) > .25) { x = g.x; z = g.z; dev = 'pad'; } else if (g.d.some(Boolean)) { x = g.d[3] - g.d[2]; z = g.d[1] - g.d[0]; if (x && z) { x *= .707; z *= .707; } dev = 'pad'; }
+    if (!(dn.u || dn.d || dn.l || dn.r) && st.id == null && hyp(g.x, g.z) > .25) { x = g.x; z = g.z; dev = 'pad'; } else if (!(dn.u || dn.d || dn.l || dn.r) && g.d.some(Boolean)) { x = g.d[3] - g.d[2]; z = g.d[1] - g.d[0]; if (x && z) { x *= .707; z *= .707; } dev = 'pad'; }
     if (g.R2) sp = true; IN.x = x; IN.z = z; IN.sprint = sp;
     for (const k of ['J', 'I', 'L', 'LAM', 'PED']) { if (g[k] && !pad[k]) { dev = 'pad'; if (k !== 'J' || mine() || coming()) press(k); } if (!g[k] && pad[k] && k !== 'J') release(k); if (k === 'J' && !g.J && pad.J) { release('J'); if (g.L2) IN.held.J = 1; } }
     // R1 segurado + quadrado: chute colocado
