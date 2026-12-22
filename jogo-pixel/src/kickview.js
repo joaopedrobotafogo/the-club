@@ -62,16 +62,22 @@ function kvWarm() {
     for (let z = Math.min(z0, z1); z <= Math.max(z0, z1); z += z < 3.5 ? .5 : 1) for (let i = 0; i < 8; i++) kv.warm.push([d16(ya), 'run', i, z]); for (let i = 0; i < 7; i++) kv.warm.push([d16(kv.a), 'kick', i, z1], [d16(ya), 'kick', i, z1]); }
   const q = kv.warm.pop(); if (q) kvSpr(t, ...q);
 }
-function kvPlayer(p) {
-  const [x, y, s, f] = kp(p.x, 0, p.z); if (f < 2 || x < -s * 2 || x > VW + s * 2) return; const Z = zOf(s); let [a, fr] = look(p), rel = p.yaw - Math.atan2(KC.F[1], KC.F[0]) - Math.PI / 2, dir = ((Math.round(rel / (TAU / 16)) % 16) + 16) % 16 / 2;
+function kvQuadro(p, s) {
+  const Z = zOf(s); let [a, fr] = look(p), rel = p.yaw - Math.atan2(KC.F[1], KC.F[0]) - Math.PI / 2, dir = ((Math.round(rel / (TAU / 16)) % 16) + 16) % 16 / 2;
   if (p === M.taker && M.kv.run && a !== 'kick') { a = 'run'; fr = p.ph * 8 | 0; } if (p.wl && M.state === 'set') { a = 'sad'; fr = 0; }
   if (p === M.kv.gk && !p.dive && a === 'idle') { a = 'jockey'; fr = time * 4 & 3; }
-  if (a === 'dive') { const right = p.dive.dir * KC.r[1] > 0, away = Math.abs(dir - 6) < 2; dir = away ? 6 : 2; if (right !== away) a = 'diveN'; }
-  C.drawImage(kvSpr(p, dir, a, fr, Z), Math.round(x - AX * Z), Math.round(y - AY * Z - p.y * s));
+  if (p.dive && a.startsWith('dive')) { const right = p.dive.dir * KC.r[1] > 0, away = Math.abs(dir - 6) < 2; dir = away ? 6 : 2; if (right !== away) a += 'N'; const g = kp(p.x, 0, p.z), b = kp(ball.x, ball.y + .16, ball.z); a = mira(p, a, fr, dir, b[0] - g[0], g[1] - p.y * g[2] - b[1], Z); }
+  return [kvSpr(p, dir, a, fr, Z), Z];
+}
+function kvPlayer(p) {
+  const [x, y, s, f] = kp(p.x, 0, p.z); if (f < 2 || x < -s * 2 || x > VW + s * 2) return; const [spr, Z] = kvQuadro(p, s);
+  C.drawImage(spr, Math.round(x - AX * Z), Math.round(y - AY * Z - p.y * s));
 }
 function kvShadow(x, z, w, h = 0) { const [sx, sy, s] = kp(x, 0, z), k = 1 / (1 + h * .35), rx = Math.round(w * s * k), ry = Math.max(1, Math.round(rx * KC.h / kp(x, 0, z)[3] * .9)); if (rx < 400) ell(Math.round(sx), Math.round(sy), rx, ry, '#08240f66', true); }
 function kvBall() {
-  const b = ball, [x, y, s] = kp(b.x, b.y + .16, b.z), r = Math.max(2, Math.round(s * .17)), X = Math.round(x), Y = Math.round(y); ell(X, Y, r + 1, r + 1, OUT, true); ell(X, Y, r, r, '#fff', true);
+  const b = ball; let [x, y, s] = enc ? kp(enc.de[0], enc.de[1] + .16, enc.de[2]) : kp(b.x, b.y + .16, b.z);
+  if (enc) { const p = enc.p, g = kp(p.x, 0, p.z), [spr, Z] = kvQuadro(p, g[2]), h = spr.hd, q = encK(); x = lerp(x, g[0] + (h[0][0] + h[1][0]) / 2 * Z, q); y = lerp(y, g[1] - p.y * g[2] - (h[0][1] + h[1][1]) / 2 * Z, q); s = lerp(s, g[2], q); }
+  const r = Math.max(2, Math.round(s * .17)), X = Math.round(x), Y = Math.round(y); ell(X, Y, r + 1, r + 1, OUT, true); ell(X, Y, r, r, '#fff', true);
   const q = b.spin * .9; C.fillStyle = '#2a2a38'; const w = Math.max(1, Math.round(r * .5)); for (const [u, v] of [[0, 0], [1.9, 1.1], [-1.9, -.6], [.6, 2.6], [-.8, -2.4]]) { const yy = Math.sin(v + q), c = Math.cos(v + q); if (c < -.1) continue; const px = Math.sin(u) * .75 * r, py = yy * .75 * r; if (hyp(px, py) < r - w * .4) C.fillRect(Math.round(X + px - w / 2), Math.round(Y + py - w / 2), w, Math.max(1, Math.round(w * Math.max(.4, c)))); }
   if (r > 4) { C.globalAlpha = .25; ell(X, Y + Math.round(r * .55), Math.round(r * .7), Math.max(1, Math.round(r * .3)), '#1a2740', true); C.globalAlpha = 1; R(X - r * .45, Y - r * .55, Math.max(1, r * .25 | 0), Math.max(1, r * .25 | 0), '#fff'); }
 }
@@ -85,7 +91,7 @@ function kvWorld() {
   for (const p of P) { const e = kp(p.x, 0, p.z); if (e[3] > 2) kvShadow(p.x, p.z, p.dive ? .75 : .42, p.y); } kvShadow(ball.x, ball.z, .17, ball.y);
   if (!KC.keep) { net(); if (inside) kvBall(); kvPosts(gs, C); }
   if (M.state === 'set' && !kv.run) { kvWarm(); if (kv.me === 'tk') kvAim(); }
-  const L = P.map(p => [kp(p.x, 0, p.z)[3], () => kvPlayer(p)]); if (!inside) L.push([kp(ball.x, 0, ball.z)[3], () => { kvTrail(); kvBall(); }]); L.sort((a, b) => b[0] - a[0]); for (const l of L) l[1]();
+  maos(); const L = P.map(p => [kp(p.x, 0, p.z)[3], () => kvPlayer(p)]); if (!inside) L.push([enc ? kp(enc.p.x, 0, enc.p.z)[3] - .1 : kp(ball.x, 0, ball.z)[3], () => { kvTrail(); kvBall(); }]); L.sort((a, b) => b[0] - a[0]); for (const l of L) l[1]();
   if (KC.keep) { if (inside) kvBall(); net(); kvPosts(gs, C); }
   for (const f of fx) { if (f.conf) continue; const [x, y, s, d] = kp(f.x, f.y, f.z), k = f.t / f.l; if (d < 1.5) continue; if (f.ring) { const r = Math.round((2 + f.r * k) * s / 14); C.globalAlpha = 1 - k; ell(Math.round(x), Math.round(y), r, r, f.c); C.globalAlpha = 1; } else { const w = Math.max(1, Math.round(s * .05 * (k < .6 ? 1.4 : 1))); R(x, y, w, w, f.c); } }
   if (kv.me === 'gk' && kv.tip && !ball.owner) { const [x, y, s] = kp(kv.gx, kv.tip.y, kv.tip.z), r = Math.round(s * (.22 + .5 * clamp(1 - kv.shot / kv.tip.t, 0, 1))); for (const [k, c] of [[2, OUT], [0, '#ffd23f'], [1, '#ffd23f']]) ell(Math.round(x), Math.round(y), r + k, r + k, c); }

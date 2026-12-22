@@ -20,8 +20,9 @@ function stepLines(dt) {
 }
 // bandeira quadriculada: abaixada na corrida, em pé no impedimento, deitada no lateral
 function drawLinesman(L) {
-  const x = wx(L.x), y = wy(L.z), a = L.anim; ell(x + 1, y, 6, 3, '#08240f66', true); if (!a) flagAt(x - 5 * L.h, y - 13, (L.vx > .5 ? -1 : 1) * 3, 9, false); drawPlayer(L);
-  if (a === 'flag') flagAt(x - 5 * L.h, y - 30, 0, -17, true); else if (a) { const s = (a === 'flagR') === (L.h < 0) ? 1 : -1; flagAt(x + s * 10, y - 21, s * 14, -3, true); }
+  const x = wx(L.x), y = wy(L.z), a = L.anim; ell(x + 1, y, 6, 3, '#08240f66', true); drawPlayer(L);
+  const [mx, my] = maoDe(L, a === 'flagL' ? 0 : 1);       // a bandeira sai sempre da mão que está desenhada
+  if (a === 'flag') flagAt(mx, my, 0, -15, true); else if (a) { const s = mx < x ? -1 : 1; flagAt(mx, my, s * 13, -3, true); } else flagAt(mx, my, (L.vx > .5 ? -1 : 1) * 3, 9, false);
 }
 function flagAt(x, y, dx, dy, big) {
   const n = Math.max(Math.abs(dx), Math.abs(dy)), ex = x + dx, ey = y + dy; for (let i = 0; i <= n; i++) R(x + dx * i / n - 1, y + dy * i / n - 1, 3, 3, OUT); for (let i = 0; i <= n; i++) R(x + dx * i / n, y + dy * i / n, 1, 1, '#e8edf5');

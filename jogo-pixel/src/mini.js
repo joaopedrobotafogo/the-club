@@ -88,7 +88,7 @@ function kvStrike() {
 function kvPlay(dt) {
   kvRead(); const kv = M.kv, gk = kv.gk; kv.shot += dt; go(M.taker, 0, 0);
   for (const p of kv.wall) if (p.jt != null && (p.jt -= dt) <= 0) { p.jt = null; p.vy = rnd(2.6, 3.1); p.y = .01; }
-  if (kv.gd && !gk.dive) { const g = kv.gd; go(gk, 0, 0); M.shot = null; gk.hold || (gk.kcd = Math.max(gk.kcd, 0)); if (!g.stay && (g.t -= dt) <= 0) { const need = g.ok ? Math.abs(g.z - gk.z) : rnd(1.8, 3), sp = clamp((need - 1.2) / .34, 1.2, 5.6); gk.dive = { t: 0, rx: clamp(need - sp * .34, .5, 1.65), dir: g.dir, ay: g.ok ? clamp(g.y + gauss() * .35, .25, 2.2) : rnd(.4, 1.6), rad: .43 }; gk.vx = 0; gk.vz = g.dir * sp; if (gk.dive.ay > 1.1) { gk.vy = 2.6; gk.y = .02; } kv.gd = null; ev('dive', { p: gk, x: gk.x, z: gk.z }); } }
+  if (kv.gd && !gk.dive) { const g = kv.gd; go(gk, 0, 0); M.shot = null; gk.hold || (gk.kcd = Math.max(gk.kcd, 0)); if (!g.stay && (g.t -= dt) <= 0) { const need = g.ok ? Math.abs(g.z - gk.z) : rnd(1.8, 3), sp = clamp((need - 1.2) / .34, 1.2, 5.6); gk.dive = pulo({ t: 0, rx: clamp(need - sp * .34, .5, 1.65), dir: g.dir, ay: g.ok ? clamp(g.y + gauss() * .35, .25, 2.2) : rnd(.4, 1.6), rad: .43 }); gk.vx = 0; gk.vz = g.dir * sp; if (gk.dive.ay > 1.1) { gk.vy = 2.6; gk.y = .02; } kv.gd = null; ev('dive', { p: gk, x: gk.x, z: gk.z }); } }
   if (kv.kc) {
     if (!gk.dive && gk.stun <= 0 && !gk.hold) kvKeep(gk);
     if (!ball.owner && !ball.inNet) { if (!kv.cross) { const q = kv.tg.path[kv.tg.path.length - 1]; kv.cross = { z: q[2], y: q[1], t: kv.tg.t }; } if (kv.shot > (kv.react ?? .25)) kv.tip = kv.cross; } else kv.tip = null;
@@ -100,7 +100,7 @@ function kvKeep(p) { const kv = M.kv, w = kv.kx * kv.d * -1; go(p, 0, Math.abs(k
 function kvDive() {
   const kv = M.kv, p = kv.gk; if (p.dive || p.stun > 0 || p.hold > 0 || !kv.run && !kv.shot) return;
   const c = kv.shot ? { z: kv.tg.tz, y: kv.tg.ty } : null, dir = Math.abs(kv.kx) > .2 ? sgn(-kv.kx * kv.d) : c ? sgn(c.z - p.z || 1) : 1, left = c ? Math.max(.1, kv.tg.t - kv.shot) : .6, need = c && sgn(c.z - p.z || 1) === dir ? Math.abs(c.z - p.z) : 2.2;
-  const sp = clamp((need - 1.15) / left, .8, [5.2, 4.7, 4.3][CFG.level]), hi = kv.kz < -.35 ? 1.9 : kv.kz > .35 ? .4 : null; p.dive = { t: 0, rx: clamp(need - sp * Math.min(left, .5), .6, 1.75), dir, ay: hi != null && c ? lerp(hi, c.y, .6) : c ? clamp(lerp(1, c.y, .75), .3, 2.2) : hi ?? 1, rad: [.6, .48, .4][CFG.level] };
+  const sp = clamp((need - 1.15) / left, .8, [5.2, 4.7, 4.3][CFG.level]), hi = kv.kz < -.35 ? 1.9 : kv.kz > .35 ? .4 : null; p.dive = pulo({ t: 0, rx: clamp(need - sp * Math.min(left, .5), .6, 1.75), dir, ay: hi != null && c ? lerp(hi, c.y, .6) : c ? clamp(lerp(1, c.y, .75), .3, 2.2) : hi ?? 1, rad: [.6, .48, .4][CFG.level] });
   p.vx = 0; p.vz = dir * sp; if (p.dive.ay > 1.1) { p.vy = 2.8; p.y = .02; } p.yaw = kv.d > 0 ? Math.PI : 0; ev('dive', { p, x: p.x, z: p.z });
 }
 function kvAI() { const kv = M.kv, l = CFG.level, c = Math.random() < .4 ? 1 : 0, side = Math.random() < .5 ? -1 : 1, m = [.7, .88, .97][l], z = side * (kv.pen ? rnd([1.1, 1.4, 1.5][l], GW / 2 * [.8, .93, .98][l] + .3) : rnd(.9, GW / 2 * m + .5)), y = kv.pen ? rnd(.25, [1.3, 1.7, 2][l]) : rnd(.25, [1.5, 1.8, 2.1][l]); kv.curl = c; const tz = clamp(z, -GW / 2 + .35, GW / 2 - .35), V = (kv.v || (kv.pen ? 20 : 21)) * [.86, 1, 1.1][l] * (c ? .88 : 1), s = kvSpin(kv, tz, c ? 1 : .1); kv.tg = { ...aimShot(ball, kv.d, tz, y, V, s, .03), s, top: .03, V, tz, ty: y, curl: c }; kv.run = { t: 0 }; }
