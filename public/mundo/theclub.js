@@ -4,7 +4,7 @@
    assim dá pra trocar o index.html por uma versão nova dele e só colar as 2 linhas do fim.
 
    Conversa com a tela Vida (window.parent):
-     mundo → site  {type:'theclub:req', id, op, args}   op: lugar | cassino | treino | comprar | usar
+     mundo → site  {type:'theclub:req', id, op, args}   op: lugar | cassino | poker | treino | comprar | usar
      site  → mundo {type:'theclub:res', id, ok, data, msg}
      site  → mundo {type:'theclub:dados', d}            d = mundo_status() do banco
      site  → mundo {type:'theclub:toast', msg}
@@ -57,6 +57,7 @@
       setTimeout(() => { if (waits[id] && op !== 'lugar') { delete waits[id]; rej(new Error('O The Club não respondeu')); } }, 20000);
     });
   }
+  window.TheClubReq = req;   // usado pela mesa de pôquer entre amigos (poker-amigos.js)
   addEventListener('message', (e) => {
     if (e.origin !== location.origin) return;
     const m = e.data; if (!m || typeof m !== 'object') return;
@@ -71,7 +72,7 @@
   // ---------------- dados do banco → cidade ----------------
   function aplicar(d) {
     if (document.getElementById('loading')) { setTimeout(() => aplicar(d), 60); return; }   // cidade ainda montando
-    D = d;
+    D = d; window.TheClubEu = d.me.id;
     // cassino: o que você apostou/ganhou e o banco ainda não sabe NÃO pode ser apagado por dados novos do banco
     // (antes cada atualização devolvia a aposta e a perda/ganho sumia)
     let fichasNovas = PROFILE.fichas;
@@ -1242,6 +1243,7 @@
     return { skin: sk, skinD: shade(sk, -0.16), hair: hc, hairD: shade(hc, -0.3), hairL: shade(hc, 0.25), style: STYLE[ap.hair] || 'short', acc: {},
       outfit: { top: 'jersey', c, cD: shade(c, -0.2), collar: c2, pants: '#f4f4f4', pantsD: '#d0d3d8', len: 'short', socks: '#f4f4f4', shoes: '#1b1b1b' } };
   }
+  window.TheClubLook = (id) => { const h = humanos.get(id); return h ? (h.npc && h.npc.look) || visual(h) : null; };
   function passeio(h) {
     let n = 0; for (const ch of h.id) n = (n * 31 + ch.charCodeAt(0)) >>> 0;
     const roteiro = escuro() ? PASSEIOS_NOITE : PASSEIOS;
