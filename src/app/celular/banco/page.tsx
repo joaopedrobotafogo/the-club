@@ -7,6 +7,7 @@ import { AppFrame, avisarCidade } from "@/components/celular/AppFrame";
 import { Pix } from "@/components/celular/Pix";
 import { errMsg, supabase } from "@/lib/supabase/client";
 import { brl } from "@/lib/game/attributes";
+import { adiantamento, diaMes, NOME_PARTE, type FolhaView } from "@/lib/game/salario";
 
 type Item = { id: string; kind: "roupa" | "casa" | "carro" | "luxo"; name: string; price: number };
 type Status = {
@@ -26,10 +27,13 @@ export default function ClubBank() {
   const [st, setSt] = useState<Status | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [hide, setHide] = useState(false);
+  const [folha, setFolha] = useState<FolhaView | null>(null);
   const load = useCallback(async () => {
     const { data, error } = await supabase().rpc("mundo_status");
     if (error) return setErr(errMsg(error));
     setSt(data as Status);
+    const f = await supabase().rpc("salary_view");
+    if (!f.error) setFolha(f.data as FolhaView);
   }, [live]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { void Promise.resolve().then(load); }, [load]);
 
@@ -58,7 +62,7 @@ export default function ClubBank() {
             <div className="panel-flat bg-panel p-3">
               <p className="text-[11px] uppercase text-muted">Salário / mês</p>
               <p className="font-bold">{st.contract ? money(st.contract.salary) : "—"}</p>
-              <p className="text-[11px] text-muted">{st.contract ? `${money(st.contract.per_match)} por jogo` : "Sem contrato"}</p>
+              <p className="text-[11px] text-muted">{st.contract ? `dia 20: ${money(adiantamento(st.contract.salary))} • dia 5: ${money(st.contract.salary - adiantamento(st.contract.salary))}` : "Sem contrato"}</p>
             </div>
             <div className="panel-flat bg-panel p-3">
               <p className="text-[11px] uppercase text-muted">Patrimônio</p>
@@ -66,7 +70,23 @@ export default function ClubBank() {
               <p className="text-[11px] text-muted">{owned.length} {owned.length === 1 ? "bem" : "bens"}</p>
             </div>
           </section>
-          {st.contract && <p className="px-1 text-[11px] text-muted">Contrato com {st.club?.name ?? "o clube"} até a temporada {st.contract.ends_season}. O salário cai na conta a cada jogo.</p>}
+          {st.contract && <p className="px-1 text-[11px] text-muted">Contrato com {st.club?.name ?? "o clube"} até a temporada {st.contract.ends_season}. O salário cai quando o presidente paga: 40% no dia 20 e 60% no dia 5.</p>}
+
+          {folha && folha.my_late > 0 && <p className="rounded-md bg-red/15 px-3 py-2 text-sm text-red">Salário atrasado: <b>{money(folha.my_late)}</b>. Cobre em Diretoria, Pagamentos.</p>}
+          {folha && folha.bills.some((x) => x.mine) && (
+            <section>
+              <h2 className="mb-2 px-1 text-xs font-bold uppercase text-muted">Salários</h2>
+              <ul className="panel-flat divide-y divide-line bg-panel">
+                {folha.bills.filter((x) => x.mine).map((x) => (
+                  <li key={x.id} className="flex items-center gap-3 px-3 py-2 text-sm">
+                    <div className="min-w-0 flex-1"><p className="font-semibold">{NOME_PARTE[x.part]} de {x.ref_month.slice(5, 7)}/{x.ref_month.slice(0, 4)}</p>
+                      <p className="text-[11px] text-muted">{x.paid_on ? `Recebido em ${diaMes(x.paid_on)}` : x.due_on < folha.today ? `Atrasado desde ${diaMes(x.due_on)}` : `Previsto para ${diaMes(x.due_on)}`}</p></div>
+                    <span className={`font-bold ${x.paid_on ? "text-grass" : x.due_on < folha.today ? "text-red" : "text-muted"}`}>{hide ? "•••" : brl(x.mine ?? 0)}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
 
           {byKind.length > 0 && (
             <section>

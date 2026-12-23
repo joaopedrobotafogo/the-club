@@ -1,8 +1,9 @@
 "use client";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Check, X, Inbox, Users, Landmark, BarChart3, Trophy, Flag, ClipboardList, DoorOpen, Lock, Hammer, Shirt } from "lucide-react";
+import { Check, X, Inbox, Users, Landmark, BarChart3, Trophy, Flag, ClipboardList, DoorOpen, Lock, Hammer, Shirt, Banknote } from "lucide-react";
 import { Obras, ElencoTreinador, Meta } from "@/components/ct/BoardPanels";
+import { Pagamentos } from "@/components/ct/Pagamentos";
 import { useGame, useLive } from "@/components/layout/GameProvider";
 import { useClub } from "@/components/club/ClubView";
 import { Crest } from "@/components/club/Crest";
@@ -18,7 +19,7 @@ import { brl, ROLE_LABEL } from "@/lib/game/attributes";
 import type { Player } from "@/lib/game/types";
 
 type Req = { id: string; player_id: string; message: string | null; created_at: string; players: Player };
-type Sec = "pedidos" | "cargos" | "cofre" | "desempenho" | "trofeus" | "identidade" | "tatica" | "obras" | "elenco";
+type Sec = "pedidos" | "cargos" | "cofre" | "desempenho" | "trofeus" | "identidade" | "tatica" | "obras" | "elenco" | "pagamentos";
 const SPOTS: { id: Sec | "sair"; label: string; icon: React.ElementType; box: [number, number, number, number]; pin?: "top" | "bottom" | "center" }[] = [
   { id: "tatica", label: "Tática", icon: ClipboardList, box: [1.9, 26, 11.8, 27.5] },
   { id: "trofeus", label: "Troféus", icon: Trophy, box: [18.2, 26.5, 11.2, 32.4] },
@@ -35,6 +36,7 @@ const TITLE: Record<Sec, string> = {
   pedidos: "Mesa do presidente • pedidos para entrar", cargos: "Mural • cargos do clube", cofre: "Cofre • finanças",
   desempenho: "Telão • desempenho na temporada", trofeus: "Sala de troféus", identidade: "Identidade do clube", tatica: "Quadro tático",
   obras: "Janela • obras do CT", elenco: "Cadeira do treinador • salários, craque, capitão e batedores",
+  pagamentos: "Pagamentos • salários do elenco",
 };
 
 export default function Gestao() {
@@ -116,7 +118,7 @@ export default function Gestao() {
 
       {/* atalhos (no celular os objetos ficam pequenos) */}
       <div className="flex flex-wrap gap-2">
-        {SPOTS.filter((s) => s.id !== "sair").map((s) => {
+        {[...SPOTS.filter((s) => s.id !== "sair"), { id: "pagamentos" as const, label: "Pagamentos", icon: Banknote }].map((s) => {
           const Icon = s.icon;
           return (
             <button key={s.id} onClick={() => setSec(s.id as Sec)} className={`flex items-center gap-1.5 rounded-md border-2 px-2.5 py-1.5 text-sm ${sec === s.id ? "border-ink bg-gold text-ink" : "border-line bg-bg2 hover:border-muted"}`}>
@@ -156,10 +158,11 @@ export default function Gestao() {
             <div><p className="label">Caixa</p><p className="font-jersey text-4xl text-grass">{brl(club.budget)}</p></div>
             <div><p className="label">Torcida</p><p className="font-jersey text-4xl">{club.fans.toLocaleString("pt-BR")}</p></div>
             <div><p className="label">Reputação</p><p className="font-jersey text-4xl">{club.reputation}</p></div>
-            <div><p className="label">Folha salarial (mês)</p><p className="font-jersey text-4xl">—</p><p className="text-xs text-muted">Chega com o mercado e os contratos.</p></div>
+            <div><p className="label">Folha salarial (mês)</p><button className="btn btn-gold mt-1 text-sm" onClick={() => setSec("pagamentos")}><Banknote size={15} /> Ver pagamentos</button></div>
           </div>
         )}
 
+        {sec === "pagamentos" && <Pagamentos msg={(t, m) => setToast({ t, m })} onDone={() => Promise.all([refresh(), reload()])} />}
         {sec === "obras" && <Obras club={club} levels={levels} canEdit={isBoard} onDone={async () => { reloadLevels(); await refresh(); }} msg={(t, m) => setToast({ t, m })} />}
         {sec === "elenco" && <ElencoTreinador club={club} players={data.players} captainId={captain?.id ?? null} isCoach={isCoach} msg={(t, m) => setToast({ t, m })}
           onCaptain={(pid) => pid && rpc("assign_role", { p_club: club.id, p_role: "capitao", p_player: pid }, "Novo capitão escolhido (+2 de overall).")} />}

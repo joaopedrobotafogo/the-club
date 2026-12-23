@@ -321,13 +321,14 @@ function LineupBoard({ view, byId, players, kits, meId, next, coachName, coachIs
                 className={`absolute flex w-[22%] -translate-x-1/2 -translate-y-1/2 flex-col items-center rounded-md p-0.5 ${edit ? (slot ? "cursor-grab active:cursor-grabbing hover:bg-white/15" : "cursor-pointer hover:bg-white/15") : "cursor-default"} ${sel === slot ? "bg-gold/30 ring-2 ring-gold" : ""}`}
                 style={{ left: `${x * 100}%`, top: `${y * 100}%`, zIndex: sel === slot ? 5 : 1 }}>
                 {p ? <PixelPlayer appearance={p.appearance} kit={kitFor(kits, p)} goalkeeper={slot === 0} size={44} shadow /> : <span className="grid h-11 w-11 place-items-center rounded-full border-2 border-dashed border-white/60 text-white/70">+</span>}
-                <span className={`-mt-1 max-w-full truncate rounded px-1 text-[10px] font-bold leading-tight ${p?.id === meId ? "bg-gold text-ink" : p?.user_id ? "bg-grass text-ink" : "bg-ink/80 text-chalk"}`}>{p?.nickname ?? "vazio"}</span>
+                <span className={`-mt-1 max-w-full truncate rounded px-1 text-[10px] font-bold leading-tight ${p?.id === meId ? "bg-white text-ink ring-1 ring-ink" : p?.user_id ? "bg-grass text-ink" : "bg-ink/80 text-chalk"}`}>{p?.nickname ?? "vazio"}</span>
                 {p && <span className={`rounded px-1 text-[10px] font-bold ${cor === "vermelho" ? "bg-red text-white" : cor === "amarelo" ? "bg-gold text-ink" : "text-white/90"}`}>{pos} {p.overall - perda}</span>}
               </button>
             );
           })}
         </div>
         <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted">
+          <span><b className="rounded bg-white px-1 text-ink">branco</b> você</span>
           <span><b className="rounded bg-gold px-1 text-ink">amarelo</b> pouco fora da posição</span>
           <span><b className="rounded bg-red px-1 text-white">vermelho</b> muito fora: perde bastante overall</span>
         </p>

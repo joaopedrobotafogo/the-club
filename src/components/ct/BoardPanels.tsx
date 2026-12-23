@@ -146,7 +146,7 @@ export function ElencoTreinador({ club, players, captainId, isCoach, msg, onCapt
         <div className="mb-2 flex flex-wrap items-end justify-between gap-2">
           <div className="min-w-[220px] flex-1">
             <Bar label="Folha salarial do mês" value={payroll} max={Math.max(cap, payroll, 1)} color={payroll > cap ? "var(--red)" : "var(--grass)"} right={`${brl(payroll)} de ${brl(cap)}`} />
-            <p className="mt-1 text-[11px] text-muted">O teto depende do caixa e do nível da diretoria. Cada rodada paga 1/10 do salário.</p>
+            <p className="mt-1 text-[11px] text-muted">O teto depende do caixa e do nível da diretoria. O presidente paga 40% no dia 20 e 60% no dia 5.</p>
           </div>
           {isCoach && <button disabled={!dirty} onClick={saveRoles} className="btn btn-gold"><Save size={15} /> Salvar funções</button>}
         </div>
