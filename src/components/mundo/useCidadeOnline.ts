@@ -33,6 +33,7 @@ export function useCidadeOnline(frame: RefObject<HTMLIFrameElement | null>, worl
     const ch = sb.channel(`cidade-${worldId}`, { config: { presence: { key: meId }, broadcast: { self: false } } });
     ch.on("presence", { event: "sync" }, () => { online.current = Object.keys(ch.presenceState()).filter((id) => id !== meId); send({ type: "theclub:online", ids: online.current }); })
       .on("broadcast", { event: "pos" }, ({ payload }) => send({ type: "theclub:pos", p: payload }))
+      .on("broadcast", { event: "poker" }, ({ payload }) => send({ type: "theclub:poker", p: payload }))   // mesa de pôquer mudou (quem avisa é o banco)
       .subscribe((status) => { if (status === "SUBSCRIBED") void ch.track({}); });
     canal.current = ch;
     return () => { canal.current = null; online.current = []; void sb.removeChannel(ch); };

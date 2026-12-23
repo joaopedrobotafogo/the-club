@@ -160,6 +160,7 @@ export function Cidade({ inicio }: { inicio?: "ct" }) {
       setSt((x) => (x ? { ...x, me: { ...x.me, money: r.money } } : x));
       return r;
     }
+    if (op === "poker") return rpc("mesa_poker_jogar", { p_acao: args.acao, p_valor: args.valor, p_nivel: args.nivel, p_turno: args.turno });
     if (op === "treino") { const r = await rpc("mundo_treino", { p_gols: args.gols, p_pontos: args.pontos }); refresh(); load(); return r; }
     if (op === "comprar") { const r = await rpc("buy_item", { p_item: args.item }); await refresh(); await load(); return r; }
     if (op === "usar") {

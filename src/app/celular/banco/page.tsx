@@ -18,7 +18,7 @@ type Status = {
   extrato: { kind: "compra" | "cassino"; label: string; value: number; at: string }[];
 };
 const KIND_ICON = { casa: Home, carro: Car, luxo: Gem, roupa: Shirt } as const;
-const GAME: Record<string, string> = { Slots: "Caça-níquel", Poker: "Pôquer", Blackjack: "Blackjack", Holdem: "Pôquer" };
+const GAME: Record<string, string> = { Slots: "Caça-níquel", Poker: "Pôquer", Blackjack: "Blackjack", Holdem: "Pôquer", "Poker Com Amigos": "Pôquer com amigos" };
 
 export default function ClubBank() {
   const { me } = useGame();
