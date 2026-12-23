@@ -208,8 +208,9 @@ const LV = p => HU ? p.hu ? HLV : p.lv || TLV[p.team] : p.team === 0 && !CFG.wat
 
 const HLV = { spd: 1, react: .22, err: .8, steal: 1, skill: .3, gk: 1, gap: 2.2, wait: .9, rest: .6 };
 // ---------- QUALIDADE DO ZAGUEIRO ----------
-// 0 a 1 pela nota de defesa (3 ou menos = 0 e joga como antes, 9 ou mais = 1). Só conta para rival da IA contra a bola no pé de gente; treinos ficam como eram
-const muro = (o, p) => MG || !p || isHuman(o) || !isHuman(p) ? 0 : Math.pow(clamp((o.def - .526) / .33, 0, 1), .7);
+// 0 a 1 pela nota de defesa. A maioria dos zagueiros da liga tem nota de 2 a 5, então a régua vai de 1,5 (piso) a 8 (= 1). Só conta para rival da IA contra a bola no pé de gente; treinos e quadra da cidade ficam como eram
+const muro = (o, p) => MG || !p || isHuman(o) || !isHuman(p) ? 0 : HU && HU.soft ? Math.pow(clamp((o.def - .526) / .33, 0, 1), .7) : 0.22 + 0.78 * clamp((o.def - .4425) / 0.3375, 0, 1);
+const firme = (o, p) => HU && HU.soft ? 0 : muro(o, p);      // as regras novas (corrida, cobertura e bote), fora da quadra
 // ---------- BOLA ----------
 function stepB(b, dt) {
   const h = hyp(b.vx, b.vz);
@@ -298,7 +299,9 @@ function topSpeed(p, sprint) {
   if (own) v *= sprint ? .9 : .93;
   if (p.boost > 0) v = Math.max(v, 7.2) * 1.13;
   const o = ball.owner, mu = o && o.team !== p.team && dist(p, o) < 9 ? muro(p, o) : 0;
-  return v * l.spd * (mu ? 1.045 + mu * .065 : 1);         // zagueiro bom acompanha a arrancada
+  v *= l.spd * (mu ? 1.045 + mu * .065 : 1);               // zagueiro bom acompanha a arrancada
+  if (sprint && mu && firme(p, o)) v = Math.max(v, Math.min(9.4, topSpeed(o, o.sprint) * (0.99 + mu * 0.09)));   // sem a bola se corre mais que com ela: ninguém foge só na velocidade
+  return v;
 }
 function go(p, dx, dz, sprint, scale = 1) {
   const m = hyp(dx, dz);
@@ -617,7 +620,7 @@ function contest() {
     const db = dist(o, ball); if (db > (o.lunge > 0 ? .92 : .7) || ball.y > 1) continue;
     const a = angD(Math.atan2(ball.z - p.z, ball.x - p.x), Math.atan2(o.z - p.z, o.x - p.x)), shield = Math.abs(a) > 1.5, mu = muro(o, p);   // corpo protegendo a bola
     const rv = hyp(p.vx - o.vx, p.vz - o.vz), side = Math.abs(p.vz * Math.cos(o.yaw) - p.vx * Math.sin(o.yaw));   // passar de lado e em velocidade dificulta o bote
-    const ch = (.2 + (p.sprint ? .06 : 0) - clamp(side - 2, 0, 5) * (.07 - mu * .025) - clamp(rv - 8, 0, 6) * .02 + Math.max(0, ex - .6) * .5 + (o.def - p.ctl) * .6 + (o.lunge > 0 ? .2 : 0) - (shield ? .26 : 0) + mu * .12) * LV(o).steal;
+    const ch = (.2 + (p.sprint ? .06 : 0) - clamp(side - 2, 0, 5) * (.07 - mu * .025) - clamp(rv - 8, 0, 6) * .02 + Math.max(0, ex - .6) * .5 + (o.def - p.ctl) * .6 + (o.lunge > 0 ? .2 : 0) - (shield ? .26 : 0) + mu * .12 + (firme(o, p) && 0.03 + mu * 0.03)) * LV(o).steal;
     o.tcd = isHuman(o) ? .55 : .85;
     if (Math.random() < clamp(ch, .04, .95)) { steal(o, p, ex > 1 || o.lunge > 0); return; }
     if (o.lunge > 0) { o.stun = .42 - mu * .14; anim(o, 'stumble'); }
@@ -836,6 +839,7 @@ function teamAI(dt) {
       const i = chase.indexOf(p), humanPress = t === 0 && !CFG.watch && M.ctrl && chase.includes(M.ctrl) ? 1 : 0;
       if (!own && i >= 0) { const q = reach(p, ball.path) || ball.path[ball.path.length - 1]; goTo(p, q.x, q.z, true, .12); continue; }
       if (own && !att && (i === 0)) { aiPress(p, own, d, dt); continue; }
+      if (own && !att && i === 1 && firme(p, own) && (dist(p, own) < 4.5 || (chase[0].x - own.x) * d > .5 && dist(p, own) < 9)) { aiPress(p, own, d, dt); continue; }      // cobertura: o primeiro foi batido ou a bola veio nele, ele sai para o bote
       if (own && !att && i === 1) { const gx = -HX * d, a = Math.atan2(-own.z, gx - own.x); goTo(p, own.x + Math.cos(a) * 7, own.z + Math.sin(a) * 7, dist(p, own) > 13, .5); p.face = Math.atan2(ball.z - p.z, ball.x - p.x); continue; }
       const s = shape(p); p.runCd -= dt;
       if (att) {
@@ -884,7 +888,7 @@ function carrinhoRival(p, o, d, db, dt) {
   p.slT = (M.clockT || 0) + 5; slide(p); return true;
 }
 function aiPress(p, o, d, dt) {
-  const mu = muro(p, o), l0 = LV(p), l = mu ? { ...l0, rest: l0.rest * (1 - mu * .25), steal: l0.steal * (1 + mu * .2) } : l0;   // zagueiro bom reage antes, mas não encosta cedo (senão é ultrapassado)
+  const mu = muro(p, o), l0 = LV(p), l = mu ? { ...l0, rest: l0.rest * (1 - mu * .25), wait: l0.wait * (firme(p, o) ? 0.95 - mu * 0.05 : 1), steal: l0.steal * (1 + mu * .2) } : l0;   // zagueiro bom reage antes, mas não encosta cedo (senão é ultrapassado)
   const gx = -HX * d, a = Math.atan2(-o.z, gx - o.x), D = dist(p, o), db = dist(p, ball); p.think -= dt; const riv = rival(p);
   if (riv && carrinhoRival(p, o, d, db, dt)) return;
   if (!isHuman(p)) {                   // cerca primeiro, ataca a bola depois
@@ -893,7 +897,7 @@ function aiPress(p, o, d, dt) {
     if (since < l.rest || (p.eng || 0) < l.wait) {
       const g = l.gap * (danger ? .75 : 1), cor = mu > 0 && hyp(o.vx, o.vz) > 5, ld = .3 + (cor ? mu * .05 : 0), tx = o.x + o.vx * ld + Math.cos(a) * g, tz = o.z + o.vz * ld + Math.sin(a) * g;
       const past = (o.x - p.x) * d < -.6;                                                   // já passou por ele: aí é corrida
-      if (D < g + 1.6 && !past) { const ex = tx - p.x, ez = tz - p.z, e = hyp(ex, ez); go(p, e < .3 ? 0 : ex, ez, false, clamp(e / 2, .2, cor ? .8 + mu * .1 : .8)); }      // recua de costas, mais devagar que quem vem correndo
+      if (D < g + 1.6 && !past) { const ex = tx - p.x, ez = tz - p.z, e = hyp(ex, ez); const cola = cor && firme(p, o); go(p, e < .3 ? 0 : ex, ez, cola, clamp(e / (cola ? 1.2 : 2), .2, cola ? 0.65 + mu * 0.15 : cor ? .8 + mu * .1 : .8)); }      // recua de costas, mais devagar que quem vem correndo
       else goTo(p, tx, tz, past || since > l.rest && (D > 9 || hyp(o.vx, o.vz) > 5.5), .35);
        if (D < 6 && hyp(o.vx, o.vz) < 5) p.face = Math.atan2(ball.z - p.z, ball.x - p.x); p.think = Math.max(p.think, .1); return;
     }
