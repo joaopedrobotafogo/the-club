@@ -1,7 +1,7 @@
 "use client";
 // Resumo do que aconteceu enquanto os dias passavam. Só aparece quando tem notícia nova.
 import { useCallback, useEffect, useState } from "react";
-import { Camera, Users, HeartPulse, Newspaper, X, Handshake } from "lucide-react";
+import { Camera, Users, HeartPulse, Newspaper, X, Handshake, Banknote } from "lucide-react";
 import { useGame, useLive } from "@/components/layout/GameProvider";
 import { supabase } from "@/lib/supabase/client";
 import { gameDateLabel } from "@/lib/game/match";
@@ -12,6 +12,7 @@ const KIND: Record<string, { icon: typeof Camera; color: string; label: string }
   elenco: { icon: Users, color: "var(--blue)", label: "Vestiário" },
   lesao: { icon: HeartPulse, color: "var(--grass)", label: "Departamento médico" },
   mercado: { icon: Handshake, color: "var(--gold)", label: "Mercado" },
+  salario: { icon: Banknote, color: "var(--grass)", label: "Salário" },
   patrocinio: { icon: Handshake, color: "var(--grass)", label: "Patrocínio" },
 };
 
