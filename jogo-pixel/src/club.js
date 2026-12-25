@@ -105,7 +105,7 @@
   }
 
   // ---------- estatística e eventos para o site ----------
-  const NET = new Set(['skid', 'kick', 'skill', 'beat', 'steal', 'slide', 'bump', 'bounce', 'control', 'save', 'dive', 'block', 'head', 'jump', 'volley', 'post', 'net', 'whistle', 'foul', 'wipe', 'goal', 'call', 'extra']);
+  const NET = new Set(['skid', 'kick', 'semEnf', 'fen', 'skill', 'beat', 'steal', 'slide', 'bump', 'bounce', 'control', 'save', 'dive', 'block', 'head', 'jump', 'volley', 'post', 'net', 'whistle', 'foul', 'wipe', 'goal', 'call', 'extra']);
   function onEv(e, o) {
     if (!host()) return; const p = o.p, now = M.clockT || 0;
     if (e === 'kick' && p && p.pst) { if (o.kind === 'shot') p.pst.sh++; else if (['pass', 'thru', 'lob', 'throw'].includes(o.kind)) { p.pst.ps++; ON.lp = { p, t: now, done: 0 }; } }
@@ -148,6 +148,9 @@
   function second() { ON.lk = null; M.half = 2; M.clock = ON.cfg.halfSec; for (const p of P) { p.en = Math.min(1, p.en + .12); p.stam = Math.min(1, p.stam + .35); } levels(); ev('wipe', {}); kickoff(1); rec = []; camera(0, true); }
   function endTalk(h, a) { if (M.state !== 'ht' || !ON.wait) return; ON.wait = false; ON.ht = performance.now() + (h || a ? 5400 : 0); if (h) talk(0, h.talk, h.eff); if (a) talk(1, a.talk, a.eff); if (ON.lk) ON.lk.t = [h, a].map(x => x && LKT[x.talk] ? [x.talk, +x.eff || 0, String(x.line || LKT[x.talk][1]).slice(0, 140)] : null); }
   // ---------- vestiário (todos veem; quem é técnico escolhe) ----------
+  // técnico da beira do campo: o mesmo boneco criado por quem treina o clube
+  const tecs = [null, null]; ON.tec = t => { const c = (ON.coaches || [])[t]; if (!c || !c.look) return null; if (tecs[t] && tecs[t].src === c) return tecs[t]; const lk = c.look, K = KITS[CFG.kit[t]], nm = clean(c.name || '');
+    return tecs[t] = { src: c, nome: /^TECNICO$/.test(nm) ? '' : nm.slice(0, 14), look: { skin: hex(lk.skin, '#c68642'), hair: hex(lk.hair, '#3a3a42'), style: HAIRS[lk.style] ?? 4, beard: lk.beard, boot: '#15151c', num: '', kit: { a: '#232b3d', b: K.a, c: K.b, sh: '#1a2030', so: '#1a2030', pat: 'gola', num: '#232b3d', long: 1 } } }; };
   const lkEl = $('#lk'); let lkAt = 0, lkTalkAt = 0, lkSel = -1, lkPad = {}, lkCoach = null; ON.side = null; ON.pick = null;
   Object.entries(LKT).forEach(([k, v], i) => { const b = document.createElement('button'), n = document.createElement('b'), s = document.createElement('small'); n.textContent = i + 1; s.textContent = '“' + v[1] + '”'; b.append(n, v[0], s); b.onclick = () => lkPick(k); $('#lkg').append(b); });
   for (const e of ['keydown', 'pointerdown', 'mousedown']) lkEl.addEventListener(e, x => { if (e !== 'keydown' || !/^(Digit|Numpad)/.test(x.code)) x.stopPropagation(); });
@@ -185,7 +188,7 @@
   const idOf = p => p ? p.id : -1;
   function snapshot(full) {
     const b = ball, now = performance.now(); ON.evs = ON.evs.filter(e => now - e[2] < 600);
-    const s = { T: r2(now), v: ON.rv, p: P.map(p => [p.id, r2(p.x), r2(p.z), r2(p.y), r2(p.vx), r2(p.vz), r2(p.yaw), r2(p.ph), p.anim || 0, r2(p.at), r2(p.down), r2(p.skid), r2(p.hold), r2(p.boost), r2(p.stam), p.skill ? [p.skill.kind, r2(p.skill.t), r2(p.skill.T), p.skill.side || 0] : 0, p.slide ? r2(p.slide.t) : -1, p.dive ? [r2(p.dive.t), p.dive.dir, p.dive.m || 0] : 0, p.hu ? 1 : 0, r2(p.stun)]),
+    const s = { T: r2(now), v: ON.rv, p: P.map(p => [p.id, r2(p.x), r2(p.z), r2(p.y), r2(p.vx), r2(p.vz), r2(p.yaw), r2(p.ph), p.anim || 0, r2(p.at), r2(p.down), r2(p.skid), r2(p.hold), r2(p.boost), r2(p.stam), p.skill ? [p.skill.kind, r2(p.skill.t), r2(p.skill.T), p.skill.side || 0] : 0, p.slide ? r2(p.slide.t) : -1, p.dive ? [r2(p.dive.t), p.dive.dir, p.dive.m || 0] : 0, p.hu ? 1 : 0, r2(p.stun), p.arm ? [p.arm.k, r2(p.arm.t / p.arm.T)] : 0]),
       b: [r2(b.x), r2(b.y), r2(b.z), r2(b.vx), r2(b.vy), r2(b.vz), idOf(b.owner), idOf(b.last), b.kind || '', b.curl ? 1 : 0, b.hot || 0, b.inNet || 0, r2(b.s || 0), r2(b.top || 0)],
       m: [M.state, r2(M.t), r2(M.clock), M.half, M.score, idOf(M.taker), M.set ? [M.set.type, M.set.team] : 0, idOf(M.scorer), idOf(M.recv), M.sty, ON.champ ?? -1, r2(M.clockT || 0)], e: ON.evs.map(e => [e[0], e[1]]), o: ON.toast ? [ON.toast.n, ON.toast.s] : 0, k: kvPack(), h: ON.lk };
     if (full) s.r = ON.all.map(p => ({ i: p.id, t: p.team, role: p.crole, pid: p.pid, name: p.name, num: p.num, stats: p.st, look: p.lk0, card: p.card })); return s;
@@ -203,7 +206,7 @@
   function onSnap(s) {
     if (host() || !ON.cfg || !s || s.T <= (ON.lastT || 0) && s.T > (ON.lastT || 0) - 5000) return; ON.lastT = s.T; if (s.r) roster(s.r); s.at = performance.now(); ON.snaps.push(s); if (ON.snaps.length > 8) ON.snaps.shift();
     const m = {}; for (const p of ON.all) m[p.id] = p; const L = s.p.map(a => m[a[0]]).filter(Boolean); if (L.length !== P.length || L.some((p, i) => p !== P[i])) { P = L; T = [0, 1].map(t => P.filter(p => p.team === t)); }
-    for (const a of s.p) { const p = m[a[0]]; if (!p) continue; p.vx = a[4]; p.vz = a[5]; p.anim = a[8] || null; p.down = a[10]; p.skid = a[11]; p.hold = a[12]; p.boost = a[13]; p.stam = a[14]; p.skill = a[15] ? { kind: a[15][0], t: a[15][1], T: a[15][2], side: a[15][3] } : null; p.slide = a[16] >= 0 ? { t: a[16] } : null; p.dive = a[17] ? { t: a[17][0], dir: a[17][1], m: a[17][2] || 0 } : null; p.at = a[9]; p.hu = a[18] ? 1 : null; p.stun = a[19]; }
+    for (const a of s.p) { const p = m[a[0]]; if (!p) continue; p.vx = a[4]; p.vz = a[5]; p.anim = a[8] || null; p.down = a[10]; p.skid = a[11]; p.hold = a[12]; p.boost = a[13]; p.stam = a[14]; p.skill = a[15] ? { kind: a[15][0], t: a[15][1], T: a[15][2], side: a[15][3] } : null; p.slide = a[16] >= 0 ? { t: a[16] } : null; p.dive = a[17] ? { t: a[17][0], dir: a[17][1], m: a[17][2] || 0 } : null; p.at = a[9]; p.hu = a[18] ? 1 : null; p.stun = a[19]; p.arm = a[20] ? { k: a[20][0], t: a[20][1], T: 1 } : null; }
     const b = s.b; Object.assign(ball, { vx: b[3], vy: b[4], vz: b[5], owner: m[b[6]] || null, last: m[b[7]] || null, kind: b[8], curl: b[9], hot: b[10], inNet: b[11], s: b[12], top: b[13] });
     const q = s.m, was = M.state; Object.assign(M, { state: q[0], t: q[1], clock: q[2], half: q[3], score: q[4], taker: m[q[5]] || null, set: q[6] ? { type: q[6][0], team: q[6][1] } : null, scorer: m[q[7]] || null, recv: m[q[8]] || null, sty: q[9], clockT: q[11] }); ON.champ = q[10] >= 0 ? q[10] : null; M.over = M.state === 'end' ? 1 : 0; M.ctrl = P.find(p => p.pid && p.pid === ON.cfg.myPid) || null;
     ON.lk = s.h && Array.isArray(s.h.t) ? s.h : null; kvTake(s.k, m); if (!ON.first) { ON.first = 1; for (const e of s.e) ON.seen = Math.max(ON.seen, e[0]); for (const a of s.p) { const p = m[a[0]]; if (p) { p.x = a[1]; p.z = a[2]; } } ball.x = b[0]; ball.z = b[2]; camera(0, true); }

@@ -93,7 +93,7 @@ body.auto .fm,body:not(.auto) .fa{display:none}
 </style></head><body>
 <canvas id="cv"></canvas>
 <div id="touch"><div id="zone"></div><div id="stick"><i></i></div>
-<button class="tb" id="bR">CORRER<small>↔ penteada · 2x lambreta</small></button><button class="tb" id="bC">CHUTE<small>↓ colocado</small></button><button class="tb" id="bP">PASSE</button><button class="tb" id="bE">ENFIADA<small>↑ lançar</small></button></div>
+<button class="tb" id="bR">CORRER<small>↔ penteada · 2x lambreta</small></button><button class="tb" id="bC">CHUTE<small>↑↓ colocado<br>→ fenomenal</small></button><button class="tb" id="bP">PASSE</button><button class="tb" id="bE">ENFIADA<small>↑ lançar</small></button></div>
 <button id="fs" aria-label="Tela cheia" title="Tela cheia"><i></i></button><div id="fsm" class="hidden">No iPhone: toque em Compartilhar e em "Adicionar à Tela de Início". Abrindo por lá, o jogo fica em tela cheia.</div>
 <button id="pz" class="hidden" aria-label="Pausar">II</button>
 <div class="screen" id="menu"><div class="box"><h1>THE CLUB <em>PIXEL</em></h1>
@@ -106,11 +106,11 @@ body.auto .fm,body:not(.auto) .fa{display:none}
 <div class="row" data-o="cam"><span>Câmera</span><button data-v="0">TV (longe)</button><button data-v="1">Perto</button></div>
 <button class="go" id="play">JOGAR</button><button id="minis">MINIGAMES</button><button id="watch">Só assistir</button>
 <div class="row" id="ct"><span>Controles</span><button data-c="kb">Teclado</button><button data-c="touch">Celular</button><button data-c="pad">Controle</button></div>
-<div class="keys" data-c="kb"><div><h2>COM A BOLA</h2><p><b>WASD</b> ou setas movem · <b>Shift</b> corre</p><p><b>Botão esquerdo</b> (ou F) chute · <b>2x</b> colocado</p><p><b>Botão direito</b> (ou C) passe</p><p><b>E</b> bola enfiada · <b>Q</b> lançamento</p><p><b>Espaço</b> penteada · <b>2x Espaço</b> lambreta</p><p class="fa"><b>Força automática</b>: é só mirar e apertar</p><p class="fm"><b>Segure para dar força e solte</b></p></div>
+<div class="keys" data-c="kb"><div><h2>COM A BOLA</h2><p><b>WASD</b> ou setas movem · <b>Shift</b> corre</p><p><b>Botão esquerdo</b> (ou F) chute · <b>2x</b> colocado</p><p><b>G</b> ou <b>V</b> chute fenomenal</p><p><b>Botão direito</b> (ou C) passe</p><p><b>E</b>, <b>R</b> ou <b>botão do meio</b> enfiada · <b>Q</b> lançamento</p><p><b>Espaço</b> penteada · <b>2x Espaço</b> lambreta</p><p class="fa"><b>Força automática</b>: é só mirar e apertar</p><p class="fm"><b>Segure para dar força e solte</b></p></div>
 <div><h2>SEM A BOLA</h2><p><b>Botão direito</b> segure para marcar</p><p><b>Esquerdo</b> bote · <b>Shift + esquerdo</b> carrinho</p><h2>BOLA NO ALTO</h2><p><b>Esquerdo 1x</b> antes de ela chegar: cabeçada</p><p><b>Esquerdo 2x</b>: voleio</p></div></div>
-<div class="keys" data-c="touch"><div><h2>COM A BOLA</h2><p><b>Correr</b>: segure · <b>arraste</b>: penteada · <b>2x</b>: lambreta</p><p><b>Passe</b> · <b>Chute</b> · <b>Enfiada</b></p><p><b>Chute para baixo</b>: colocado</p><p><b>Enfiada para cima</b>: lançamento</p><p class="fa"><b>Força automática</b>: é só mirar e apertar</p><p class="fm"><b>Segure para dar força e solte</b></p></div>
+<div class="keys" data-c="touch"><div><h2>COM A BOLA</h2><p><b>Correr</b>: segure · <b>arraste</b>: penteada · <b>2x</b>: lambreta</p><p><b>Passe</b> · <b>Chute</b> · <b>Enfiada</b></p><p><b>Arraste o Chute ↑ ou ↓</b>: colocado naquele canto</p><p><b>Arraste o Chute →</b>: fenomenal</p><p><b>Enfiada para cima</b>: lançamento</p><p class="fa"><b>Força automática</b>: é só mirar e apertar</p><p class="fm"><b>Segure para dar força e solte</b></p></div>
 <div><h2>SEM A BOLA</h2><p><b>Correr</b> · <b>Carrinho</b> · <b>Marcar</b> (segure)</p><h2>BOLA NO ALTO</h2><p><b>Chute 1x</b> antes de ela chegar: cabeçada</p><p><b>Chute 2x</b>: voleio</p></div></div>
-<div class="keys" data-c="pad"><div><h2>COM A BOLA</h2><p><b>X</b> passe · <b>Triângulo</b> enfiada · <b>Bola</b> lançamento</p><p><b>Quadrado</b> chute · <b>R1 + Quadrado</b> colocado</p><p><b>R2</b> corre · <b>R3</b> pedalada · <b>L1</b> lambreta</p><p>Xbox: A, Y, B e X; RT, RB, LB e LT</p><p class="fa"><b>Força automática</b>: é só mirar e apertar</p><p class="fm"><b>Segure para dar força e solte</b></p></div>
+<div class="keys" data-c="pad"><div><h2>COM A BOLA</h2><p><b>X</b> passe · <b>Triângulo</b> enfiada · <b>Bola</b> lançamento</p><p><b>Quadrado</b> chute · <b>R1 + Quadrado</b> colocado</p><p><b>L2 + Quadrado</b> chute fenomenal</p><p><b>R2</b> corre · <b>R3</b> pedalada · <b>L1</b> lambreta</p><p>Xbox: A, Y, B e X; RT, RB, LB e LT</p><p class="fa"><b>Força automática</b>: é só mirar e apertar</p><p class="fm"><b>Segure para dar força e solte</b></p></div>
 <div><h2>SEM A BOLA</h2><p><b>R2</b> corre · <b>L2</b> marca</p><p><b>R2 + Quadrado</b> carrinho</p><h2>BOLA NO ALTO</h2><p><b>Quadrado 1x</b> antes de ela chegar: cabeçada</p><p><b>Quadrado 2x</b>: voleio</p></div></div>
 </div></div>
 <div id="lk" class="hidden" role="dialog" aria-label="Vestiário: o que você fala pro time?"><p id="lkt"></p><div id="lkg"></div></div>
@@ -125,6 +125,7 @@ body.auto .fm,body:not(.auto) .fa{display:none}
 <script src="/leve.js"></script><script>/*SIM*/
 /*MINI*/
 /*TV*/
+/*BANCO*/
 /*VIEW*/
 /*KICK*/
 /*LOCKER*/
