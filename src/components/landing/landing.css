@@ -7,3 +7,6 @@
 .lp-logo { width: min(100%, 600px, 125svh); }
 .lp .lp-cta { font-size: clamp(18px, 1.5vw, 23px); padding: 18px 34px; }
 .lp .lp-cta:focus-visible { outline: 3px solid #fff; outline-offset: 6px; }
+/* as linhas de TV ficam só no jogo do fundo: por cima da logo elas riscavam as letras */
+html[data-skin="a"] body:has(.lp)::after { display: none; }
+.lp-escuro::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(0deg, #00000022 0 1px, transparent 1px 3px); }
