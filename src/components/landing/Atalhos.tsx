@@ -4,9 +4,9 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 import { Pixel } from "./Pixel";
 
-const PERFIL = ["...kkkkkk...", "..kbbbbbbk..", "..kbbbbbbk..", "..kllllllk..", "..klkllklk..", "..kllllllk..", "...kllllk...", ".kkkkllkkkk.", "kyyyyyyyyyyk", "kyyyywwyyyok", "kyyyywwyyyok", "kkkkkkkkkkkk"];
-const DISQUETE = ["kkkkkkkkkkk.", "kyywwwwkwyyk", "kyywwwwkwyyk", "kyywwwwwwyyk", "kyyyyyyyyyyk", "kyyyyyyyyyyk", "kykkkkkkkkyk", "kykwwwwwwkyk", "kykwkkkkwkyk", "kykwwwwwwkyk", "kykwkkkkwkok", "kkkkkkkkkkkk"];
-const INFO = ["...kkkkkk...", ".kkyyyyyykk.", ".kyyywwyyyk.", "kyyyywwyyyyk", "kyyyyyyyyyyk", "kyyywwwyyyyk", "kyyyywwyyyyk", "kyyyywwyyyok", "kyyyywwyyyok", ".kyywwwwyok.", ".kkooooookk.", "...kkkkkk..."];
+const PERFIL = ["....kkkk....", "...kkkkkk...", "...kkkkkk...", "...kkkkkk...", "...kkkkkk...", "....kkkk....", "............", "..kkkkkkkk..", ".kkkkkkkkkk.", "kkkkkkkkkkkk", "kkkkkkkkkkkk", "kkkkkkkkkkkk"];
+const DISQUETE = ["kkkkkkkkkk..", "kkk....k.kk.", "kkk....k.kkk", "kkk....k.kkk", "kkk......kkk", "kkkkkkkkkkkk", "kkkkkkkkkkkk", "kk........kk", "kk.kkkkkk.kk", "kk........kk", "kk.kkkkkk.kk", "kk........kk"];
+const INFO = ["....kkkk....", "..kkkkkkkk..", ".kkkk..kkkk.", ".kkkk..kkkk.", "kkkkkkkkkkkk", "kkkk...kkkkk", "kkkkk..kkkkk", "kkkkk..kkkkk", ".kkkk..kkkk.", ".kkk....kkk.", "..kkkkkkkk..", "....kkkk...."];
 
 const JOGO = [
   "Você cria um jogador ou um técnico e vive a carreira dele: treina, joga, muda de clube e sobe de série.",
@@ -27,9 +27,9 @@ export function Atalhos() {
     <>
       <nav className="lp-atalhos" aria-label="Atalhos">
         {/* sem conta, o proxy leva para /entrar; sem personagem, a carreira leva para a criação */}
-        <Link href="/jogo/jogador" prefetch={false}><i><Pixel g={PERFIL} /></i>Perfil</Link>
-        <Link href="/jogo/saves" prefetch={false}><i><Pixel g={DISQUETE} /></i>Saves</Link>
-        <button type="button" aria-haspopup="dialog" onClick={abrir}><i><Pixel g={INFO} /></i>Info</button>
+        <Link href="/jogo/jogador" prefetch={false}><Pixel g={PERFIL} cor="currentColor" />Perfil</Link>
+        <Link href="/jogo/saves" prefetch={false}><Pixel g={DISQUETE} cor="currentColor" />Saves</Link>
+        <button type="button" aria-haspopup="dialog" onClick={abrir}><Pixel g={INFO} cor="currentColor" />Info</button>
       </nav>
       <dialog ref={janela} className="lp-janela" aria-labelledby="lp-info" onClick={(e) => { if (e.target === e.currentTarget) e.currentTarget.close(); }}>
         <div>

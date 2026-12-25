@@ -53,14 +53,12 @@ html[data-skin="a"] body:has(.lp)::after { display: none; }
 /* celular em pé muito baixo: não sobra espaço entre o botão e as informações */
 @media (orientation: portrait) and (max-height: 640px) { .lp-duelo { display: none; } }
 
-/* botõezinhos do canto direito: mesmo bloco do botão grande, em azul-noite */
+/* botõezinhos do canto direito: só a silhueta, com sombra dura para ler em cima do jogo */
 .lp-atalhos { position: absolute; z-index: 2; top: max(20px, env(safe-area-inset-top)); right: max(22px, env(safe-area-inset-right)); display: flex; gap: 14px; }
-.lp-atalhos > * { display: grid; justify-items: center; gap: 5px; min-width: 52px; font-size: 20px; line-height: 1; color: #fff; text-shadow: 0 2px 0 #070b16; cursor: pointer; outline: none; }
-.lp-atalhos i { --e: 4px; display: grid; place-items: center; width: 52px; height: 54px; padding-bottom: 4px; background: linear-gradient(#5b76ad 0 3px, transparent 3px), linear-gradient(transparent calc(100% - 7px), #16213c calc(100% - 7px)), #2b3d68; border: 4px solid #060a15; clip-path: polygon(var(--e) 0, calc(100% - var(--e)) 0, calc(100% - var(--e)) var(--e), 100% var(--e), 100% calc(100% - var(--e)), calc(100% - var(--e)) calc(100% - var(--e)), calc(100% - var(--e)) 100%, var(--e) 100%, var(--e) calc(100% - var(--e)), 0 calc(100% - var(--e)), 0 var(--e), var(--e) var(--e)); }
-.lp-atalhos svg { width: 24px; height: 24px; }
-.lp-atalhos > :hover { color: #ffd23f; } .lp-atalhos > :hover i { filter: brightness(1.25); }
-.lp-atalhos > :focus-visible { color: #ffd23f; } .lp-atalhos > :focus-visible i { border-color: #fff; }
-.lp-atalhos > :active i { transform: translateY(3px); }
+.lp-atalhos > * { display: grid; justify-items: center; gap: 8px; min-width: 52px; padding-top: 4px; font-size: 20px; line-height: 1; color: #fff; text-shadow: 0 2px 0 #070b16; cursor: pointer; outline: none; }
+.lp-atalhos svg { width: 36px; height: 36px; filter: drop-shadow(0 3px 0 #070b16); }
+.lp-atalhos > :is(:hover, :focus-visible) { color: #ffd23f; } .lp-atalhos > :focus-visible { box-shadow: 0 4px 0 #ffd23f; }
+.lp-atalhos > :active svg { transform: translateY(3px); }
 
 .lp-janela { margin: auto; width: min(620px, 100vw - 28px); max-height: calc(100dvh - 28px); overflow: auto; border: 4px solid #060a15; background: #16213c; color: #dbe3ef; font: 400 21px/1.2 var(--font-jersey), sans-serif; box-shadow: inset 0 4px 0 #3c5486, 0 10px 0 #0000006b; }
 .lp-janela::backdrop { background: #060a15b8; }
@@ -74,7 +72,7 @@ html[data-skin="a"] body:has(.lp)::after { display: none; }
 .lp-janela button:focus-visible { outline: 3px solid #fff; outline-offset: -3px; }
 .lp-janela dl { margin-top: 12px; } .lp-janela dl > div { display: grid; grid-template-columns: 10em 1fr; gap: 12px; padding: 5px 0; } .lp-janela dt { color: #fff; } .lp-janela dd { color: #b9c6dc; }
 @media (max-width: 620px), (max-height: 520px) {
-  .lp-atalhos { top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); gap: 8px; } .lp-atalhos > * { min-width: 44px; font-size: 17px; gap: 3px; } .lp-atalhos i { width: 44px; height: 44px; } .lp-atalhos svg { width: 20px; height: 20px; }
+  .lp-atalhos { top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); gap: 8px; } .lp-atalhos > * { min-width: 44px; font-size: 17px; gap: 6px; } .lp-atalhos svg { width: 36px; height: 36px; }
   .lp-janela { font-size: 19px; } .lp-janela > div { padding: 16px; } .lp-janela dl > div { grid-template-columns: 7em minmax(0, 1fr); } .lp-modos { gap: 5px; } .lp-modos button { min-width: 0; font-size: 18px; }
 }
 /* em pé, a fileira de cima é deles: a logo começa abaixo */
