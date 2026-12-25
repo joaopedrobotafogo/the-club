@@ -3,6 +3,13 @@ import Link from "next/link";
 import { LogoHero } from "@/components/ui/Logo";
 import "./landing.css";
 
+const INFOS = [
+  ["Crie seu jogador", "Rosto, posição e estilo de jogo. Treine e evolua a cada partida."],
+  ["Monte seu clube", "Escudo, uniforme e elenco com os seus amigos."],
+  ["Jogue o campeonato", "Quatro séries, copas nacionais e continentais."],
+  ["Viva a cidade", "Casa, praia, cassino e futsal na praça fora do campo."],
+];
+
 export function Landing() {
   return (
     <main className="lp">
@@ -13,6 +20,9 @@ export function Landing() {
         {/* com a conta aberta cai na carreira; sem conta, o proxy leva para /entrar, que também oferece criar conta */}
         <Link href="/jogo" prefetch={false} className="btn btn-gold lp-cta">Entrar na carreira</Link>
       </div>
+      <ul className="lp-infos">
+        {INFOS.map(([titulo, texto]) => <li key={titulo}><h2>{titulo}</h2><p>{texto}</p></li>)}
+      </ul>
     </main>
   );
 }
