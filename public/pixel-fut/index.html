@@ -1899,6 +1899,28 @@ function str(s, x, y, c, k = 1, al = 'l', g = C, sh = true) {
 let CROWD = .965, TURF = ['#256b34', '#2f8a42', '#37984b'], LINHA = '#e8f4e6';
 let bg, crowd, OX, OY, TOP = 118;
 const wx = x => Math.round(OX + x * PX - cam.rx), wy = z => Math.round(OY + z * PZ - cam.ry);
+// ---------- MOSAICO DA TORCIDA DA CASA ----------
+// jogo decisivo (FESTA: quartas em diante, acesso e título): cada torcedor levanta um cartão e a arquibancada forma as cores, o escudo e o nome do mandante
+let ESCUDO = null;                           // escudo do mandante em 40x40 (chega do site)
+const temMosaico = () => FESTA > 0 && !MG && !(ONL && ONL.quadra), MOS = .84;      // o resto da arquibancada é da torcida visitante
+function mosaico(q, W, fr) {
+  const k = KITS[CFG.kit[0]], fim = Math.round(W * MOS), alt = 84, lum = h => { const n = parseInt(h.slice(1), 16); return (n >> 16) * .3 + (n >> 8 & 255) * .59 + (n & 255) * .11; }, claro = lum(k.a) > 150, cor = Math.abs(lum(k.b) - lum(k.a)) > 60 ? k.b : claro ? '#15151c' : '#ffffff', rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), P0 = rgb(k.a), P1 = rgb(k.b), faixa = hyp(P0[0] - P1[0], P0[1] - P1[1], P0[2] - P1[2]) > 60 ? k.b : cor;      // cor = lê bem em cima da camisa; faixa = segunda cor do time
+  let sd = 5; const rd = () => (sd = (sd * 16807) % 2147483647) / 2147483647, cx = [OX - 118, OX + 118], nome = String(k.n || k.s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9 .-]/g, '').trim();
+  const vaos = [[14, cx[0] - 48], [cx[1] + 48, fim - 8]].map(([a, b]) => { const n = [nome, k.s].find(t => t && t.length * 12 <= b - a - 12); return n && { n, e: Math.min(7, Math.floor((b - a - 12) / (n.length * 4))), x: (a + b) / 2, a: a - 6, b: b + 8 }; });
+  for (let row = 0; row < 12; row++) { const y = 2 + row * 7; for (let x = 0; x < fim; x += 5) {
+    const u = x + 2, d = Math.abs(u - OX), v = vaos.find(o => o && u > o.a && u < o.b), liso = cx.some(c => Math.abs(u - c) < 42), base = v ? (row < 2 || row > 9 ? faixa : k.a) : liso ? k.a : Math.floor(d / 26) & 1 ? faixa : k.a;
+    const c = shade(base, [.9, 1, 1, 1.05][rd() * 4 | 0]), j = fr && rd() < .3 ? 1 : 0; R(x, y - 1, 5, 7, shade(base, .7), q); R(x, y - 1 + j, 5, 6 - j, c, q); } }
+  const gente = (x, y, p) => { if (rd() > p) return; const h = fr && rd() < .4 ? 1 : 0; R(x + 1, y - 2 - h, 3, 1, HAIR[rd() * 5 | 0], q); R(x + 1, y - 1 - h, 3, 1, SKIN[rd() * 6 | 0], q); };      // cabeças aparecendo por cima dos cartões
+  // escudo: quadradinhos de 2 px com um contorno que contrasta com a camisa
+  const N = 30, c = mk(N, N), g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; let px = null; if (ESCUDO) try { g.drawImage(ESCUDO, 0, 0, N, N); px = g.getImageData(0, 0, N, N).data; } catch { px = null; }
+  const cel = (x, y) => { if (x < 0 || y < 0 || x >= N || y >= N) return null; if (px) { const i = (y * N + x) * 4; return px[i + 3] > 110 ? '#' + ((1 << 24) + (px[i] << 16) + (px[i + 1] << 8) + px[i + 2]).toString(16).slice(1) : null; }
+    const w = y < 16 ? 12 : 12 - (y - 16) * .92, dx = x - 14.5; return y < 2 || Math.abs(dx) > w || w <= 0 ? null : y < 4 || Math.abs(dx) > w - 2 ? '#f4f4f4' : dx < 0 === y < 14 ? k.a : cor; };
+  const cont = claro ? '#15151c' : '#ffffff', y0 = 12; for (const m of cx) for (let y = -1; y <= N; y++) for (let x = -1; x <= N; x++) { const h = cel(x, y), e = h || (cel(x - 1, y) || cel(x + 1, y) || cel(x, y - 1) || cel(x, y + 1) ? cont : null); if (e) R(m - N + x * 2, y0 + y * 2, 2, 2, e, q); }
+  for (const v of vaos) if (v) str(v.n, v.x, Math.round(alt / 2 - v.e * 2.5) + 1, cor, v.e, 'c', q, false);
+  for (let y = 7; y < alt; y += 7) R(0, y, fim, 1, '#00000026', q); for (let x = 4; x < fim; x += 5) R(x, 0, 1, alt, '#00000012', q);      // divisão entre os cartões
+  for (let row = 1; row < 12; row++) for (let x = 0; x < fim; x += 5) { const y = 2 + row * 7, u = x + 2; gente(x, y, cx.some(c => Math.abs(u - c) < 34) && row < 11 ? 0 : vaos.some(o => o && Math.abs(u - o.x) < o.n.length * o.e * 2 + 3) && Math.abs(y - alt / 2) < 22 ? .06 : .42); }
+  R(fim, 0, 6, alt, '#3b4a68', q);           // escada que separa as torcidas
+}
 function buildStadium() {
   FX = semBanco() ? 0 : 30; BANCO = null; const mx = 78, W = Math.ceil(HX * 2 * PX + mx * 2), H = Math.ceil(HZ * 2 * PZ + TOP + FX + 62); OX = HX * PX + mx; OY = HZ * PZ + TOP + FX; bg = mk(W, H); const g = bg.getContext('2d'), r = (x, y, w, h, c) => R(x, y, w, h, c, g);
   r(0, 0, W, H, TURF[0]); const x0 = OX - HX * PX, y0 = OY - HZ * PZ, fw = HX * 2 * PX, fh = HZ * 2 * PZ, n = HX > 40 ? 18 : 12;
@@ -1918,8 +1940,9 @@ function buildStadium() {
   // arquibancada de cima, com mureta e placas
   crowd = [0, 1].map(fr => { const c = mk(W, TOP - 34), q = c.getContext('2d'); let sd = 11; const k = () => (sd = (sd * 16807) % 2147483647) / 2147483647; R(0, 0, W, TOP, '#131b30', q);
     for (let row = 0; row < 12; row++) { const y = 2 + row * 7; R(0, y + 5, W, 2, row & 1 ? '#2a3853' : '#223049', q);
-      for (let x = 2; x < W; x += 5) { if (x % 150 < 8) { R(x, y, 5, 7, '#3b4a68', q); continue; } const u = k(), t = KITS[CFG.kit[x < W * .62 ? 0 : 1]], sh = u < .5 ? t.a : u < .72 ? t.b : u < .86 ? '#dfe5ee' : '#39445e', sk = SKIN[k() * 6 | 0], j = fr && k() < .55 ? -1 : 0, e = k(); if (u > CROWD) continue; R(x, y + j, 3, 2, sk, q); R(x, y - 1 + j, 3, 1, HAIR[e * 5 | 0], q); R(x - (e < .5 ? 1 : 0), y + 2 + j, 4, 4, sh, q); R(x + 2, y + 2 + j, 1, 4, shade(sh, .75), q); if (fr && e > .7) { R(x - 1, y - 2 + j, 1, 4, sk, q); R(x + 3, y - 2 + j, 1, 4, sk, q); } } }
-    const gd = q.createLinearGradient(0, 0, 0, 60); gd.addColorStop(0, '#0b1120e0'); gd.addColorStop(1, '#0b112000'); q.fillStyle = gd; q.fillRect(0, 0, W, 60); return c; });
+      for (let x = 2; x < W; x += 5) { if (x % 150 < 8) { R(x, y, 5, 7, '#3b4a68', q); continue; } const u = k(), t = KITS[CFG.kit[x < W * (temMosaico() ? MOS : .62) ? 0 : 1]], sh = u < .5 ? t.a : u < .72 ? t.b : u < .86 ? '#dfe5ee' : '#39445e', sk = SKIN[k() * 6 | 0], j = fr && k() < .55 ? -1 : 0, e = k(); if (u > CROWD) continue; R(x, y + j, 3, 2, sk, q); R(x, y - 1 + j, 3, 1, HAIR[e * 5 | 0], q); R(x - (e < .5 ? 1 : 0), y + 2 + j, 4, 4, sh, q); R(x + 2, y + 2 + j, 1, 4, shade(sh, .75), q); if (fr && e > .7) { R(x - 1, y - 2 + j, 1, 4, sk, q); R(x + 3, y - 2 + j, 1, 4, sk, q); } } }
+    if (temMosaico()) mosaico(q, W, fr);
+    const gd = q.createLinearGradient(0, 0, 0, 60); gd.addColorStop(0, temMosaico() ? '#0b112066' : '#0b1120e0'); gd.addColorStop(1, '#0b112000'); q.fillStyle = gd; q.fillRect(0, 0, W, 60); return c; });
   r(0, TOP - 34, W, 4, '#9fb0cc'); r(0, TOP - 30, W, 2, '#54617d');
   // placas: começam do túnel (no meio) pros dois lados, pra nenhuma ficar cortada pela boca do túnel
   const gap = 27, step = 92; let n0 = 0;
@@ -2071,7 +2094,7 @@ function applySnap(s) { [ball.x, ball.y, ball.z, ball.inNet, ball.vx, ball.vz] =
 const MGCAM = { cabeceio: () => [HX - 17, (MG.s || 1) * 8], lancamento: () => [ball.x + 12, ball.z * .75] };      // minigames com a câmera de longe
 function camera(dt, snapTo) {
   let b = ball; const me = HU && !rep && M.state !== 'goal' && M.state !== 'walk' && M.ctrl; if (me) { const f = (v, w, r) => v + clamp(Math.max(0, Math.abs(w - v) - r * .62) * sgn(w - v), -r * .55, r * .55); b = { ...ball, x: f(ball.x, me.x, VW / PX / 2), z: f(ball.z, me.z, VH / PZ / 2) }; }       // o meu jogador fica na tela quando dá
-  if (M.state === 'walk' && !rep && P.length) { let z = 0; for (const p of P) z += p.z; b = { x: 0, z: M.t < 2.8 ? -HZ - 13 : Math.max(z / P.length, -HZ * .6), vx: 0, vz: 0, owner: null }; }       // entrada em campo: primeiro o túnel e a torcida, depois a câmera acompanha a fila
+  if (M.state === 'walk' && !rep && P.length) { let z = 0; for (const p of P) z += p.z; b = { x: 0, z: M.t < (temMosaico() ? 4.6 : 2.8) ? -HZ - 13 : Math.max(z / P.length, -HZ * .6), vx: 0, vz: 0, owner: null }; }       // entrada em campo: primeiro o túnel e a torcida, depois a câmera acompanha a fila
   const mc = MG && !M.kv && (MG.id === 'passes' ? [0, 0] : MG.id === 'dribles' ? [ball.x + 9, ball.z * .4] : MG.id === 'finalizacao' ? [ball.x + 10, ball.z * .7] : MG.id === 'defesa' ? [ball.x - 7, ball.z * .8] : MGCAM[MG.id] && MGCAM[MG.id]()), lx = mc ? mc[0] : M.state === 'goal' && M.t > 1 && !rep ? M.scorer.x : b.x + clamp(b.vx * .28, -6, 6) + (b.owner && !rep ? dirOf(b.owner.team) * 2.5 : 0), lz = mc ? mc[1] : M.state === 'goal' && M.t > 1 && !rep ? M.scorer.z : b.z + clamp(b.vz * .12, -2, 2);
   const oc = !rep && offCam(), tx = clamp(OX + (oc ? oc[0] : lx) * PX - VW / 2, 0, Math.max(0, bg.width - VW)), ty = clamp(OY + (oc ? oc[1] : lz) * PZ - VH * .54, 0, Math.max(0, bg.height - VH)), k = snapTo ? 1 : 1 - Math.exp(-dt * 4.2);
   cam.x += ((FUNDO ? clamp(tx, 46, Math.max(46, bg.width - VW - 46)) : tx) - cam.x) * k; cam.y += (ty - cam.y) * k; if (bg.width < VW) cam.x = (bg.width - VW) / 2; if (bg.height < VH) cam.y = (bg.height - VH) / 2;
@@ -3181,7 +3204,7 @@ addEventListener('keydown', e => {
   };
 
   // ---------- tela ----------
-  const crestC = [null, null]; function setCrest(t, src) { if (!src) return; const im = new Image(); im.onload = () => { const c = mk(13, 13), g = c.getContext('2d'), k = Math.min(13 / im.naturalWidth, 13 / im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k; g.imageSmoothingQuality = 'high'; g.drawImage(im, (13 - w) / 2, (13 - h) / 2, w, h); crestC[t] = c; }; im.src = src; }
+  const crestC = [null, null]; function setCrest(t, src) { if (!src) return; const im = new Image(); im.onload = () => { if (t === 0) { ESCUDO = im; if (temMosaico() && bg) buildStadium(); } const c = mk(13, 13), g = c.getContext('2d'), k = Math.min(13 / im.naturalWidth, 13 / im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k; g.imageSmoothingQuality = 'high'; g.drawImage(im, (13 - w) / 2, (13 - h) / 2, w, h); crestC[t] = c; }; im.src = src; }
   ON.board = () => {
     const a = KITS[CFG.kit[0]], b = KITS[CFG.kit[1]], x = 10, y = 9, mm = relogio(), L = (s, u, c, k = 'l') => str(s, u, y + 4, c, 2, k, C, false);
     R(x - 2, y - 2, 182, 21, OUT); R(x, y, 178, 17, '#18223a'); const badge = (t, u, k) => { if (crestC[t]) C.drawImage(crestC[t], u, y + 2); else { R(u + 1, y + 2, 11, 13, OUT); R(u + 2, y + 3, 5, 11, k.a); R(u + 7, y + 3, 4, 11, k.b); } };
@@ -3206,7 +3229,7 @@ addEventListener('keydown', e => {
   function begin(c) {
     ON.cfg = c; ON.role = c.role; ON.rv = 1; ON.pids = c.humans || []; CFG.assist = 1; CFG.cam = QUADRA ? 1 : 0; CFG.mins = c.halfSec / 30; CFG.level = 1; CROWD = QUADRA ? 0 : clamp(c.atmo === 'final' ? Math.max(.85, c.occ ?? 0) : c.occ ?? .72, .2, .965); if (QUADRA) TURF = ['#394b63', '#2f6f9e', '#34789f']; if (AREIA) { TURF = ['#cfb27a', '#e0c68e', '#dbc088']; LINHA = '#2a6fd6'; ROLL_A = 1.9; ROLL_B = .5; }
     KITS.length = 6; for (const t of [0, 1]) { const m = c.teams[t]; KITS.push(kit(m.kit, m.name, clean(m.abbr).slice(0, 3))); const g = kit(m.gk, '', ''); GK[t] = { ...g, sh: shade0(g.a, .45), pat: 'ombro' }; setCrest(t, m.crest); } CFG.kit = [6, 7];
-    FESTA = c.solo || QUADRA ? 0 : Math.max(c.festa | 0, c.trophy ? 2 : 0);
+    ESCUDO = null; FESTA = c.solo || QUADRA ? 0 : Math.max(c.festa | 0, c.trophy ? 2 : 0);
     start(0); tvStart(c.tv, c.solo ? QUADRA ? AREIA ? 'THE PARK - AREIA' : 'THE PARK' : 'RACHA DOS AMIGOS' : c.fase ? String(c.fase).normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z0-9 .-]/g, '').slice(0, 22) : c.imp === 'final' ? 'GRANDE FINAL' : c.imp === 'amistoso' ? 'AMISTOSO' : 'CAMPEONATO - SERIE ' + clean(c.serie || 'A')); $('#pz').classList.add('hidden'); if (host()) setHumans(ON.pids); else { HU = []; HU.soft = QUADRA; M.ctrl = byPid(c.myPid) || null; }
     const R0 = c.resume; if (host() && R0 && (R0.half > 1 || R0.clock > 0 || R0.score[0] || R0.score[1])) { M.score = R0.score.slice(); M.half = R0.half; M.clock = (R0.half - 1) * c.halfSec + Math.min(R0.clock, c.halfSec - 5); kickoff(R0.half === 2 ? 1 : 0); }
     else if (host() && !QUADRA && !c.solo) walkout();       // partida de verdade: entrada dos times pelo túnel
