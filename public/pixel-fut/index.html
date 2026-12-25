@@ -31,7 +31,7 @@ button.on{background:#47e584;color:#0b1120}
 #stick i{position:absolute;left:38px;top:38px;width:44px;height:44px;background:rgb(255 255 255/min(1,var(--op,.4) + .2));box-shadow:0 0 0 2px #0003}
 .tb{position:absolute;width:80px;height:80px;font-size:15px;line-height:1.05;background:rgb(255 255 255/var(--op,.4));color:var(--tx,#fff);text-shadow:var(--ts);padding:0 2px;box-shadow:inset 0 -4px 0 #0002,0 0 0 3px rgb(255 255 255/var(--bd,.7));touch-action:none}
 .tb small{display:block;font-size:10px;font-weight:400;margin-top:3px} .tb.dn{background:rgb(255 255 255/min(1,var(--op,.4) + .3));box-shadow:0 0 0 4px #fff}
-#bR{right:calc(18px + env(safe-area-inset-right));bottom:18px;width:92px;height:92px;}#bC{right:calc(18px + env(safe-area-inset-right));bottom:126px;width:92px;}#bP{right:calc(126px + env(safe-area-inset-right));bottom:18px}#bE{right:calc(126px + env(safe-area-inset-right));bottom:114px;}
+#bR{right:calc(18px + env(safe-area-inset-right));bottom:18px;width:92px;height:92px;}#bC{right:calc(18px + env(safe-area-inset-right));bottom:126px;width:92px;}#bP{right:calc(126px + env(safe-area-inset-right));bottom:18px}#bE{right:calc(126px + env(safe-area-inset-right));bottom:114px;}#bT{right:calc(126px + env(safe-area-inset-right));bottom:210px;height:56px}
 .op{display:none}.touch .op{display:flex}.op .tb{position:static;width:76px;height:48px;pointer-events:none}.pv{background:#2f8a45;padding:8px;margin-left:6px}.op button:not(.tb){min-width:52px}
 #pz,#fs{position:fixed;top:10px;right:calc(10px + env(safe-area-inset-right));z-index:4;width:40px;height:38px;padding:0}
 #fs{right:calc(58px + env(safe-area-inset-right));z-index:6;display:grid;place-items:center}
@@ -93,7 +93,7 @@ body.auto .fm,body:not(.auto) .fa{display:none}
 </style></head><body>
 <canvas id="cv"></canvas>
 <div id="touch"><div id="zone"></div><div id="stick"><i></i></div>
-<button class="tb" id="bR">CORRER<small>↔ penteada · 2x lambreta</small></button><button class="tb" id="bC">CHUTE<small>↑↓ colocado<br>→ fenomenal</small></button><button class="tb" id="bP">PASSE</button><button class="tb" id="bE">ENFIADA<small>↑ lançar</small></button></div>
+<button class="tb" id="bR">CORRER<small>↔ penteada · 2x lambreta</small></button><button class="tb" id="bC">CHUTE<small>↑↓ colocado<br>→ fenomenal</small></button><button class="tb" id="bP">PASSE</button><button class="tb" id="bE">ENFIADA<small>↑ lançar</small></button><button class="tb hidden" id="bT">TROCAR</button></div>
 <button id="fs" aria-label="Tela cheia" title="Tela cheia"><i></i></button><div id="fsm" class="hidden">No iPhone: toque em Compartilhar e em "Adicionar à Tela de Início". Abrindo por lá, o jogo fica em tela cheia.</div>
 <button id="pz" class="hidden" aria-label="Pausar">II</button>
 <div class="screen" id="menu"><div class="box"><h1>THE CLUB <em>PIXEL</em></h1>
@@ -107,11 +107,11 @@ body.auto .fm,body:not(.auto) .fa{display:none}
 <button class="go" id="play">JOGAR</button><button id="minis">MINIGAMES</button><button id="watch">Só assistir</button>
 <div class="row" id="ct"><span>Controles</span><button data-c="kb">Teclado</button><button data-c="touch">Celular</button><button data-c="pad">Controle</button></div>
 <div class="keys" data-c="kb"><div><h2>COM A BOLA</h2><p><b>WASD</b> ou setas movem · <b>Shift</b> corre</p><p><b>Botão esquerdo</b> (ou F) chute · <b>2x</b> colocado</p><p><b>G</b> ou <b>V</b> chute fenomenal</p><p><b>Botão direito</b> (ou C) passe</p><p><b>E</b>, <b>R</b> ou <b>botão do meio</b> enfiada · <b>Q</b> lançamento</p><p><b>Espaço</b> penteada · <b>2x Espaço</b> lambreta</p><p class="fa"><b>Força automática</b>: é só mirar e apertar</p><p class="fm"><b>Segure para dar força e solte</b></p></div>
-<div><h2>SEM A BOLA</h2><p><b>Botão direito</b> segure para marcar</p><p><b>Esquerdo</b> bote · <b>Shift + esquerdo</b> carrinho</p><h2>BOLA NO ALTO</h2><p><b>Esquerdo 1x</b> antes de ela chegar: cabeçada</p><p><b>Esquerdo 2x</b>: voleio</p></div></div>
+<div><h2>SEM A BOLA</h2><p><b>X</b> ou <b>Tab</b> troca de jogador</p><p><b>Botão direito</b> segure para marcar</p><p><b>Esquerdo</b> bote · <b>Shift + esquerdo</b> carrinho</p><h2>BOLA NO ALTO</h2><p><b>Esquerdo 1x</b> antes de ela chegar: cabeçada</p><p><b>Esquerdo 2x</b>: voleio</p></div></div>
 <div class="keys" data-c="touch"><div><h2>COM A BOLA</h2><p><b>Correr</b>: segure · <b>arraste</b>: penteada · <b>2x</b>: lambreta</p><p><b>Passe</b> · <b>Chute</b> · <b>Enfiada</b></p><p><b>Arraste o Chute ↑ ou ↓</b>: colocado naquele canto</p><p><b>Arraste o Chute →</b>: fenomenal</p><p><b>Enfiada para cima</b>: lançamento</p><p class="fa"><b>Força automática</b>: é só mirar e apertar</p><p class="fm"><b>Segure para dar força e solte</b></p></div>
-<div><h2>SEM A BOLA</h2><p><b>Correr</b> · <b>Carrinho</b> · <b>Marcar</b> (segure)</p><h2>BOLA NO ALTO</h2><p><b>Chute 1x</b> antes de ela chegar: cabeçada</p><p><b>Chute 2x</b>: voleio</p></div></div>
+<div><h2>SEM A BOLA</h2><p><b>Trocar</b>: muda de jogador</p><p><b>Correr</b> · <b>Carrinho</b> · <b>Marcar</b> (segure)</p><h2>BOLA NO ALTO</h2><p><b>Chute 1x</b> antes de ela chegar: cabeçada</p><p><b>Chute 2x</b>: voleio</p></div></div>
 <div class="keys" data-c="pad"><div><h2>COM A BOLA</h2><p><b>X</b> passe · <b>Triângulo</b> enfiada · <b>Bola</b> lançamento</p><p><b>Quadrado</b> chute · <b>R1 + Quadrado</b> colocado</p><p><b>L2 + Quadrado</b> chute fenomenal</p><p><b>R2</b> corre · <b>R3</b> pedalada · <b>L1</b> lambreta</p><p>Xbox: A, Y, B e X; RT, RB, LB e LT</p><p class="fa"><b>Força automática</b>: é só mirar e apertar</p><p class="fm"><b>Segure para dar força e solte</b></p></div>
-<div><h2>SEM A BOLA</h2><p><b>R2</b> corre · <b>L2</b> marca</p><p><b>R2 + Quadrado</b> carrinho</p><h2>BOLA NO ALTO</h2><p><b>Quadrado 1x</b> antes de ela chegar: cabeçada</p><p><b>Quadrado 2x</b>: voleio</p></div></div>
+<div><h2>SEM A BOLA</h2><p><b>L1</b> ou <b>R1</b> troca de jogador</p><p><b>R2</b> corre · <b>L2</b> marca</p><p><b>R2 + Quadrado</b> carrinho</p><h2>BOLA NO ALTO</h2><p><b>Quadrado 1x</b> antes de ela chegar: cabeçada</p><p><b>Quadrado 2x</b>: voleio</p></div></div>
 </div></div>
 <div id="lk" class="hidden" role="dialog" aria-label="Vestiário: o que você fala pro time?"><p id="lkt"></p><div id="lkg"></div></div>
 <div class="screen hidden" id="pause"><div class="box"><h1 id="pt">PAUSA</h1><div id="st"></div><div class="row" data-o="assist"><span>Força</span><button data-v="1">Automática</button><button data-v="0">Manual</button></div><div class="row op" data-o="op"><span>Botões</span><button data-v="20">20%</button><button data-v="40">40%</button><button data-v="60">60%</button><button data-v="80">80%</button><button data-v="100">100%</button><div class="pv"><div class="tb" style="display:grid;place-items:center">CHUTE</div></div></div><button class="go" id="cont">CONTINUAR</button><button id="quit">Menu</button></div></div>
@@ -1074,7 +1074,7 @@ function press(k, o = {}) {
   if (HU && ball.owner && ball.owner.team === p.team) { if (k !== 'K') { M.call = { p, k, t: M.clockT }; ev('call', { p, x: p.x, z: p.z }); } return; }       // pede a bola
   if (possTeam() === hTeam() && ball.owner) return; if (p.gk && k === 'K') return gkDive(p);
   if (k === 'K') { if (IN.sprint) slide(p); else if (!o.pad) lunge(p); }
-  else if (k === 'J' && !HU) { const n = nearest(T[0], ball, q => !q.down); if (n && n !== p && dist(n, ball) < dist(p, ball) - 3) switchP(); }       // marcar já passa para quem está mais perto
+  else if (k === 'J' && !HU && !(M.swT > 1)) { const n = nearest(T[0], ball, q => !q.down); if (n && n !== p && dist(n, ball) < dist(p, ball) - 3) switchP(); }       // marcar já passa para quem está mais perto
 }
 // teclado: espaço = penteada, 2x = lambreta. Celular e controle têm comando próprio para cada drible
 function dribble(p, k, o) {
@@ -1091,6 +1091,15 @@ function release(k, o = {}) {
     if (k === 'K' && !curl && !o.np && pw < .24 && M.state === 'play') { M.pend = { t: .25, pw }; return; }       // toque curto: espera para ver se vem o segundo
     M.curl = curl; act(k, p, pw, o.z); M.curl = 0;
   } else if (coming()) M.buf = { k, at: M.clockT, fn: q => { M.curl = curl; act(k, q, pw, o.z); M.curl = 0; } };
+}
+// troca pedida por quem joga (só no jogo solto; no The Club cada um é preso ao próprio jogador): vai para o mais perto da bola,
+// e apertando de novo em seguida passa para o próximo. Depois a troca automática espera 3 s para não desfazer a escolha
+const podeTrocar = () => !HU && !ONL && !MG && !CFG.watch && !!M && !!M.ctrl && !M.kv && !M.over && (M.state === 'play' ? !mine() && !(M.recv && M.recv.team === 0) : (M.state === 'set' || M.state === 'kickoff') && M.taker !== M.ctrl);
+function trocar() {
+  if (!podeTrocar()) return false; const c = M.ctrl, S = M.trk && M.clockT - M.trk.at < 1.5 ? M.trk.v : [];
+  const L = T[0].filter(p => !p.gk && p !== c && !p.down).sort((a, b) => dist(a, ball) - dist(b, ball)); if (!L.length) return false;
+  let q = L.find(p => !S.includes(p)); if (!q) { S.length = 0; q = L[0]; }
+  if (!S.includes(c)) S.push(c); M.trk = { at: M.clockT, v: S }; M.ctrl = q; M.swT = 3; M.charge = -1; M.buf = M.want = M.wantSl = null; ev('troca', { p: q, x: q.x, z: q.z }); return true;
 }
 function switchP() { const c = M.ctrl, q = T[0].filter(p => !p.gk && p !== c && !p.down).map(p => [p, dist(p, ball) + ((p.x - ball.x) * dirOf(0) > 1 ? 3 : 0)]).sort((a, b) => a[1] - b[1])[0]; if (q) { M.ctrl = q[0]; M.swT = 1; } }
 // carrega a força (manual) ou só arma o chute (automática)
@@ -1982,7 +1991,7 @@ function events() {
     } else if (e.type === 'skill') { pop(e.name, e.x, e.z, '#ffd23f'); puff(e.x, e.z, 9, DUST.concat(GRASS), { sp: 2, up: 2 }); sfx('skill'); excite = Math.max(excite, .35); }
     else if (e.type === 'call') { pop('AQUI!', e.x, e.z, '#fff'); } else if (e.type === 'beat') { pop('!', e.x, e.z, '#ff4f7b', 2); puff(e.x, e.z, 6, DUST, { up: 1.5 }); }
     else if (e.type === 'steal') { puff(e.x, e.z, 10, GRASS, { sp: 2, up: 3 }); fx.push({ ring: 1, x: e.x, z: e.z, y: .3, t: 0, l: .25, r: 9, c: '#fff' }); sfx('tackle'); }
-    else if (e.type === 'slide') sfx('slide'); else if (e.type === 'bump') sfx('tackle', .3); else if (e.type === 'corpo') { sfx('tackle', .4); puff(e.x, e.z, 5, DUST, { up: 1 }); if (e.p === M.ctrl) pop('NO CORPO!', e.x, e.z, '#b8f04a'); }
+    else if (e.type === 'slide') sfx('slide'); else if (e.type === 'bump') sfx('tackle', .3); else if (e.type === 'troca') puff(e.x, e.z, 5, ['#47e584', '#fff'], { up: 1 }); else if (e.type === 'corpo') { sfx('tackle', .4); puff(e.x, e.z, 5, DUST, { up: 1 }); if (e.p === M.ctrl) pop('NO CORPO!', e.x, e.z, '#b8f04a'); }
     else if (e.type === 'bounce') { puff(e.x, e.z, 3 + e.v | 0, GRASS, { up: e.v * .35 }); sfx('bounce', Math.min(.6, e.v * .08)); }
     else if (e.type === 'control') { if (e.rel > 8) fx.push({ ring: 1, x: e.x, z: e.z, y: e.y, t: 0, l: .2, r: 6, c: '#fff' }); sfx('touch', .4); trail = []; }
     else if (e.type === 'save') { cam.sh = .14; puff(e.x, e.z, 10, ['#fff', '#ffd23f'], { y: e.y, sp: 2.5, up: 2 }); pop(e.big ? 'ESPALMA!' : 'DEFESA!', e.x, e.z, '#4cc9ff'); sfx('save'); excite = 1; trail = []; }
@@ -2175,6 +2184,7 @@ function readIn() {
     if (!(dn.u || dn.d || dn.l || dn.r) && st.id == null && hyp(g.x, g.z) > .25) { x = g.x; z = g.z; dev = 'pad'; } else if (!(dn.u || dn.d || dn.l || dn.r) && g.d.some(Boolean)) { x = g.d[3] - g.d[2]; z = g.d[1] - g.d[0]; if (x && z) { x *= .707; z *= .707; } dev = 'pad'; }
     if (g.R2) sp = true; IN.x = x; IN.z = z; IN.sprint = sp;
     for (const k of ['J', 'I', 'L', 'LAM', 'PED']) { if (g[k] && !pad[k]) { dev = 'pad'; if (k !== 'J' || mine() || coming()) press(k); } if (!g[k] && pad[k] && k !== 'J') release(k); if (k === 'J' && !g.J && pad.J) { release('J'); if (g.L2) IN.held.J = 1; } }
+    if (g.LAM && !pad.LAM || g.R1 && !pad.R1 && !coming()) trocar();      // L1 ou R1 sem a bola: troca de jogador
     // R1 segurado + quadrado: chute colocado
     if (g.K && !pad.K) { dev = 'pad'; press('K', { now: 1, np: 1, pad: 1, curl: g.R1 && !g.L2, fen: g.L2 ? 1 : 0 }); } if (!g.K && pad.K) { if (g.R1 && M.ck === 'K') M.curl = 1; release('K', { np: 1 }); }
     if (g.L2) { if (!pad.L2 && !mine() && !coming()) press('J'); IN.held.J = 1; } else if (pad.L2) IN.held.J = 0;
@@ -2182,7 +2192,7 @@ function readIn() {
   }
   IN.x = x; IN.z = z; IN.sprint = sp;
 }
-addEventListener('keydown', e => { if (!running) return; dev = 'kb'; if (e.code === 'Escape' && !e.repeat) return pauseIt(!paused); if (paused) return; if (KM[e.code] || MV[e.code]) e.preventDefault(); if (e.repeat) return; if (rep && (KM[e.code] || FENK[e.code])) return endRep(); if (FENK[e.code]) { e.preventDefault(); press('K', { now: 1, np: 1, fen: 1 }); release('K'); } if (KM[e.code]) press(KM[e.code]); if (MV[e.code]) dn[MV[e.code]] = 1; if (e.key === 'Shift') dn.sh = 1; });
+addEventListener('keydown', e => { if (!running) return; dev = 'kb'; if (e.code === 'Escape' && !e.repeat) return pauseIt(!paused); if (paused) return; if (e.code === 'Tab') e.preventDefault(); if (KM[e.code] || MV[e.code]) e.preventDefault(); if (e.repeat) return; if (rep && (KM[e.code] || FENK[e.code])) return endRep(); if (e.code === 'KeyX' || e.code === 'Tab') { e.preventDefault(); if (!rep) trocar(); return; } if (FENK[e.code]) { e.preventDefault(); press('K', { now: 1, np: 1, fen: 1 }); release('K'); } if (KM[e.code]) press(KM[e.code]); if (MV[e.code]) dn[MV[e.code]] = 1; if (e.key === 'Shift') dn.sh = 1; });
 addEventListener('keyup', e => { if (KM[e.code]) release(KM[e.code]); if (MV[e.code]) dn[MV[e.code]] = 0; if (e.key === 'Shift') dn.sh = 0; });
 addEventListener('blur', () => { for (const k in dn) dn[k] = 0; IN.held = {}; if (M) M.charge = -1; if (running && !M.over) pauseIt(true); if (ONL) ONL.blur(); });
 if (matchMedia('(pointer:coarse)').matches) document.body.classList.add('touch');
@@ -2195,6 +2205,7 @@ const zSolto = () => st.id == null && performance.now() - solto.t < 350 ? { z: s
 // botões do celular: mudam sozinhos com e sem a bola
 const TB = { r: $('#bR'), c: $('#bC'), p: $('#bP'), e: $('#bE') }; let att = true, swapT = 0, runT = -9e9, layK = '';
 function layout() {
+  $('#bT').classList.toggle('hidden', !podeTrocar());
   const kv = M && M.kv, a = kv ? !kv.keep : !M || possTeam() === hTeam(), key = (kv ? 'k' : '') + a + (kv && kv.open); if (key === layK) return; layK = key; if (a !== att) swapT = performance.now(); att = a; $('#touch').classList.toggle('kv', !!kv && !kv.open); $('#touch').classList.toggle('kvo', !!kv);
   if (kv) { TB.c.innerHTML = a ? 'CHUTE<small>↓ colocado</small>' : 'PULAR'; TB.p.innerHTML = 'PASSE'; TB.e.classList.toggle('hidden', !a); $('#touch').classList.toggle('def', !a); return; }
   TB.c.innerHTML = a ? 'CHUTE<small>↑↓ colocado<br>→ fenomenal</small>' : 'CARRINHO'; TB.p.innerHTML = a ? 'PASSE' : 'MARCAR<small>segure</small>'; TB.r.lastChild.textContent = a ? '↔ penteada · 2x lambreta' : 'segure'; TB.e.classList.toggle('hidden', !a); $('#touch').classList.toggle('def', !a);
@@ -2222,6 +2233,7 @@ for (const id in TB) {
     const k = id === 'c' ? 'K' : 'L'; press(k, { now: 1, ...(k === 'K' ? zSolto() : {}) }); release(k);
   };
 }
+$('#bT').onpointerdown = e => { e.preventDefault(); if (rep) return endRep(); dev = 'touch'; trocar(); };
 // mouse: esquerdo = chute (igual ao F, 2x = colocado), direito = passe/marcar (igual ao C)
 const MB = { 0: 'K', 1: 'L', 2: 'J' }, mdn = {};
 cv.onpointerdown = e => { if (rep) return endRep(); if (e.pointerType !== 'mouse' || !running || paused || !MB[e.button]) return; dev = 'kb'; };

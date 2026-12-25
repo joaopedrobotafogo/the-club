@@ -950,7 +950,7 @@ function press(k, o = {}) {
   if (HU && ball.owner && ball.owner.team === p.team) { if (k !== 'K') { M.call = { p, k, t: M.clockT }; ev('call', { p, x: p.x, z: p.z }); } return; }       // pede a bola
   if (possTeam() === hTeam() && ball.owner) return; if (p.gk && k === 'K') return gkDive(p);
   if (k === 'K') { if (IN.sprint) slide(p); else if (!o.pad) lunge(p); }
-  else if (k === 'J' && !HU) { const n = nearest(T[0], ball, q => !q.down); if (n && n !== p && dist(n, ball) < dist(p, ball) - 3) switchP(); }       // marcar já passa para quem está mais perto
+  else if (k === 'J' && !HU && !(M.swT > 1)) { const n = nearest(T[0], ball, q => !q.down); if (n && n !== p && dist(n, ball) < dist(p, ball) - 3) switchP(); }       // marcar já passa para quem está mais perto
 }
 // teclado: espaço = penteada, 2x = lambreta. Celular e controle têm comando próprio para cada drible
 function dribble(p, k, o) {
@@ -967,6 +967,15 @@ function release(k, o = {}) {
     if (k === 'K' && !curl && !o.np && pw < .24 && M.state === 'play') { M.pend = { t: .25, pw }; return; }       // toque curto: espera para ver se vem o segundo
     M.curl = curl; act(k, p, pw, o.z); M.curl = 0;
   } else if (coming()) M.buf = { k, at: M.clockT, fn: q => { M.curl = curl; act(k, q, pw, o.z); M.curl = 0; } };
+}
+// troca pedida por quem joga (só no jogo solto; no The Club cada um é preso ao próprio jogador): vai para o mais perto da bola,
+// e apertando de novo em seguida passa para o próximo. Depois a troca automática espera 3 s para não desfazer a escolha
+const podeTrocar = () => !HU && !ONL && !MG && !CFG.watch && !!M && !!M.ctrl && !M.kv && !M.over && (M.state === 'play' ? !mine() && !(M.recv && M.recv.team === 0) : (M.state === 'set' || M.state === 'kickoff') && M.taker !== M.ctrl);
+function trocar() {
+  if (!podeTrocar()) return false; const c = M.ctrl, S = M.trk && M.clockT - M.trk.at < 1.5 ? M.trk.v : [];
+  const L = T[0].filter(p => !p.gk && p !== c && !p.down).sort((a, b) => dist(a, ball) - dist(b, ball)); if (!L.length) return false;
+  let q = L.find(p => !S.includes(p)); if (!q) { S.length = 0; q = L[0]; }
+  if (!S.includes(c)) S.push(c); M.trk = { at: M.clockT, v: S }; M.ctrl = q; M.swT = 3; M.charge = -1; M.buf = M.want = M.wantSl = null; ev('troca', { p: q, x: q.x, z: q.z }); return true;
 }
 function switchP() { const c = M.ctrl, q = T[0].filter(p => !p.gk && p !== c && !p.down).map(p => [p, dist(p, ball) + ((p.x - ball.x) * dirOf(0) > 1 ? 3 : 0)]).sort((a, b) => a[1] - b[1])[0]; if (q) { M.ctrl = q[0]; M.swT = 1; } }
 // carrega a força (manual) ou só arma o chute (automática)

@@ -294,7 +294,7 @@ function events() {
     } else if (e.type === 'skill') { pop(e.name, e.x, e.z, '#ffd23f'); puff(e.x, e.z, 9, DUST.concat(GRASS), { sp: 2, up: 2 }); sfx('skill'); excite = Math.max(excite, .35); }
     else if (e.type === 'call') { pop('AQUI!', e.x, e.z, '#fff'); } else if (e.type === 'beat') { pop('!', e.x, e.z, '#ff4f7b', 2); puff(e.x, e.z, 6, DUST, { up: 1.5 }); }
     else if (e.type === 'steal') { puff(e.x, e.z, 10, GRASS, { sp: 2, up: 3 }); fx.push({ ring: 1, x: e.x, z: e.z, y: .3, t: 0, l: .25, r: 9, c: '#fff' }); sfx('tackle'); }
-    else if (e.type === 'slide') sfx('slide'); else if (e.type === 'bump') sfx('tackle', .3); else if (e.type === 'corpo') { sfx('tackle', .4); puff(e.x, e.z, 5, DUST, { up: 1 }); if (e.p === M.ctrl) pop('NO CORPO!', e.x, e.z, '#b8f04a'); }
+    else if (e.type === 'slide') sfx('slide'); else if (e.type === 'bump') sfx('tackle', .3); else if (e.type === 'troca') puff(e.x, e.z, 5, ['#47e584', '#fff'], { up: 1 }); else if (e.type === 'corpo') { sfx('tackle', .4); puff(e.x, e.z, 5, DUST, { up: 1 }); if (e.p === M.ctrl) pop('NO CORPO!', e.x, e.z, '#b8f04a'); }
     else if (e.type === 'bounce') { puff(e.x, e.z, 3 + e.v | 0, GRASS, { up: e.v * .35 }); sfx('bounce', Math.min(.6, e.v * .08)); }
     else if (e.type === 'control') { if (e.rel > 8) fx.push({ ring: 1, x: e.x, z: e.z, y: e.y, t: 0, l: .2, r: 6, c: '#fff' }); sfx('touch', .4); trail = []; }
     else if (e.type === 'save') { cam.sh = .14; puff(e.x, e.z, 10, ['#fff', '#ffd23f'], { y: e.y, sp: 2.5, up: 2 }); pop(e.big ? 'ESPALMA!' : 'DEFESA!', e.x, e.z, '#4cc9ff'); sfx('save'); excite = 1; trail = []; }
@@ -487,6 +487,7 @@ function readIn() {
     if (!(dn.u || dn.d || dn.l || dn.r) && st.id == null && hyp(g.x, g.z) > .25) { x = g.x; z = g.z; dev = 'pad'; } else if (!(dn.u || dn.d || dn.l || dn.r) && g.d.some(Boolean)) { x = g.d[3] - g.d[2]; z = g.d[1] - g.d[0]; if (x && z) { x *= .707; z *= .707; } dev = 'pad'; }
     if (g.R2) sp = true; IN.x = x; IN.z = z; IN.sprint = sp;
     for (const k of ['J', 'I', 'L', 'LAM', 'PED']) { if (g[k] && !pad[k]) { dev = 'pad'; if (k !== 'J' || mine() || coming()) press(k); } if (!g[k] && pad[k] && k !== 'J') release(k); if (k === 'J' && !g.J && pad.J) { release('J'); if (g.L2) IN.held.J = 1; } }
+    if (g.LAM && !pad.LAM || g.R1 && !pad.R1 && !coming()) trocar();      // L1 ou R1 sem a bola: troca de jogador
     // R1 segurado + quadrado: chute colocado
     if (g.K && !pad.K) { dev = 'pad'; press('K', { now: 1, np: 1, pad: 1, curl: g.R1 && !g.L2, fen: g.L2 ? 1 : 0 }); } if (!g.K && pad.K) { if (g.R1 && M.ck === 'K') M.curl = 1; release('K', { np: 1 }); }
     if (g.L2) { if (!pad.L2 && !mine() && !coming()) press('J'); IN.held.J = 1; } else if (pad.L2) IN.held.J = 0;
@@ -494,7 +495,7 @@ function readIn() {
   }
   IN.x = x; IN.z = z; IN.sprint = sp;
 }
-addEventListener('keydown', e => { if (!running) return; dev = 'kb'; if (e.code === 'Escape' && !e.repeat) return pauseIt(!paused); if (paused) return; if (KM[e.code] || MV[e.code]) e.preventDefault(); if (e.repeat) return; if (rep && (KM[e.code] || FENK[e.code])) return endRep(); if (FENK[e.code]) { e.preventDefault(); press('K', { now: 1, np: 1, fen: 1 }); release('K'); } if (KM[e.code]) press(KM[e.code]); if (MV[e.code]) dn[MV[e.code]] = 1; if (e.key === 'Shift') dn.sh = 1; });
+addEventListener('keydown', e => { if (!running) return; dev = 'kb'; if (e.code === 'Escape' && !e.repeat) return pauseIt(!paused); if (paused) return; if (e.code === 'Tab') e.preventDefault(); if (KM[e.code] || MV[e.code]) e.preventDefault(); if (e.repeat) return; if (rep && (KM[e.code] || FENK[e.code])) return endRep(); if (e.code === 'KeyX' || e.code === 'Tab') { e.preventDefault(); if (!rep) trocar(); return; } if (FENK[e.code]) { e.preventDefault(); press('K', { now: 1, np: 1, fen: 1 }); release('K'); } if (KM[e.code]) press(KM[e.code]); if (MV[e.code]) dn[MV[e.code]] = 1; if (e.key === 'Shift') dn.sh = 1; });
 addEventListener('keyup', e => { if (KM[e.code]) release(KM[e.code]); if (MV[e.code]) dn[MV[e.code]] = 0; if (e.key === 'Shift') dn.sh = 0; });
 addEventListener('blur', () => { for (const k in dn) dn[k] = 0; IN.held = {}; if (M) M.charge = -1; if (running && !M.over) pauseIt(true); if (ONL) ONL.blur(); });
 if (matchMedia('(pointer:coarse)').matches) document.body.classList.add('touch');
@@ -507,6 +508,7 @@ const zSolto = () => st.id == null && performance.now() - solto.t < 350 ? { z: s
 // botões do celular: mudam sozinhos com e sem a bola
 const TB = { r: $('#bR'), c: $('#bC'), p: $('#bP'), e: $('#bE') }; let att = true, swapT = 0, runT = -9e9, layK = '';
 function layout() {
+  $('#bT').classList.toggle('hidden', !podeTrocar());
   const kv = M && M.kv, a = kv ? !kv.keep : !M || possTeam() === hTeam(), key = (kv ? 'k' : '') + a + (kv && kv.open); if (key === layK) return; layK = key; if (a !== att) swapT = performance.now(); att = a; $('#touch').classList.toggle('kv', !!kv && !kv.open); $('#touch').classList.toggle('kvo', !!kv);
   if (kv) { TB.c.innerHTML = a ? 'CHUTE<small>↓ colocado</small>' : 'PULAR'; TB.p.innerHTML = 'PASSE'; TB.e.classList.toggle('hidden', !a); $('#touch').classList.toggle('def', !a); return; }
   TB.c.innerHTML = a ? 'CHUTE<small>↑↓ colocado<br>→ fenomenal</small>' : 'CARRINHO'; TB.p.innerHTML = a ? 'PASSE' : 'MARCAR<small>segure</small>'; TB.r.lastChild.textContent = a ? '↔ penteada · 2x lambreta' : 'segure'; TB.e.classList.toggle('hidden', !a); $('#touch').classList.toggle('def', !a);
@@ -534,6 +536,7 @@ for (const id in TB) {
     const k = id === 'c' ? 'K' : 'L'; press(k, { now: 1, ...(k === 'K' ? zSolto() : {}) }); release(k);
   };
 }
+$('#bT').onpointerdown = e => { e.preventDefault(); if (rep) return endRep(); dev = 'touch'; trocar(); };
 // mouse: esquerdo = chute (igual ao F, 2x = colocado), direito = passe/marcar (igual ao C)
 const MB = { 0: 'K', 1: 'L', 2: 'J' }, mdn = {};
 cv.onpointerdown = e => { if (rep) return endRep(); if (e.pointerType !== 'mouse' || !running || paused || !MB[e.button]) return; dev = 'kb'; };
