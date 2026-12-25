@@ -57,7 +57,7 @@
   function kit(k, nm, ab) { const a = hex(k.primary, '#2f9d4a'), b = hex(k.secondary, '#ffffff'); let num = hex(k.number, b); if (Math.abs(lum(num) - lum(a)) < 45) num = lum(a) > 130 ? '#15151c' : '#ffffff'; return { n: nm, s: ab, a, b, c: hex(k.accent, b), num, sh: hex(k.shorts, b), so: hex(k.socks, a), pat: PAT[k.pattern] || 'liso' }; }
   function wear(p, o) {       // dados de quem veste a camisa (titular ou reserva que entrou)
     const s = o.stats, L = o.look || {}, q = k => clamp(+s[k] || 4, 1, 10); p.pid = o.pid || null; p.name = clean(o.name); p.num = clamp(o.num | 0, 1, 99);
-    p.st = s; p.lk0 = o.look; p.spd = (.88 + q('vel') * .018) * (AREIA ? .86 : 1); p.ctl = .36 + q('passe') * .055; p.def = .36 + q('defesa') * .055; p.fin = .38 + q('chute') * .055;
+    p.st = s; p.lk0 = o.look; p.spd = (.88 + q('vel') * .018) * (AREIA ? .86 : 1); p.ctl = .36 + q('passe') * .055; p.def = .36 + q('defesa') * .055; p.fin = .38 + q('chute') * .055; p.fis = .36 + q('forca') * .055; p.dom = .36 + q('controle') * .055;
     p.look = { skin: hex(L.skin, '#c68642'), hair: hex(L.hair, '#17131a'), style: HAIRS[L.style] ?? 4, beard: L.beard, boot: hex(L.boot, '#f4f4f4') }; ON.rv++;
   }
   const newPst = () => ({ ps: 0, ok: 0, sh: 0, g: 0, as: 0, tk: 0, sv: 0, heat: new Float32Array(160) });
@@ -105,7 +105,7 @@
   }
 
   // ---------- estatística e eventos para o site ----------
-  const NET = new Set(['skid', 'kick', 'semEnf', 'fen', 'skill', 'beat', 'steal', 'slide', 'bump', 'bounce', 'control', 'save', 'dive', 'block', 'head', 'jump', 'volley', 'post', 'net', 'whistle', 'foul', 'wipe', 'goal', 'call', 'extra']);
+  const NET = new Set(['skid', 'kick', 'semEnf', 'fen', 'skill', 'beat', 'steal', 'slide', 'bump', 'corpo', 'bounce', 'control', 'save', 'dive', 'block', 'head', 'jump', 'volley', 'post', 'net', 'whistle', 'foul', 'wipe', 'goal', 'call', 'extra']);
   function onEv(e, o) {
     if (!host()) return; const p = o.p, now = M.clockT || 0;
     if (e === 'kick' && p && p.pst) { if (o.kind === 'shot') p.pst.sh++; else if (['pass', 'thru', 'lob', 'throw'].includes(o.kind)) { p.pst.ps++; ON.lp = { p, t: now, done: 0 }; } }

@@ -6,7 +6,7 @@ import type { KitDesign } from "./pixel";
 import { SKINS, HAIR_COLORS, BOOT_COLORS } from "./pixel";
 import type { ClubLite } from "./match";
 
-export type FutStats = { vel: number; chute: number; passe: number; defesa: number };
+export type FutStats = { vel: number; chute: number; passe: number; defesa: number; forca?: number; controle?: number };
 export type FutLook = { skin: string; hair: string; style: string; beard: string; boot: string };
 export type FutPlayer = { pid: string; name: string; num: number; role: string; stats: FutStats; look: FutLook; energy: number };
 export type FutBench = { pid: string; name: string; num: number; pos: string; stats: FutStats; look: FutLook };
@@ -42,7 +42,8 @@ export function futStats(p: Player, perda = 0): FutStats {
   if (perda > 0) {
     const f = clamp(((p.overall || 60) - perda) / (p.overall || 60), 0.45, 1), base = futStats(p);
     return { vel: Math.max(1, Math.round(base.vel * f * 10) / 10), chute: Math.max(1, Math.round(base.chute * f * 10) / 10),
-      passe: Math.max(1, Math.round(base.passe * f * 10) / 10), defesa: Math.max(1, Math.round(base.defesa * f * 10) / 10) };
+      passe: Math.max(1, Math.round(base.passe * f * 10) / 10), defesa: Math.max(1, Math.round(base.defesa * f * 10) / 10),
+      forca: base.forca, controle: Math.max(1, Math.round((base.controle ?? 4) * f * 10) / 10) };   // força é física: não muda com a posição
   }
   return {
     vel: scale(v("velocidade") * 0.6 + v("agilidade") * 0.25 + v("conducao") * 0.15),
@@ -50,6 +51,7 @@ export function futStats(p: Player, perda = 0): FutStats {
     passe: scale(v("passe_curto") * 0.45 + v("passe_longo") * 0.3 + v("visao") * 0.25),
     defesa: gk ? scale(v("reflexos") * 0.4 + v("elasticidade") * 0.3 + v("saida_gol") * 0.15 + v("posicionamento") * 0.15)
       : scale(v("desarme") * 0.4 + v("marcacao") * 0.35 + v("posicionamento") * 0.15 + v("forca") * 0.1),
+    forca: scale(v("forca")), controle: scale(v("controle")),   // jogo de corpo
   };
 }
 

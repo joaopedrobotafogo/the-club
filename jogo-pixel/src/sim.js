@@ -86,7 +86,7 @@ const HLV = { spd: 1, react: .22, err: .8, steal: 1, skill: .3, gk: 1, gap: 2.2,
 // ---------- QUALIDADE DO ZAGUEIRO ----------
 // 0 a 1 pela nota de defesa. A maioria dos zagueiros da liga tem nota de 2 a 5, então a régua vai de 1,5 (piso) a 8 (= 1). Só conta para rival da IA contra a bola no pé de gente; treinos e quadra da cidade ficam como eram
 const muro = (o, p) => MG || !p || isHuman(o) || !isHuman(p) ? 0 : HU && HU.soft ? Math.pow(clamp((o.def - .526) / .33, 0, 1), .7) : 0.22 + 0.78 * clamp((o.def - .4425) / 0.3375, 0, 1);
-const FOLGA = { corre: 1.03, bote: -.13, finta: .05 };      // ajuste fino de quanto dá para passar do zagueiro (antes: 1.045, -.1, 0)
+const FOLGA = { corre: 1.005, vel: 1.25, bote: -.13, finta: .05 };      // ajuste fino de quanto dá para passar do zagueiro (corre: 1 = acompanha igual; vel: peso da diferença de velocidade dos dois)
 const firme = (o, p) => HU && HU.soft ? 0 : muro(o, p);      // as regras novas (corrida, cobertura e bote), fora da quadra
 // ---------- BOLA ----------
 function stepB(b, dt) {
@@ -141,7 +141,7 @@ function setup() {
     const fw = f[1] > .2, df = f[1] < -.5;
     const p = {
       id: P.length, team: t, role: f[0], gk: i === 0, bx: f[1], bz: f[2], num: NUMS[s][i], name: names[t * 11 + i],
-      spd: rnd(.94, 1.03) + (fw ? .04 : 0), ctl: rnd(.5, .75) + (fw ? .15 : df ? -.1 : .08), def: rnd(.45, .65) + (df ? .22 : fw ? -.15 : .05), fin: rnd(.5, .7) + (fw ? .22 : 0),
+      spd: rnd(.94, 1.03) + (fw ? .04 : 0), ctl: rnd(.5, .75) + (fw ? .15 : df ? -.1 : .08), def: rnd(.45, .65) + (df ? .22 : fw ? -.15 : .05), fin: rnd(.5, .7) + (fw ? .22 : 0), fis: rnd(.5, .75) + (df ? .06 : 0), dom: rnd(.5, .75) + (fw ? .1 : 0),
       look: { skin: Math.floor(rnd(0, 6)), hair: Math.floor(rnd(0, 5)), style: Math.floor(rnd(0, 6)) },
       x: 0, z: 0, vx: 0, vz: 0, wx: 0, wz: 0, yaw: 0, stam: 1, y: 0, vy: 0, ph: Math.random(), anim: null, at: 0,
       stun: 0, cd: 0, tcd: 0, kcd: 0, boost: 0, immune: 0, skid: 0, think: 0, run: null, runCd: rnd(0, 4), skill: null, slide: null, dive: null, down: 0, lunge: 0, hold: 0, card: 0, sinceT: 0, touchT: 0,
@@ -176,9 +176,9 @@ function topSpeed(p, sprint) {
   if (own) v *= sprint ? .9 : .93;
   if (p.boost > 0) v = Math.max(v, 7.2) * 1.13;
   const o = ball.owner, mu = o && o.team !== p.team && dist(p, o) < 9 ? muro(p, o) : 0;
-  v *= l.spd * (mu ? 1.045 + mu * .065 : 1);               // zagueiro bom acompanha a arrancada
+  v *= l.spd * (mu ? 1.025 + mu * .055 : 1);               // zagueiro bom acompanha a arrancada
   if (sprint && mu && firme(p, o)) {                         // colado ele acompanha; a diferença de velocidade dos dois decide quem abre. De longe (6 m ou mais) vale só a corrida de cada um
-    const R = clamp(FOLGA.corre + mu * 0.02 + (p.spd - o.spd) * 0.9, 0.95, 1.12), w = clamp((6 - dist(p, o)) / 2.5, 0, 1);
+    const R = clamp(FOLGA.corre + mu * 0.02 + (p.spd - o.spd) * FOLGA.vel, 0.88, 1.1), w = clamp((6 - dist(p, o)) / 2.5, 0, 1);
     v = lerp(v, Math.min(9.4, topSpeed(o, o.sprint) * R), w);
   }
   return v;
@@ -248,19 +248,28 @@ function bodies() {          // ombro a ombro: empurra de verdade conforme a vel
   }
 }
 
+// JOGO DE CORPO: quem conduz usa Força (65%) e Controle (35%); quem marca, Força (60%) e Defesa (40%). Positivo = o atacante é melhor no corpo.
+// Treinos e quadra da cidade não têm essas notas e ficam como eram
+const semCorpo = () => MG || HU && HU.soft;
+const corpo = (p, o) => semCorpo() ? 0 : (p.fis ?? .58) * .65 + (p.dom ?? .58) * .35 - (o.fis ?? .58) * .6 - o.def * .4;
 // zagueiro rival encosta em quem conduz: segura, dá o ombro e desloca. A força vem da nota de defesa (que já conta o atributo Força)
 function ombro(dt) {
   const p = ball.owner; if (!p || M.state !== 'play' || p.gk || p.hold > 0 || p.immune > 0 || p.down || !isHuman(p)) return;
   for (const o of foes(p)) {
     if (o.gk || o.down || o.slide || o.stun > 0 || !rival(o)) continue;
     const dx = p.x - o.x, dz = p.z - o.z, d = hyp(dx, dz); if (d > 1.1 || d < .001) continue;
-    const q = clamp((o.def - .36) / .5, 0, 1), v = hyp(p.vx, p.vz), k = 1 - (.5 + q * .9) * dt;
+    const q = clamp((o.def - .36) / .5, 0, 1), v = hyp(p.vx, p.vz), df = corpo(p, o), k = 1 - (.5 + q * .9) * clamp(1 - df * 2, .4, 1.5) * dt;
     if (v > 2.5) { p.vx *= k; p.vz *= k; }                                   // corpo colado segura a arrancada
     if (v < 2.5 || (M.clockT || 0) < (o.omT || 0)) continue;
-    const tras = v > 0 && (dx * p.vx + dz * p.vz) / d / v > .85; if (tras) continue;          // pelas costas seria falta
+    const tras = v > 0 && (dx * p.vx + dz * p.vz) / d / v > .85;
+    if (!semCorpo() && Math.random() < clamp(.5 + df * 1.8, .1, .9)) {       // o atacante ganhou no corpo: afasta o zagueiro, que perde o passo e o bote
+      const f = 1.6 + clamp(df, 0, .4) * 3; o.omT = (M.clockT || 0) + 1.2; o.vx -= dx / d * f; o.vz -= dz / d * f; o.stun = .16 + clamp(df + .1, 0, .4) * .5; o.tcd = Math.max(o.tcd, .8); o.lunge = 0; anim(o, 'stumble');
+      ev('corpo', { p, x: (p.x + o.x) / 2, z: (p.z + o.z) / 2 }); continue;
+    }
+    if (tras) { if (!semCorpo()) o.omT = (M.clockT || 0) + 1; continue; }          // pelas costas seria falta
     o.omT = (M.clockT || 0) + 1; const f = 1.3 + q * 1.7; p.vx += dx / d * f; p.vz += dz / d * f; o.vx -= dx / d * f * .3; o.vz -= dz / d * f * .3;
     ev('bump', { p: o, x: (p.x + o.x) / 2, z: (p.z + o.z) / 2 });
-    if (Math.random() < .05 + q * .2) {                                       // perdeu o equilíbrio: a bola escapa e fica viva
+    if (Math.random() < clamp(.05 + q * .2 - df * .3, .02, .35)) {                                       // perdeu o equilíbrio: a bola escapa e fica viva
       p.stun = .22 + q * .12; p.kcd = .3; anim(p, 'stumble'); const a = Math.atan2(p.vz, p.vx) + rnd(-.8, .8); ball.owner = null; ball.last = p; ball.vx = Math.cos(a) * 5; ball.vz = Math.sin(a) * 5; M.recv = null; predict(); return;
     }
   }
@@ -539,7 +548,7 @@ function contest() {
     const db = dist(o, ball); if (db > (o.lunge > 0 ? .92 : .7) || ball.y > 1) continue;
     const a = angD(Math.atan2(ball.z - p.z, ball.x - p.x), Math.atan2(o.z - p.z, o.x - p.x)), shield = Math.abs(a) > 1.5, mu = muro(o, p);   // corpo protegendo a bola
     const rv = hyp(p.vx - o.vx, p.vz - o.vz), side = Math.abs(p.vz * Math.cos(o.yaw) - p.vx * Math.sin(o.yaw));   // passar de lado e em velocidade dificulta o bote
-    const ch = (.2 + (p.sprint ? .06 : 0) - clamp(side - 2, 0, 5) * (.07 - mu * .025) - clamp(rv - 8, 0, 6) * .02 + Math.max(0, ex - .6) * .5 + (o.def - p.ctl) * .6 + (o.lunge > 0 ? .2 : 0) - (shield ? .26 : 0) + mu * .12 + (firme(o, p) && FOLGA.bote + mu * 0.06)) * LV(o).steal;
+    const ch = (.2 + (p.sprint ? .06 : 0) - clamp(side - 2, 0, 5) * (.07 - mu * .025) - clamp(rv - 8, 0, 6) * .02 + Math.max(0, ex - .6) * .5 + (o.def - p.ctl) * .6 + (o.lunge > 0 ? .2 : 0) - (shield ? .26 : 0) + mu * .12 + (firme(o, p) && FOLGA.bote + mu * 0.06) - (rival(o) ? corpo(p, o) * (shield ? .5 : .2) : 0)) * LV(o).steal;
     o.tcd = isHuman(o) ? .55 : firme(o, p) ? 1.6 : .85;
     if (Math.random() < clamp(ch, .04, .95)) { steal(o, p, ex > 1 || o.lunge > 0); return; }
     if (o.lunge > 0) { o.stun = .42 - mu * .14; anim(o, 'stumble'); }
