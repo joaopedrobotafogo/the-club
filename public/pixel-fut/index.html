@@ -393,9 +393,8 @@ function ombro(dt) {
     if (tras) { if (!semCorpo()) o.omT = (M.clockT || 0) + 1; continue; }          // pelas costas seria falta
     o.omT = (M.clockT || 0) + 1; const f = 1.3 + q * 1.7; p.vx += dx / d * f; p.vz += dz / d * f; o.vx -= dx / d * f * .3; o.vz -= dz / d * f * .3;
     ev('bump', { p: o, x: (p.x + o.x) / 2, z: (p.z + o.z) / 2 });
-    if (Math.random() < clamp(.05 + q * .2 - df * .3, .02, .35)) {                                       // perdeu o equilíbrio: a bola escapa e fica viva
-      p.stun = .22 + q * .12; p.kcd = .3; anim(p, 'stumble'); const a = Math.atan2(p.vz, p.vx) + rnd(-.8, .8); ball.owner = null; ball.last = p; ball.vx = Math.cos(a) * 5; ball.vz = Math.sin(a) * 5; M.recv = null; predict(); return;
-    }
+    // a trombada só atrapalha: freia e tira do rumo, mas a bola continua no pé. Para roubar, o zagueiro precisa se refazer e dar o bote
+    const fr = 1 - clamp(.16 + q * .16 - df * .4, .08, .38); p.vx *= fr; p.vz *= fr; if (p.boost > 0) p.boost = 0; o.tcd = Math.max(o.tcd, .7); o.btT = Math.max(o.btT || 0, (M.clockT || 0) + .7);
   }
 }
 
