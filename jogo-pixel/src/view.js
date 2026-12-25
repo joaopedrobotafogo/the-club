@@ -577,10 +577,11 @@ function update(dt) {
   camera(dt); stepFx(dt);
   if (crowdG && running) crowdG.gain.value = lerp(crowdG.gain.value, .05 + Math.min(1, excite) * .3 + (Math.abs(ball.x) > HX - 18 ? .05 : 0), .05);
 }
-function render() { if (running && ONL && ONL.room && ONL.room()) return overlay(); if (M.kv) kvWorld(); else world(); if (running) { if (MG) miniHud(); else hud(); if (M.kv) kvHud(); overlay(); } }
+function render() { if (FUNDO) pops = []; if (running && ONL && ONL.room && ONL.room()) return overlay(); if (M.kv) kvWorld(); else world(); if (running) { if (MG) miniHud(); else hud(); if (M.kv) kvHud(); overlay(); } }
 let desenhou = 0;   // gráfico leve: o jogo calcula 60x por segundo e desenha 30x
-function frame(now) { requestAnimationFrame(frame); let d = Math.min(.1, (now - last) / 1000); last = now; padUI(); if (paused) return; time += d; acc += d; let n = 0; while (acc >= DT && n++ < 5) { acc -= DT; update(DT); if (paused) break; } if (n >= 5) acc = 0; if (n && !(window.LEVE && now - desenhou < 28)) { desenhou = now; render(); } }
-function resize() { const dpr = devicePixelRatio || 1, w = innerWidth * dpr, h = innerHeight * dpr; const big = Math.max(1, Math.round(Math.min(h / 262, w / 420))); SC = CFG.cam || MG && !MGCAM[MG.id] ? big : Math.max(1, Math.min(big, Math.round(Math.min(h / 345, w / 600)))); VW = Math.ceil(w / SC); VH = Math.ceil(h / SC); cv.width = VW; cv.height = VH; cv.style.width = VW * SC / dpr + 'px'; cv.style.height = VH * SC / dpr + 'px'; C.imageSmoothingEnabled = false; if (bg && M) camera(0, true); }
+function frame(now) { requestAnimationFrame(frame); let d = Math.min(.1, (now - last) / 1000); last = now; if (!FUNDO) padUI(); if (paused) return; time += d; acc += d; let n = 0; while (acc >= DT && n++ < 5) { acc -= DT; update(DT); if (paused) break; } if (n >= 5) acc = 0; if (n && !(window.LEVE && now - desenhou < 28)) { desenhou = now; render(); } }
+const FUNDO = new URLSearchParams(location.search).get('fundo') === '1';
+function resize() { const dpr = devicePixelRatio || 1, w = innerWidth * dpr, h = innerHeight * dpr; const big = Math.max(1, Math.round(Math.min(h / 262, w / 420))); SC = CFG.cam || MG && !MGCAM[MG.id] ? big : Math.max(1, Math.min(big, Math.round(Math.min(h / 345, w / 600)))); if (FUNDO) SC = Math.max(SC, Math.ceil(h / 560), Math.ceil(w / 960)); VW = Math.ceil(w / SC); VH = Math.ceil(h / SC); cv.width = VW; cv.height = VH; cv.style.width = VW * SC / dpr + 'px'; cv.style.height = VH * SC / dpr + 'px'; C.imageSmoothingEnabled = false; if (bg && M) camera(0, true); }
 addEventListener('resize', resize);
 // tela cheia: no celular também deita a tela, quando o aparelho deixa
 { const b = $('#fs'), D = document, E = D.documentElement, is = () => D.fullscreenElement || D.webkitFullscreenElement, req = E.requestFullscreen || E.webkitRequestFullscreen;
@@ -596,4 +597,14 @@ document.querySelectorAll('[data-o]').forEach(r => r.onclick = e => { if (e.targ
 $('#play').onclick = () => start(0); $('#watch').onclick = () => start(1); $('#pz').onclick = () => pauseIt(true); $('#cont').onclick = () => M.over ? start(CFG.watch) : pauseIt(false); $('#quit').onclick = toMenu;
 const tab = k => { for (const b of document.querySelectorAll('#ct button')) b.classList.toggle('on', b.dataset.c === k); for (const d of document.querySelectorAll('.keys[data-c]')) d.classList.toggle('hidden', d.dataset.c !== k); };
 $('#ct').onclick = e => e.target.dataset.c && tab(e.target.dataset.c); tab(dev); addEventListener('gamepadconnected', () => tab('pad'));
-resize(); paint(); demo(); requestAnimationFrame(t => { last = t; frame(t); });
+// ---------- FUNDO DA PÁGINA INICIAL (?fundo=1): só a partida rolando sozinha, sem menu, placar, som nem controles ----------
+// dois times sorteados, com cores que não se confundem, num momento qualquer do jogo
+function fundo() {
+  for (const [a, b, num, sh, so, pat] of [['#1f5fd6', '#ffffff', '#ffffff', '#ffffff', '#1f5fd6', 'peito'], ['#8a1c3c', '#0b6e3d', '#ffffff', '#ffffff', '#8a1c3c', 'v'], ['#ff7a1a', '#17171d', '#17171d', '#17171d', '#ff7a1a', 'ombro'], ['#6a35c9', '#ffffff', '#ffffff', '#6a35c9', '#ffffff', 'diag'], ['#1b1b22', '#ffd23f', '#ffd23f', '#1b1b22', '#1b1b22', 'v'], ['#69c3f0', '#ffffff', '#15151c', '#15151c', '#ffffff', 'v']]) KITS.push({ n: '', s: '', a, b, num, sh, so, pat });
+  const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), dif = (i, j) => { const p = rgb(KITS[i].a), q = rgb(KITS[j].a); return hyp(p[0] - q[0], p[1] - q[1], p[2] - q[2]); }, um = () => Math.floor(Math.random() * KITS.length);
+  let a = um(), b = um(); for (let i = 0; i < 60 && dif(a, b) < 170; i++) { a = um(); b = um(); }
+  CFG.kit = [a, b]; CFG.size = 7; CFG.level = 1; document.body.classList.add('fundo'); demo(); resize();
+  const n = Math.floor(rnd(300, 1800)); for (let i = 0; i < n || M.state !== 'play' && i < n + 1200; i++) { step(); if (M.state === 'goal' && M.t > 3.4) kickoff(M.concede); EV.length = 0; }
+  trail = []; camera(0, true); render(); if (matchMedia('(prefers-reduced-motion:reduce)').matches) paused = true;
+}
+resize(); paint(); if (FUNDO) fundo(); else demo(); requestAnimationFrame(t => { last = t; frame(t); });
