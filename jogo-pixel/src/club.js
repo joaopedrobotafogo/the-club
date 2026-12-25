@@ -84,7 +84,7 @@
   };
   const bs0 = buildStadium; buildStadium = () => {
     bs0(); const tod = ON.cfg.tod, c = tod === 'noite' ? ['#0a1440', .26] : tod === 'tarde' ? ['#ff7a2c', .13] : null; if (!c) return;
-    for (const q of [bg, ...crowd]) { const g = q.getContext('2d'); g.globalAlpha = c[1]; g.fillStyle = c[0]; g.fillRect(0, 0, q.width, q.height); g.globalAlpha = 1; }
+    for (const q of [bg, ...crowd, ...crowdP || []]) { const g = q.getContext('2d'); g.globalAlpha = c[1]; g.fillStyle = c[0]; g.fillRect(0, 0, q.width, q.height); g.globalAlpha = 1; }
   };
 
   // ---------- quem é gente ----------
@@ -253,7 +253,7 @@
   function begin(c) {
     ON.cfg = c; ON.role = c.role; ON.rv = 1; ON.pids = c.humans || []; CFG.assist = 1; CFG.cam = QUADRA ? 1 : 0; CFG.mins = c.halfSec / 30; CFG.level = 1; CROWD = QUADRA ? 0 : clamp(c.atmo === 'final' ? Math.max(.85, c.occ ?? 0) : c.occ ?? .72, .2, .965); if (QUADRA) TURF = ['#394b63', '#2f6f9e', '#34789f']; if (AREIA) { TURF = ['#cfb27a', '#e0c68e', '#dbc088']; LINHA = '#2a6fd6'; ROLL_A = 1.9; ROLL_B = .5; }
     KITS.length = 6; for (const t of [0, 1]) { const m = c.teams[t]; KITS.push(kit(m.kit, m.name, clean(m.abbr).slice(0, 3))); const g = kit(m.gk, '', ''); GK[t] = { ...g, sh: shade0(g.a, .45), pat: 'ombro' }; setCrest(t, m.crest); } CFG.kit = [6, 7];
-    ESCUDO = null; FESTA = c.solo || QUADRA ? 0 : Math.max(c.festa | 0, c.trophy ? 2 : 0);
+    ESCUDO = null; FESTA = c.solo || QUADRA ? 0 : Math.max(c.festa | 0, c.trophy ? 2 : 0); INTRO = temMosaico() ? 4.2 : 0;
     start(0); tvStart(c.tv, c.solo ? QUADRA ? AREIA ? 'THE PARK - AREIA' : 'THE PARK' : 'RACHA DOS AMIGOS' : c.fase ? String(c.fase).normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z0-9 .-]/g, '').slice(0, 22) : c.imp === 'final' ? 'GRANDE FINAL' : c.imp === 'amistoso' ? 'AMISTOSO' : 'CAMPEONATO - SERIE ' + clean(c.serie || 'A')); $('#pz').classList.add('hidden'); if (host()) setHumans(ON.pids); else { HU = []; HU.soft = QUADRA; M.ctrl = byPid(c.myPid) || null; }
     const R0 = c.resume; if (host() && R0 && (R0.half > 1 || R0.clock > 0 || R0.score[0] || R0.score[1])) { M.score = R0.score.slice(); M.half = R0.half; M.clock = (R0.half - 1) * c.halfSec + Math.min(R0.clock, c.halfSec - 5); kickoff(R0.half === 2 ? 1 : 0); }
     else if (host() && !QUADRA && !c.solo) walkout();       // partida de verdade: entrada dos times pelo túnel

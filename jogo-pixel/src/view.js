@@ -166,27 +166,42 @@ let bg, crowd, OX, OY, TOP = 118;
 const wx = x => Math.round(OX + x * PX - cam.rx), wy = z => Math.round(OY + z * PZ - cam.ry);
 // ---------- MOSAICO DA TORCIDA DA CASA ----------
 // jogo decisivo (FESTA: quartas em diante, acesso e título): cada torcedor levanta um cartão e a arquibancada forma as cores, o escudo e o nome do mandante
-let ESCUDO = null;                           // escudo do mandante em 40x40 (chega do site)
-const temMosaico = () => FESTA > 0 && !MG && !(ONL && ONL.quadra), MOS = .84;      // o resto da arquibancada é da torcida visitante
+let ESCUDO = null;                           // escudo do mandante (chega do site)
+const temMosaico = () => FESTA > 0 && !MG && !(ONL && ONL.quadra), MOS = .9;      // o resto da arquibancada é da torcida visitante
+let crowdP = null;                           // a mesma arquibancada antes de os papéis subirem (abertura)
 function mosaico(q, W, fr) {
-  const k = KITS[CFG.kit[0]], fim = Math.round(W * MOS), alt = 84, lum = h => { const n = parseInt(h.slice(1), 16); return (n >> 16) * .3 + (n >> 8 & 255) * .59 + (n & 255) * .11; }, claro = lum(k.a) > 150, cor = Math.abs(lum(k.b) - lum(k.a)) > 60 ? k.b : claro ? '#15151c' : '#ffffff', rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), P0 = rgb(k.a), P1 = rgb(k.b), faixa = hyp(P0[0] - P1[0], P0[1] - P1[1], P0[2] - P1[2]) > 60 ? k.b : cor;      // cor = lê bem em cima da camisa; faixa = segunda cor do time
-  let sd = 5; const rd = () => (sd = (sd * 16807) % 2147483647) / 2147483647, cx = [OX - 118, OX + 118], nome = String(k.n || k.s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9 .-]/g, '').trim();
-  const vaos = [[14, cx[0] - 48], [cx[1] + 48, fim - 8]].map(([a, b]) => { const n = [nome, k.s].find(t => t && t.length * 12 <= b - a - 12); return n && { n, e: Math.min(7, Math.floor((b - a - 12) / (n.length * 4))), x: (a + b) / 2, a: a - 6, b: b + 8 }; });
-  for (let row = 0; row < 12; row++) { const y = 2 + row * 7; for (let x = 0; x < fim; x += 5) {
-    const u = x + 2, d = Math.abs(u - OX), v = vaos.find(o => o && u > o.a && u < o.b), liso = cx.some(c => Math.abs(u - c) < 42), base = v ? (row < 2 || row > 9 ? faixa : k.a) : liso ? k.a : Math.floor(d / 26) & 1 ? faixa : k.a;
-    const c = shade(base, [.9, 1, 1, 1.05][rd() * 4 | 0]), j = fr && rd() < .3 ? 1 : 0; R(x, y - 1, 5, 7, shade(base, .7), q); R(x, y - 1 + j, 5, 6 - j, c, q); } }
-  const gente = (x, y, p) => { if (rd() > p) return; const h = fr && rd() < .4 ? 1 : 0; R(x + 1, y - 2 - h, 3, 1, HAIR[rd() * 5 | 0], q); R(x + 1, y - 1 - h, 3, 1, SKIN[rd() * 6 | 0], q); };      // cabeças aparecendo por cima dos cartões
-  // escudo: quadradinhos de 2 px com um contorno que contrasta com a camisa
-  const N = 30, c = mk(N, N), g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; let px = null; if (ESCUDO) try { g.drawImage(ESCUDO, 0, 0, N, N); px = g.getImageData(0, 0, N, N).data; } catch { px = null; }
+  const k = KITS[CFG.kit[0]], Q = 5, alt = TOP - 34, gh = Math.floor(alt / Q), gw = Math.floor(W * MOS / Q), fim = gw * Q, meio = Math.round(OX / Q), lum = h => { const n = parseInt(h.slice(1), 16); return (n >> 16) * .3 + (n >> 8 & 255) * .59 + (n & 255) * .11; }, claro = lum(k.a) > 150;
+  const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), P0 = rgb(k.a), P1 = rgb(k.b), cor = Math.abs(lum(k.b) - lum(k.a)) > 60 ? k.b : claro ? '#15151c' : '#ffffff', faixa = hyp(P0[0] - P1[0], P0[1] - P1[1], P0[2] - P1[2]) > 60 ? k.b : cor;      // cor = lê bem em cima da camisa; faixa = segunda cor do time
+  // 1) o desenho, com um ponto por folha: listras em cima, escudo gigante no meio, nome dos dois lados do túnel
+  const base = gh - 13, d = mk(gw, gh), g = d.getContext('2d'), r = (x, y, w, h, c) => R(x, y, w, h, c, g);
+  r(0, 0, gw, gh, k.a); for (let x = 0; x < gw; x++) { const u = Math.abs(x + .5 - meio); if (u > 19 && Math.floor((u - 19) / 7) % 2 === 0) r(x, 0, 1, base - 1, faixa); }
+  r(0, base - 1, gw, 1, cor);
+  const nome = String(k.n || k.s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9 .-]/g, '').trim(), cabe = Math.min(56, gw - meio - 8), largo = nome.length * 8 - 2 <= cabe, n = largo || nome.length * 4 <= cabe ? nome : k.s, p = n === nome && !largo ? 1 : 2, larg = n.length * 4 * p - p;
+  const c1 = mk(larg, 5 * p); str(n, 0, 0, cor, p, 'l', c1.getContext('2d'), false); g.imageSmoothingEnabled = false; for (const x of [meio - 8 - larg, meio + 8]) g.drawImage(c1, x, base + 1, larg, 10);      // colado no túnel, inteiro na tela; nome comprido usa letra estreita
+  // 2) cada ponto vira uma folha na mão de um torcedor: papel com borda clara, dobra, ponta virada e um pouco torto
+  const D = g.getImageData(0, 0, gw, gh).data, tons = new Map(), tom = h => { let t = tons.get(h); if (!t) tons.set(h, t = { f: [mix(h, '#ffffff', .05), mix(h, '#ffffff', .11), mix(h, '#d8d2c0', .16), shade(mix(h, '#ffffff', .05), .9)], luz: mix(h, '#ffffff', .34), dob: shade(h, .86), som: mix(h, '#0b1120', .4) }); return t; };
+  let sd = 5; const rd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  R(0, 0, fim, alt, '#131b30', q);
+  for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) {
+    const i = (y * gw + x) * 4, t = tom('#' + ((1 << 24) + (D[i] << 16) + (D[i + 1] << 8) + D[i + 2]).toString(16).slice(1)), X = x * Q, a = rd(), b = rd(), m = rd(), s = rd(), pele = SKIN[s * 6 | 0], Y = y * Q + 1 + (fr && b < .3 ? 1 : 0);
+    R(X, y * Q + 1, Q, Q, t.som, q);
+    if (a < .012) { R(X + 1, Y, 3, 1, HAIR[s * 5 | 0], q); R(X + 1, Y + 1, 3, 2, pele, q); continue; }      // um ou outro ainda não levantou o papel
+    // folha segura na mão: inclinada para um lado (as colunas descem ou sobem 1 px), sombra só embaixo, vinco e ponta enrolada
+    const inc = b < .36 ? -1 : b < .72 ? 1 : 0, cf = t.f[m * 4 | 0];
+    for (let c = 0; c < Q; c++) { const v = Y + (inc && c > 2 ? inc : 0); R(X + c, v, 1, 5, c === 4 ? shade(cf, .92) : cf, q); if (c < 4) R(X + c, v, 1, 1, t.luz, q); R(X + c, v + 4, 1, 1, t.som, q); }
+    if (a > .8) R(X + 2, Y + 1, 1, 3, t.dob, q); else if (a > .66) { R(X + (inc < 0 ? 0 : 3), Y + 3, 2, 1, '#fbf8ef', q); R(X + (inc < 0 ? 0 : 4), Y + 2, 1, 1, '#fbf8ef', q); }
+    if (m > .8) R(X + 1, Y + 4, 1, 1, pele, q);
+  }
+  // 3) o escudo: folhas menores, para o desenho dele dar para reconhecer
+  const N = 50, F = 3, c2 = mk(N, N), e = c2.getContext('2d'); e.imageSmoothingQuality = 'high'; let px = null; if (ESCUDO) try { e.drawImage(ESCUDO, 0, 0, N, N); px = e.getImageData(0, 0, N, N).data; } catch { px = null; }
   const cel = (x, y) => { if (x < 0 || y < 0 || x >= N || y >= N) return null; if (px) { const i = (y * N + x) * 4; return px[i + 3] > 110 ? '#' + ((1 << 24) + (px[i] << 16) + (px[i + 1] << 8) + px[i + 2]).toString(16).slice(1) : null; }
-    const w = y < 16 ? 12 : 12 - (y - 16) * .92, dx = x - 14.5; return y < 2 || Math.abs(dx) > w || w <= 0 ? null : y < 4 || Math.abs(dx) > w - 2 ? '#f4f4f4' : dx < 0 === y < 14 ? k.a : cor; };
-  const cont = claro ? '#15151c' : '#ffffff', y0 = 12; for (const m of cx) for (let y = -1; y <= N; y++) for (let x = -1; x <= N; x++) { const h = cel(x, y), e = h || (cel(x - 1, y) || cel(x + 1, y) || cel(x, y - 1) || cel(x, y + 1) ? cont : null); if (e) R(m - N + x * 2, y0 + y * 2, 2, 2, e, q); }
-  for (const v of vaos) if (v) str(v.n, v.x, Math.round(alt / 2 - v.e * 2.5) + 1, cor, v.e, 'c', q, false);
-  for (let y = 7; y < alt; y += 7) R(0, y, fim, 1, '#00000026', q); for (let x = 4; x < fim; x += 5) R(x, 0, 1, alt, '#00000012', q);      // divisão entre os cartões
-  for (let row = 1; row < 12; row++) for (let x = 0; x < fim; x += 5) { const y = 2 + row * 7, u = x + 2; gente(x, y, cx.some(c => Math.abs(u - c) < 34) && row < 11 ? 0 : vaos.some(o => o && Math.abs(u - o.x) < o.n.length * o.e * 2 + 3) && Math.abs(y - alt / 2) < 22 ? .06 : .42); }
+    const w = y < 26 ? 20 : 20 - (y - 26) * .9, dx = x - 24.5; return y < 3 || Math.abs(dx) > w || w <= 0 ? null : y < 6 || Math.abs(dx) > w - 3 ? '#f4f4f4' : dx < 0 === y < 23 ? k.a : cor; };
+  const cont = claro ? '#15151c' : '#ffffff', ex = Math.round(OX - N * F / 2), viz = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]];
+  for (let y = -1; y <= N; y++) for (let x = -1; x <= N; x++) { const c = cel(x, y) || (viz.some(([a, b]) => cel(x + a, y + b)) ? cont : null); if (!c) continue; const X = ex + x * F, Y = 6 + y * F, a = rd(), h = fr && a < .12 ? 1 : 0, w = mix(c, '#ffffff', a < .5 ? .03 : .1); R(X, Y, F, F, mix(c, '#0b1120', .22), q); R(X, Y + h, F, F - 1, w, q); if (a > .8) R(X + 2, Y + h, 1, 2, shade(w, .86), q); }
   R(fim, 0, 6, alt, '#3b4a68', q);           // escada que separa as torcidas
 }
 function buildStadium() {
+  TOP = temMosaico() ? 260 : 118; crowdP = temMosaico() ? [] : null;      // jogo decisivo: arquibancada alta para caber o mosaico
   FX = semBanco() ? 0 : 30; BANCO = null; const mx = 78, W = Math.ceil(HX * 2 * PX + mx * 2), H = Math.ceil(HZ * 2 * PZ + TOP + FX + 62); OX = HX * PX + mx; OY = HZ * PZ + TOP + FX; bg = mk(W, H); const g = bg.getContext('2d'), r = (x, y, w, h, c) => R(x, y, w, h, c, g);
   r(0, 0, W, H, TURF[0]); const x0 = OX - HX * PX, y0 = OY - HZ * PZ, fw = HX * 2 * PX, fh = HZ * 2 * PZ, n = HX > 40 ? 18 : 12;
   for (let i = -2; i < n + 2; i++) r(x0 + i * fw / n, TOP - 30, Math.ceil(fw / n), H, TURF[i & 1 ? 1 : 2]);
@@ -204,10 +219,10 @@ function buildStadium() {
   if (FX) pintaArea(r);
   // arquibancada de cima, com mureta e placas
   crowd = [0, 1].map(fr => { const c = mk(W, TOP - 34), q = c.getContext('2d'); let sd = 11; const k = () => (sd = (sd * 16807) % 2147483647) / 2147483647; R(0, 0, W, TOP, '#131b30', q);
-    for (let row = 0; row < 12; row++) { const y = 2 + row * 7; R(0, y + 5, W, 2, row & 1 ? '#2a3853' : '#223049', q);
+    for (let row = 0; row < Math.ceil((TOP - 34) / 7); row++) { const y = 2 + row * 7; R(0, y + 5, W, 2, row & 1 ? '#2a3853' : '#223049', q);
       for (let x = 2; x < W; x += 5) { if (x % 150 < 8) { R(x, y, 5, 7, '#3b4a68', q); continue; } const u = k(), t = KITS[CFG.kit[x < W * (temMosaico() ? MOS : .62) ? 0 : 1]], sh = u < .5 ? t.a : u < .72 ? t.b : u < .86 ? '#dfe5ee' : '#39445e', sk = SKIN[k() * 6 | 0], j = fr && k() < .55 ? -1 : 0, e = k(); if (u > CROWD) continue; R(x, y + j, 3, 2, sk, q); R(x, y - 1 + j, 3, 1, HAIR[e * 5 | 0], q); R(x - (e < .5 ? 1 : 0), y + 2 + j, 4, 4, sh, q); R(x + 2, y + 2 + j, 1, 4, shade(sh, .75), q); if (fr && e > .7) { R(x - 1, y - 2 + j, 1, 4, sk, q); R(x + 3, y - 2 + j, 1, 4, sk, q); } } }
-    if (temMosaico()) mosaico(q, W, fr);
-    const gd = q.createLinearGradient(0, 0, 0, 60); gd.addColorStop(0, temMosaico() ? '#0b112066' : '#0b1120e0'); gd.addColorStop(1, '#0b112000'); q.fillStyle = gd; q.fillRect(0, 0, W, 60); return c; });
+    if (temMosaico()) { const a = mk(c.width, c.height); a.getContext('2d').drawImage(c, 0, 0); crowdP[fr] = a; mosaico(q, W, fr); }
+    const gd = q.createLinearGradient(0, 0, 0, 60); gd.addColorStop(0, temMosaico() ? '#0b112040' : '#0b1120e0'); gd.addColorStop(1, '#0b112000'); q.fillStyle = gd; q.fillRect(0, 0, W, 60); return c; });
   r(0, TOP - 34, W, 4, '#9fb0cc'); r(0, TOP - 30, W, 2, '#54617d');
   // placas: começam do túnel (no meio) pros dois lados, pra nenhuma ficar cortada pela boca do túnel
   const gap = 27, step = 92; let n0 = 0;
@@ -282,13 +297,13 @@ const corCasa = () => { const k = KITS[CFG.kit[0]] || KITS[0]; return [k.a, k.b]
 // confete caindo nas faixas de fora das linhas laterais (em cima, perto da torcida, e embaixo)
 function sideConf(n, fall, x0) { const [a, b] = corCasa(); for (let i = 0; i < n && chao.length < (window.LEVE ? 40 : 170); i++) { const top = Math.random() < .6, z = top ? -HZ - rnd(.3, 1.6) : HZ + rnd(.4, 5); chao.push({ x: x0 == null ? rnd(-HX - 5, HX + 5) : clamp(x0 + rnd(-14, 14), -HX - 5, HX + 5), z, y: fall ? rnd(2, 6) : 0, v: rnd(1.8, 3), w: rnd(0, 6), c: i & 1 ? b : a, r: Math.random() < .5 }); } }
 // sinalizadores acesos na arquibancada (a maioria na torcida da casa)
-function acende(n) { const W = bg ? bg.width : 900; for (let i = 0; i < n; i++) { const home = Math.random() < .75; flares.push({ x: home ? rnd(24, W * .6) : rnd(W * .64, W - 24), y: rnd(14, TOP - 50), t: -rnd(0, 2), l: Math.max(2, WALK_T - M.t) + rnd(2, 6), s: rnd(0, 9) }); } }
+function acende(n) { const W = bg ? bg.width : 900; for (let i = 0; i < n; i++) { const home = Math.random() < .75; flares.push({ x: temMosaico() ? OX + (Math.random() < .5 ? -1 : 1) * rnd(110, OX - 24) : home ? rnd(24, W * .6) : rnd(W * .64, W - 24), y: rnd(14, TOP - 50), t: -rnd(0, 2), l: Math.max(2, WALK_T - M.t) + rnd(2, 6), s: rnd(0, 9) }); } }
 function torcida(dt) {
   for (const f of flares) f.t += dt; flares = flares.filter(f => f.t < f.l);
   for (const f of chao) if (f.y > 0) f.y = Math.max(0, f.y - f.v * dt);
   if (rep) return; const walk = M.state === 'walk', lv = FESTA;
   if (walk) {
-    if (festaWas !== 'walk') { chao = []; flares = []; acende(6 + lv * 6); }
+    if (festaWas !== 'walk') { chao = []; flares = []; acende(temMosaico() ? 5 : 6 + lv * 6); }
     excite = Math.max(excite, 1.1);
     if (lv && cada('wc', lv > 1 ? .05 : .08, dt)) { const [a, b] = corCasa(); for (let i = 0, n = window.LEVE ? 1 : lv > 1 ? 10 : 7; i < n; i++) fx.push({ conf: 1, x: rnd(0, 1), y: rnd(-.3, 0), t: 0, l: 4, v: rnd(.25, .5), w: rnd(0, 6), c: i & 1 ? b : a }); }   // jogo normal não tem confete
     if (cada('wf', lv > 1 ? .35 : lv ? .7 : 1.3, dt)) fogos(lv > 1 ? 2 : 1, Math.random() < .75 ? 0 : 1);
@@ -359,9 +374,9 @@ function applySnap(s) { [ball.x, ball.y, ball.z, ball.inNet, ball.vx, ball.vz] =
 const MGCAM = { cabeceio: () => [HX - 17, (MG.s || 1) * 8], lancamento: () => [ball.x + 12, ball.z * .75] };      // minigames com a câmera de longe
 function camera(dt, snapTo) {
   let b = ball; const me = HU && !rep && M.state !== 'goal' && M.state !== 'walk' && M.ctrl; if (me) { const f = (v, w, r) => v + clamp(Math.max(0, Math.abs(w - v) - r * .62) * sgn(w - v), -r * .55, r * .55); b = { ...ball, x: f(ball.x, me.x, VW / PX / 2), z: f(ball.z, me.z, VH / PZ / 2) }; }       // o meu jogador fica na tela quando dá
-  if (M.state === 'walk' && !rep && P.length) { let z = 0; for (const p of P) z += p.z; b = { x: 0, z: M.t < (temMosaico() ? 4.6 : 2.8) ? -HZ - 13 : Math.max(z / P.length, -HZ * .6), vx: 0, vz: 0, owner: null }; }       // entrada em campo: primeiro o túnel e a torcida, depois a câmera acompanha a fila
+  if (M.state === 'walk' && !rep && P.length) { let z = 0; for (const p of P) z += p.z; b = { x: 0, z: INTRO && M.t < .4 ? -999 : M.t < 2.8 ? -HZ - 13 : Math.max(z / P.length, -HZ * .6), vx: 0, vz: 0, owner: null }; }       // entrada em campo: primeiro o túnel e a torcida, depois a câmera acompanha a fila
   const mc = MG && !M.kv && (MG.id === 'passes' ? [0, 0] : MG.id === 'dribles' ? [ball.x + 9, ball.z * .4] : MG.id === 'finalizacao' ? [ball.x + 10, ball.z * .7] : MG.id === 'defesa' ? [ball.x - 7, ball.z * .8] : MGCAM[MG.id] && MGCAM[MG.id]()), lx = mc ? mc[0] : M.state === 'goal' && M.t > 1 && !rep ? M.scorer.x : b.x + clamp(b.vx * .28, -6, 6) + (b.owner && !rep ? dirOf(b.owner.team) * 2.5 : 0), lz = mc ? mc[1] : M.state === 'goal' && M.t > 1 && !rep ? M.scorer.z : b.z + clamp(b.vz * .12, -2, 2);
-  const oc = !rep && offCam(), tx = clamp(OX + (oc ? oc[0] : lx) * PX - VW / 2, 0, Math.max(0, bg.width - VW)), ty = clamp(OY + (oc ? oc[1] : lz) * PZ - VH * .54, 0, Math.max(0, bg.height - VH)), k = snapTo ? 1 : 1 - Math.exp(-dt * 4.2);
+  const oc = !rep && offCam(), tx = clamp(OX + (oc ? oc[0] : lx) * PX - VW / 2, 0, Math.max(0, bg.width - VW)), ty = clamp(OY + (oc ? oc[1] : lz) * PZ - VH * .54, M.state === 'walk' ? 0 : TOP - 118, Math.max(0, bg.height - VH)), k = snapTo ? 1 : 1 - Math.exp(-dt * (INTRO && M.state === 'walk' ? 2 : 4.2));
   cam.x += ((FUNDO ? clamp(tx, 46, Math.max(46, bg.width - VW - 46)) : tx) - cam.x) * k; cam.y += (ty - cam.y) * k; if (bg.width < VW) cam.x = (bg.width - VW) / 2; if (bg.height < VH) cam.y = (bg.height - VH) / 2;
   const s = cam.sh > 0 ? cam.sh * 9 : 0; cam.rx = Math.round(cam.x + rnd(-s, s)); cam.ry = Math.round(cam.y + rnd(-s, s));
 }
@@ -399,7 +414,8 @@ function drawTrail() {
   for (let i = 1; i < n; i++) { const a = trail[i - 1], b = trail[i], k = i / n, x0 = wx(a[0]), y0 = wy(a[2]) - a[1] * PY - 2, x1 = wx(b[0]), y1 = wy(b[2]) - b[1] * PY - 2, m = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)))), w = Math.max(1, Math.round(k * (hot ? 4 : 2))); C.globalAlpha = k * (hot ? .85 : .6); C.fillStyle = k > .7 ? ball.tc[0] : ball.tc[1]; for (let j = 0; j < m; j++) C.fillRect(Math.round(lerp(x0, x1, j / m) - w / 2 + .5), Math.round(lerp(y0, y1, j / m) - w / 2 + .5), w, w); } C.globalAlpha = 1;
 }
 function world() {
-  R(0, 0, VW, VH, '#0b1120'); C.drawImage(bg, -cam.rx, -cam.ry); const jump = excite > .3 ? Math.floor(time * 7) & 1 : Math.floor(time * 1.6) & 1; C.drawImage(crowd[jump], -cam.rx, -cam.ry); drawFlares();
+  R(0, 0, VW, VH, '#0b1120'); C.drawImage(bg, -cam.rx, -cam.ry); const jump = excite > .3 ? Math.floor(time * 7) & 1 : Math.floor(time * 1.6) & 1; { const k = crowdP && M.state === 'walk' ? (M.t + INTRO - .7) / 1.5 : 1, c = crowd[jump];       // abertura: os papéis sobem do meio para as pontas
+    if (k < 1) C.drawImage(crowdP[jump], -cam.rx, -cam.ry); if (k >= 1) C.drawImage(c, -cam.rx, -cam.ry); else if (k > 0) { const w = Math.round(OX * k); C.drawImage(c, OX - w, 0, w * 2, c.height, OX - w - cam.rx, -cam.ry, w * 2, c.height); } } drawFlares();
   for (const f of chao) { const x = wx(f.x) + (f.y > 0 ? Math.round(Math.sin(time * 5 + f.w) * 3) : 0), y = wy(f.z) - Math.round(f.y * PY), w = f.r ? 3 : 2, h = f.r ? 1 : 2; if (x < -4 || x > VW + 4) continue; R(x, y + h, w, 1, '#0b2a1488'); R(x, y, w, h, f.c); }   // confete nas laterais (com sombrinha pra aparecer na grama)
   if (excite > .5) for (let i = 0; i < 4; i++) if (Math.random() < .25) R(rnd(0, VW), rnd(0, TOP - 40) - cam.ry, 2, 2, '#fff');   // flashes da torcida
   for (const m of marks) { C.globalAlpha = .35 * (1 - m.t / 6); for (let i = 0; i < 9; i++) R(wx(m.x + m.dx * i * .14), wy(m.z + m.dz * i * .14) - 1, 2, 1, '#5a4020'); C.globalAlpha = 1; }
