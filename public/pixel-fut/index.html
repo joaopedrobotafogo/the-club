@@ -483,7 +483,7 @@ function skillBall(p, dt) {
 
 // ---------- CHUTES E PASSES ----------
 function kick(p, vx, vy, vz, o = {}) {
-  const b = ball; p.hold = 0; p.skill = null; b.over = null; M.pend = null; b.owner = null; b.last = p; b.vx = vx; b.vy = vy; b.vz = vz; b.s = o.s || 0; b.top = o.top || 0; b.kind = o.kind || 'pass'; b.hot = 0; b.kt = 0;
+  const b = ball; p.hold = 0; p.skill = null; b.over = null; M.pend = null; b.owner = null; b.last = p; b.vx = vx; b.vy = vy; b.vz = vz; b.s = o.s || 0; b.top = o.top || 0; b.kind = o.kind || 'pass'; b.hot = 0; b.kt = 0; b.desv = null;
   p.kcd = .38; p.sinceT = 0; if (HU ? p.hu && M.ctx === p.hu : p.team === 0) M.charge = -1;
   const a = Math.atan2(vz, vx); p.yaw += clamp(angD(p.yaw, a), -1.6, 1.6);
   anim(p, o.anim || (b.kind === 'shot' ? 'kick' : b.kind === 'lob' ? 'kick' : 'pass'));
@@ -707,7 +707,7 @@ function take(p) {
   const b = ball, rel = hyp(b.vx - p.vx, b.vz - p.vz), from = b.last, lat = b.kind === 'throw' && from && from !== p && from.team === p.team;
   if (M.off.includes(p)) { offCall(p); return; }
   if (from && from !== p && from.team === p.team && (b.kind === 'pass' || b.kind === 'thru' || b.kind === 'lob')) M.stats[p.team].ok++;
-  M.off = []; M.shot = null; M.recv = null; b.owner = p; b.last = p; b.kind = ''; b.s = 0; b.top = 0; b.hot = 0;
+  M.off = []; M.shot = null; M.recv = null; b.owner = p; b.last = p; b.kind = ''; b.s = 0; b.top = 0; b.hot = 0; b.desv = null;
   b.over = null; if (HU) { for (const h of HU) if (h.p.team !== p.team) h.s.buf = null; } else if (p.team === 1) M.buf = null; M.ownT = M.clockT || 0; for (const o of foes(p)) o.eng = 0;      // respiro ao dominar
   // primeiro toque: bola forte em pé ruim escapa mais
   const q = clamp(from && from.team === p.team ? (rel - 8) / 22 : (rel - 5) / 16, 0, 1) * (1.3 - p.ctl), a = Math.atan2(p.wz || Math.sin(p.yaw), p.wx || Math.cos(p.yaw)) + gauss() * q * 1.1, s = 1.2 + q * 5;
@@ -732,16 +732,26 @@ function pickups() {
   }
   if (!best) return; if (HU && best.hu) return asHuman(best.hu, () => pickup(best, sp)); pickup(best, sp);
 }
+// chute que acerta o adversário: não dá para dominar, rebate para o lado do corpo em que pegou.
+// Em cheio abre muito e perde força; de raspão só desvia e segue rápido. Só bola já fraca (menos de 11 m/s) pode ser dominada
+function chuteNoCorpo(p, sp) {
+  const b = ball, de = b.last; if (b.kind !== 'shot' || !de || de.team === p.team || b.y > p.y + 1.85) return false;
+  const rel = hyp(b.vx - p.vx, b.vz - p.vz); if (Math.random() > (rel - 7) / 4) return false;
+  const c = (b.vx * (b.z - p.z) - b.vz * (b.x - p.x)) / (sp || 1), k = clamp(Math.abs(c) / .6, 0, 1), f = clamp((rel - 11) / 18, 0, 1);
+  const a = Math.atan2(b.vz, b.vx) + (Math.abs(c) < .08 ? Math.random() < .5 ? -1 : 1 : sgn(c)) * (lerp(1.95, .6, k) + rnd(-.25, .25)), s = sp * lerp(.38, .6, k) * rnd(.85, 1.12);
+  b.vx = Math.cos(a) * s; b.vz = Math.sin(a) * s; b.vy = rnd(.4, 1.8) + f * rnd(.5, 2.8); b.s = b.top = 0; b.kind = ''; b.hot = 0; b.last = p; b.desv = { de, p, at: M.clockT || 0 };
+  p.kcd = .6; M.recv = null; M.shot = null; M.off = []; predict(); ev('block', { x: b.x, y: b.y, z: b.z }); return true;
+}
 function pickup(p, sp) {
   const b = ball, air = airOf(p);
   if (p.gk && inOwnBox(p)) return gkTouch(p, sp);
   if (air && isHuman(p)) { if (air === 2 && b.y > .35) return volley(p); if (air === 1 && b.y > .95) return header(p); }
+  if (chuteNoCorpo(p, sp)) return;
   if (b.y >= 1.5) return header(p);
   const rel = hyp(b.vx - p.vx, b.vz - p.vz), mate = b.last && b.last.team === p.team && M.recv === p;
   if (M.off.includes(p)) return offCall(p);
   if (!mate && rel > 12 && Math.random() < clamp((rel - 11) / 13, .1, .88)) {       // bateu no corpo e desviou
-    const dv = b.kind === 'shot' && b.last && b.last.team !== p.team && -p.x * dirOf(p.team) > HX - BOX - 6 && Math.random() < .2;      // desvio na zaga: segue torto para a linha de fundo
-    const a = dv ? Math.atan2(b.vz, b.vx) + (Math.random() < .5 ? -1 : 1) * rnd(.7, 1.2) : Math.atan2(b.vz, b.vx) + Math.PI + rnd(-1.5, 1.5), s = sp * (dv ? rnd(.35, .55) : rnd(.2, .42)); b.vx = Math.cos(a) * s; b.vz = Math.sin(a) * s; b.vy = rnd(.5, 3.4); b.last = p; b.kind = ''; b.s = 0; p.kcd = .4; M.recv = null; M.shot = null; M.off = []; predict(); ev('block', { x: b.x, y: b.y, z: b.z }); return;
+    const a = Math.atan2(b.vz, b.vx) + Math.PI + rnd(-1.5, 1.5), s = sp * rnd(.2, .42); b.vx = Math.cos(a) * s; b.vz = Math.sin(a) * s; b.vy = rnd(.5, 3.4); b.last = p; b.kind = ''; b.s = 0; p.kcd = .4; M.recv = null; M.shot = null; M.off = []; predict(); ev('block', { x: b.x, y: b.y, z: b.z }); return;
   }
   take(p);
 }
@@ -1172,7 +1182,8 @@ function netBall() { const b = ball, D = 1.75, sx = b.inNet; if (Math.abs(b.x) >
 function goal(sx) {
   const t = dirOf(0) === sx ? 0 : 1, b = ball;
   if (MG) { b.inNet = sx; b.owner = null; M.shot = null; M.recv = null; ev('goal', { team: t, p: b.last || T[t][0], x: b.x, y: b.y, z: b.z, v: hyp(b.vx, b.vz) }); return; }
-  M.score[t]++; b.inNet = sx; b.owner = null; const own = b.last && b.last.team !== t; const sc = b.last; if (b.kind === 'shot') M.stats[t].on++;
+  M.score[t]++; b.inNet = sx; b.owner = null; const dv = b.desv && b.desv.p === b.last && b.desv.de.team === t && (M.clockT || 0) - b.desv.at < 4; if (dv) b.last = b.desv.de;      // desviou na zaga e entrou: gol de quem chutou
+  const own = b.last && b.last.team !== t; const sc = b.last; if (b.kind === 'shot' || dv) M.stats[t].on++;
   M.state = 'goal'; acrT().goals++; M.t = 0; M.scorer = own ? T[t].slice().sort((a, c) => dist(a, b) - dist(c, b))[0] : sc; M.shot = null; M.recv = null; M.charge = -1; M.concede = 1 - t; M.slow = .9;
   ev('goal', { team: t, p: M.scorer, own, x: b.x, y: b.y, z: b.z, v: hyp(b.vx, b.vz) });
 }
