@@ -297,13 +297,15 @@ function anim(p, a) { p.anim = a; p.at = 0; }
 function topSpeed(p, sprint) {
   const own = ball.owner === p, l = LV(p);
   let v = sprint ? lerp(6.6, 8.1, p.stam) * p.spd : 5.1;
-  if (own) v *= sprint ? .9 : .93;
+  if (own) v *= sprint && !(isHuman(p) && !MG && !(HU && HU.soft)) ? .9 : .93;      // gente conduz perdendo menos velocidade
   if (p.boost > 0) v = Math.max(v, 7.2) * 1.13;
-  const o = ball.owner, mu = o && o.team !== p.team && dist(p, o) < 9 ? muro(p, o) : 0;
-  v *= l.spd * (mu ? 1.025 + mu * .055 : 1);               // zagueiro bom acompanha a arrancada
+  const o = ball.owner, mu = o && o.team !== p.team && dist(p, o) < 14 ? muro(p, o) : 0, atras = mu && (p.x - o.x) * dirOf(o.team) < .3;
+  v *= l.spd * (mu ? 1.01 + mu * .04 : 1);               // zagueiro bom acompanha a arrancada
   if (sprint && mu && firme(p, o)) {                         // colado ele acompanha; a diferença de velocidade dos dois decide quem abre. De longe (6 m ou mais) vale só a corrida de cada um
     const R = clamp(FOLGA.corre + mu * 0.02 + (p.spd - o.spd) * FOLGA.vel, 0.88, 1.1), w = clamp((6 - dist(p, o)) / 2.5, 0, 1);
-    v = lerp(v, Math.min(9.4, topSpeed(o, o.sprint) * R), w);
+    // vindo de trás, a qualquer distância, só alcança quem é mais rápido de verdade: com notas iguais ele não encosta
+    if (atras) v = Math.min(v, topSpeed(o, o.sprint) * clamp(.975 + mu * .015 + (p.spd - o.spd) * 1.5, .85, 1.07));
+    else v = lerp(v, Math.min(9.4, topSpeed(o, o.sprint) * R), w);
   }
   return v;
 }
