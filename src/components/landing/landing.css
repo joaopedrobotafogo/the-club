@@ -1,8 +1,7 @@
-/* Página inicial (só aqui): partida ao vivo escurecida atrás; logo, um botão e uma linha de informações na frente. */
+/* Página inicial (só aqui): partida ao vivo atrás; logo, um botão e uma linha de informações na frente. */
 .lp { position: relative; isolation: isolate; min-height: 100svh; display: grid; grid-template-rows: 1fr auto; place-items: center; gap: 24px; overflow: hidden; background: #0b1120; padding: max(24px, env(safe-area-inset-top)) 24px max(30px, env(safe-area-inset-bottom)); font-family: var(--font-jersey), sans-serif; }
 .lp-jogo { position: fixed; inset: 0; z-index: -2; width: 100%; height: 100lvh; border: 0; pointer-events: none; }
-/* luz de refletor: clareia em volta da logo, fecha nas pontas e embaixo, onde ficam os textos */
-.lp-escuro { position: fixed; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(ellipse 75% 70% at 50% 38%, #070b1673 0%, #070b16b3 100%), linear-gradient(transparent 58%, #070b16e6 88%); }
+/* o escurecido, os refletores e as bandeiras das laterais são do próprio jogo: jogo-pixel/src (fundo) */
 /* sem as linhas de TV do resto do site */
 html[data-skin="a"] body:has(.lp)::after { display: none; }
 

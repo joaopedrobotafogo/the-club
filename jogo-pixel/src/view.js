@@ -339,7 +339,7 @@ function camera(dt, snapTo) {
   if (M.state === 'walk' && !rep && P.length) { let z = 0; for (const p of P) z += p.z; b = { x: 0, z: M.t < 2.8 ? -HZ - 13 : Math.max(z / P.length, -HZ * .6), vx: 0, vz: 0, owner: null }; }       // entrada em campo: primeiro o túnel e a torcida, depois a câmera acompanha a fila
   const mc = MG && !M.kv && (MG.id === 'passes' ? [0, 0] : MG.id === 'dribles' ? [ball.x + 9, ball.z * .4] : MG.id === 'finalizacao' ? [ball.x + 10, ball.z * .7] : MG.id === 'defesa' ? [ball.x - 7, ball.z * .8] : MGCAM[MG.id] && MGCAM[MG.id]()), lx = mc ? mc[0] : M.state === 'goal' && M.t > 1 && !rep ? M.scorer.x : b.x + clamp(b.vx * .28, -6, 6) + (b.owner && !rep ? dirOf(b.owner.team) * 2.5 : 0), lz = mc ? mc[1] : M.state === 'goal' && M.t > 1 && !rep ? M.scorer.z : b.z + clamp(b.vz * .12, -2, 2);
   const oc = !rep && offCam(), tx = clamp(OX + (oc ? oc[0] : lx) * PX - VW / 2, 0, Math.max(0, bg.width - VW)), ty = clamp(OY + (oc ? oc[1] : lz) * PZ - VH * .54, 0, Math.max(0, bg.height - VH)), k = snapTo ? 1 : 1 - Math.exp(-dt * 4.2);
-  cam.x += (tx - cam.x) * k; cam.y += (ty - cam.y) * k; if (bg.width < VW) cam.x = (bg.width - VW) / 2; if (bg.height < VH) cam.y = (bg.height - VH) / 2;
+  cam.x += ((FUNDO ? clamp(tx, 46, Math.max(46, bg.width - VW - 46)) : tx) - cam.x) * k; cam.y += (ty - cam.y) * k; if (bg.width < VW) cam.x = (bg.width - VW) / 2; if (bg.height < VH) cam.y = (bg.height - VH) / 2;
   const s = cam.sh > 0 ? cam.sh * 9 : 0; cam.rx = Math.round(cam.x + rnd(-s, s)); cam.ry = Math.round(cam.y + rnd(-s, s));
 }
 function ell(x, y, rx, ry, c, fill) { C.fillStyle = c; for (let j = -ry; j <= ry; j++) { const w = Math.round(rx * Math.sqrt(1 - j * j / ((ry + .4) * (ry + .4)))); if (fill) C.fillRect(x - w, y + j, w * 2 + 1, 1); else { const w2 = j === -ry || j === ry ? 0 : Math.round(rx * Math.sqrt(Math.max(0, 1 - (Math.abs(j) + 1) ** 2 / ((ry + .4) ** 2)))); const n = Math.max(1, w - w2); if (j === -ry || j === ry) C.fillRect(x - w, y + j, w * 2 + 1, 1); else { C.fillRect(x - w, y + j, n, 1); C.fillRect(x + w - n + 1, y + j, n, 1); } } } }
@@ -597,6 +597,25 @@ document.querySelectorAll('[data-o]').forEach(r => r.onclick = e => { if (e.targ
 $('#play').onclick = () => start(0); $('#watch').onclick = () => start(1); $('#pz').onclick = () => pauseIt(true); $('#cont').onclick = () => M.over ? start(CFG.watch) : pauseIt(false); $('#quit').onclick = toMenu;
 const tab = k => { for (const b of document.querySelectorAll('#ct button')) b.classList.toggle('on', b.dataset.c === k); for (const d of document.querySelectorAll('.keys[data-c]')) d.classList.toggle('hidden', d.dataset.c !== k); };
 $('#ct').onclick = e => e.target.dataset.c && tab(e.target.dataset.c); tab(dev); addEventListener('gamepadconnected', () => tab('pad'));
+// laterais da página inicial: uma torre de refletor de cada lado, com a bandeira do time daquele lado balançando
+function laterais() {
+  const el = (t, c, id) => { const e = document.createElement(t); e.className = 'fd ' + c; if (id) e.id = id; document.body.append(e); return e; }; el('div', '', 'luz');
+  const W = 118, H = 250, BX = 48, BY = 84, BL = 58, BA = 96, lados = [0, 1].map(t => ({ t, k: KITS[CFG.kit[t]], fx: el('div', 'fx ' + 'ed'[t]), c: el('canvas', 'torre ' + 'ed'[t]) }));
+  // cor do pano no ponto (x, y) da bandeira: faixa na borda, desenho da camisa e escudo no meio
+  const ESC = ['.kkkkkkkkkkkkk.', 'kwwwwwwwwwwwwwk', 'kwaaaaawbbbbbwk', 'kwaaaaawbbbbbwk', 'kwaaaaawbbbbbwk', 'kwaaaaawbbbbbwk', 'kwwwwwwwwwwwwwk', 'kwbbbbbwaaaaawk', 'kwbbbbbwaaaaawk', 'kwbbbbbwaaaaawk', '.kwbbbbwaaaawk.', '..kwbbbwaaawk..', '...kwbbwaawk...', '....kwbwawk....', '.....kwwwk.....', '......kkk......'];
+  const pano = (k, x, y) => { const e = ESC[Math.floor((y - 24) / 2)], q = e && e[Math.floor((x - 14) / 2)]; if (q && q !== '.') return { k: OUT, w: (k.a + k.b).includes('#ffd2') ? '#f4f4f4' : '#ffd23f', a: k.a, b: k.b }[q];
+    if (x < 3 || x >= BL - 3 || y < 3) return k.b; if (k.pat === 'v') return Math.floor((x - 3) / 7.5) & 1 ? k.b : k.a; if (k.pat === 'h') return Math.floor((y - 3) / 11) & 1 ? k.b : k.a; if (k.pat === 'diag') return Math.abs(x + 6 - y * .7) < 8 ? k.b : k.a; return y > 66 && y < 74 ? k.b : k.a; };
+  const base = lados.map(({ c, t }) => { const m = mk(W, H), g = m.getContext('2d'), r = (x, y, w, h, q) => R(x, y, w, h, q, g); c.width = W; c.height = H; if (t) { g.translate(W, 0); g.scale(-1, 1); }
+    r(26, 46, 18, H, OUT); r(27, 46, 16, H, '#1b2438'); for (let y = 58; y < H; y += 16) for (let n = 0; n < 12; n++) { r(29 + n, y + n, 2, 1, '#4a5876'); r(40 - n, y + n, 2, 1, '#3a4662'); } r(27, 46, 3, H, '#6b7b9c'); r(40, 46, 3, H, '#46536f'); for (let y = 54; y < H; y += 16) r(27, y, 16, 2, '#5c6b8b');   // torre treliçada
+    r(3, 6, 64, 42, OUT); r(4, 7, 62, 40, '#46536f'); r(4, 7, 62, 2, '#7d8db0'); r(4, 45, 62, 2, '#2b3550'); for (let y = 0; y < 3; y++) for (let x = 0; x < 5; x++) { const a = 7 + x * 12, b = 11 + y * 12; r(a, b, 9, 9, '#8fb4e8'); r(a + 1, b, 7, 9, '#d8e9ff'); r(a, b + 1, 9, 7, '#d8e9ff'); r(a + 2, b + 2, 5, 5, '#ffffff'); }   // painel de luzes
+    r(40, BY - 5, BL + 14, 5, OUT); r(41, BY - 4, BL + 12, 2, '#a9b6d0'); r(41, BY - 2, BL + 12, 1, '#46536f'); return m; });
+  const desenha = tt => { lados.forEach(({ t, k, c }, n) => { const g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H); g.drawImage(base[n], 0, 0); if (t) g.setTransform(-1, 0, 0, 1, W, 0);
+    for (let x = 0; x < BL; x++) { const fim = BA - 14 + Math.round(Math.abs(x - BL / 2 + .5) / (BL / 2) * 14);
+      for (let y = 0; y < fim; y++) { const v = Math.sin(tt * 2.2 - y * .075 + x * .05 + t), d = Math.round(Math.sin(tt * 2.2 - y * .06 + t) * 3.2 * y / BA), l = Math.floor(v * 2.99) / 2, q = x === 0 || x === BL - 1 || y >= fim - 2 ? OUT : shade(pano(k, x, y), 1 + l * .13); g.fillStyle = q; g.fillRect(BX + x + d, BY + y, 1, 1); } } }); };
+  const mede = () => { const n = Math.max(1, Math.min(Math.round(innerHeight / 245), Math.floor(innerWidth * .23 / W * 2) / 2)); for (const { c, fx, t } of lados) { c.style.width = W * n + 'px'; c.style.height = H * n + 'px'; fx.style.top = 44 * n + 'px'; const a = 6 * n, b = 64 * n; fx.style.clipPath = t ? `polygon(calc(100% - ${b}px) 0,calc(100% - ${a}px) 0,70% 100%,0 100%)` : `polygon(${a}px 0,${b}px 0,100% 100%,30% 100%)`; } };
+  mede(); addEventListener('resize', mede); desenha(0);
+  if (!matchMedia('(prefers-reduced-motion:reduce)').matches) { const t0 = performance.now(); setInterval(() => { if (!document.hidden && innerWidth > 1080 && innerHeight > 560) desenha((performance.now() - t0) / 1000); }, 90); }
+}
 // ---------- FUNDO DA PÁGINA INICIAL (?fundo=1): só a partida rolando sozinha, sem menu, placar, som nem controles ----------
 // dois times sorteados, com cores que não se confundem, num momento qualquer do jogo
 function fundo() {
@@ -605,6 +624,7 @@ function fundo() {
   let a = um(), b = um(); for (let i = 0; i < 60 && dif(a, b) < 170; i++) { a = um(); b = um(); }
   CFG.kit = [a, b]; CFG.size = 7; CFG.level = 1; document.body.classList.add('fundo'); demo(); resize();
   const n = Math.floor(rnd(300, 1800)); for (let i = 0; i < n || M.state !== 'play' && i < n + 1200; i++) { step(); if (M.state === 'goal' && M.t > 3.4) kickoff(M.concede); EV.length = 0; }
+  laterais();
   trail = []; camera(0, true); render(); if (matchMedia('(prefers-reduced-motion:reduce)').matches) paused = true;
 }
 resize(); paint(); if (FUNDO) fundo(); else demo(); requestAnimationFrame(t => { last = t; frame(t); });

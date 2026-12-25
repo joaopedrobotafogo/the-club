@@ -20,7 +20,6 @@ export function Landing() {
   return (
     <main className="lp">
       <iframe className="lp-jogo" src="/pixel-fut/index.html?fundo=1" title="Partida de fundo" tabIndex={-1} aria-hidden />
-      <div className="lp-escuro" aria-hidden />
       <div className="lp-centro">
         <h1 className="lp-logo"><LogoHero className="!max-w-none" /></h1>
         <p className="lp-frase">Seu jogador, seu clube e seus amigos no mesmo campeonato.</p>
