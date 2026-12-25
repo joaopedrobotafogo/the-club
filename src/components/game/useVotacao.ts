@@ -5,7 +5,11 @@ import { useCallback, useEffect, useState } from "react";
 import { useGameMaybe, useLive } from "@/components/layout/GameProvider";
 import { errMsg, supabase } from "@/lib/supabase/client";
 
-export type Votacao = { humanos: number; online: number; votos: number; meu: 1 | 3 | null; nomes: string[]; passou: number; aviso: string | null; rodada_votos?: number; rodada_meu?: boolean };
+/** voto pra ir até o dia do próximo jogo: o servidor para sozinho quando chega nele (no máximo 14 dias por vez) */
+export const DIA_DE_JOGO = 14;
+export type Voto = 1 | typeof DIA_DE_JOGO;
+
+export type Votacao = { humanos: number; online: number; votos: number; meu: number | null; nomes: string[]; passou: number; aviso: string | null; rodada_votos?: number; rodada_meu?: boolean };
 
 const SOZINHO = 60000;   // save de um jogador só: não tem votação
 const CALMO = 20000;     // o banco considera online quem apareceu nos últimos 40 s
@@ -15,7 +19,7 @@ let ultima = 0;          // quando foi a última consulta
 let ultimo: Votacao | null = null;
 let emCurso: Promise<string | null> | null = null;
 
-async function chamar(voto: 0 | 1 | 3 | null, refresh?: () => Promise<void>): Promise<string | null> {
+async function chamar(voto: 0 | Voto | null, refresh?: () => Promise<void>): Promise<string | null> {
   ultima = Date.now();
   const { data, error } = await supabase().rpc("dia_votacao", { p_voto: voto });
   if (error) return voto === null ? null : errMsg(error);
@@ -30,7 +34,7 @@ export function useVotacao() {
   const meId = g?.me?.id, dia = g?.world?.game_date, refresh = g?.refresh;
   const live = useLive("mundo");
   const [v, setV] = useState<Votacao | null>(null);
-  const votar = useCallback((voto: 0 | 1 | 3 | null) => {
+  const votar = useCallback((voto: 0 | Voto | null) => {
     if (voto !== null) return chamar(voto, refresh);
     emCurso ??= chamar(null, refresh).finally(() => { emCurso = null; });   // consulta simples: aproveita a que já está indo
     return emCurso;

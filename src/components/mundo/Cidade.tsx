@@ -7,7 +7,7 @@ import { AlertTriangle, Maximize2, Play, Sun, Moon, Users, Briefcase, Megaphone,
 import { useGame, useLive } from "@/components/layout/GameProvider";
 import { useCidadeOnline } from "@/components/mundo/useCidadeOnline";
 import { useRelogio } from "@/components/mundo/useRelogio";
-import { useVotacao } from "@/components/game/useVotacao";
+import { useVotacao, type Voto } from "@/components/game/useVotacao";
 import { PixelCanvas } from "@/components/pixel/PixelCanvas";
 import { Toast } from "@/components/ui/bits";
 import { TimingBar } from "@/components/vida/TimingBar";
@@ -153,7 +153,7 @@ export function Cidade({ inicio }: { inicio?: "ct" }) {
       send({ type: "theclub:soltar" });   // janela por cima: a cidade solta o joystick
       return new Promise((resolve) => setAsk({ place, resolve: resolve as Ask["resolve"] }));
     }
-    if (op === "votar") { const aviso = await votar(args.dias as 0 | 1 | 3); if (aviso) throw new Error(aviso); void relogio(); return null; }
+    if (op === "votar") { const aviso = await votar(args.dias as 0 | Voto); if (aviso) throw new Error(aviso); void relogio(); return null; }
     if (op === "nada") { await rpc("mundo_nada", { p_slot: args.slot }); await load(); void relogio(); return null; }
     if (op === "cassino") {
       const r = await rpc<{ money: number }>("mundo_cassino", { p_game: args.game, p_delta: args.delta });

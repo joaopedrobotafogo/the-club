@@ -90,7 +90,7 @@ function Treino() {
   const load = useCallback(async () => {
     if (!me) return;
     const sb = supabase();
-    // "hoje" é o dia do JOGO (passa com 1 dia / 3 dias), não o do relógio
+    // "hoje" é o dia do JOGO (passa com 1 dia / Dia de Jogo), não o do relógio
     const today = world?.game_date ?? gameToday() ?? new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
     const mine = sb.from("training_sessions").select("id", { count: "exact", head: true }).eq("player_id", me.id).eq("day", today);
     if (club) {

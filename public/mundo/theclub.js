@@ -1442,7 +1442,7 @@
       }
       if (v) {
         if (perguntando === 'dia') {
-          for (const n of [1, 3]) botao(v.meu === n ? 'gold' : '', `Votar ${n} ${n === 1 ? 'dia' : 'dias'}`, () => { perguntando = ''; pedir('votar', { dias: v.meu === n ? 0 : n }); });
+          for (const [n, nome] of [[1, 'Votar 1 dia'], [14, 'Dia de Jogo']]) botao(v.meu === n ? 'gold' : '', nome, () => { perguntando = ''; pedir('votar', { dias: v.meu === n ? 0 : n }); });
           botao('', 'Cancelar', () => { perguntando = ''; });
         } else botao(v.meu ? 'gold' : '', `⏭️ Passar o dia<small>${v.online < 2 ? 'Precisa de 2 online' : `${v.votos}/${v.online} votos`}</small>`, v.online < 2 ? null : () => { perguntando = 'dia'; });
       }
