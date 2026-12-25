@@ -235,9 +235,9 @@
     badge(0, x + 3, a); L(a.s, x + 20, '#fff'); R(x + 47, y, 40, 17, '#ffd23f'); L(M.score[0], x + 58, OUT, 'c'); R(x + 65, y + 7, 4, 2, OUT); L(M.score[1], x + 77, OUT, 'c'); L(b.s, x + 91, '#fff'); badge(1, x + 117, b); L(mm, x + 135, '#47e584');
   };
   ON.crest = t => crestC[t]; ON.clk = () => relogio(); ON.isHost = host;
-  ON.marks = () => { for (const p of P) if (p.hu && p !== M.ctrl) { const x = wx(p.x), y = wy(p.z); ell(x, y, 9, 5, OUT); ell(x, y - 1, 9, 5, '#ff5ad0'); } };
+  ON.marks = () => { for (const p of P) if (p.hu && p !== M.ctrl && luzTunel(p) === 1) { const x = wx(p.x), y = wy(p.z); ell(x, y, 9, 5, OUT); ell(x, y - 1, 9, 5, '#ff5ad0'); } };
   ON.tags = () => {
-    for (const p of P) if (p.hu && p !== M.ctrl) { const x = wx(p.x), y = wy(p.z) - 42 - Math.round(p.y * PY); yellowTag(p, x + (str(p.name, x, y, '#ff9be4', 1, 'c') >> 1) + 3, y - 1); }
+    for (const p of P) if (p.hu && p !== M.ctrl && luzTunel(p) === 1) { const x = wx(p.x), y = wy(p.z) - 42 - Math.round(p.y * PY); yellowTag(p, x + (str(p.name, x, y, '#ff9be4', 1, 'c') >> 1) + 3, y - 1); }
     const c = M.ctrl; if (!c || M.state === 'goal' || M.state === 'end') return; const x = wx(c.x), y = wy(c.z); if (x > 4 && x < VW - 4 && y > 30 && y < VH + 6) return;       // meu jogador fora da tela: seta na borda
     const u = clamp(x, 14, VW - 14), v = clamp(y - 14, 40, VH - 40); R(u - 9, v - 9, 18, 18, OUT); R(u - 8, v - 8, 16, 16, '#47e584'); str(c.num, u, v - 4, OUT, 2, 'c', C, false);
   };
