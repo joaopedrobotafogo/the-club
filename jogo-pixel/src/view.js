@@ -20,7 +20,7 @@ const BOOT = ['#f4f4f4', '#ff4f7b', '#ffd23f', '#4cc9ff', '#22222a', '#47e584'];
 
 // ---------- BONECO COM ESQUELETO: articulações em 3D, pintadas em pixels com profundidade ----------
 const BW = 52, BH = 52, AX = 26, AY = 40, DIG = { 0: '757', 1: '262' }, N5 = [[7, 5, 5, 5, 7], [2, 6, 2, 2, 7], [7, 1, 7, 4, 7], [7, 1, 3, 1, 7], [5, 5, 7, 1, 1], [7, 4, 7, 1, 7], [7, 4, 7, 5, 7], [7, 1, 2, 2, 2], [7, 5, 7, 5, 7], [7, 5, 7, 1, 7]];
-const FR = { idle: 4, walk: 8, run: 8, sprint: 8, back: 8, kick: 7, pass: 5, control: 4, head: 5, slide: 3, dive: 4, down: 1, getup: 3, lunge: 3, stumble: 4, throw: 4, cele: 6, sad: 1, save: 2, skid: 1, pedalada: 8, corte: 3, elastico: 5, roleta: 4, vaca: 3, chapeu: 3, penteada: 4, lambreta: 5, diveN: 4, diveH: 4, diveHN: 4, diveM: 4, diveMN: 4, xis: 4, alta: 4, volley: 10, volleyS: 10, hold: 8, jockey: 4, flag: 1, flagR: 1, flagL: 1, sit: 2, sitsad: 2, talk: 4 };
+const FR = { idle: 4, walk: 8, run: 8, sprint: 8, back: 8, kick: 7, pass: 5, control: 4, head: 5, slide: 3, dive: 4, down: 1, getup: 3, lunge: 3, stumble: 4, throw: 4, cele: 6, sad: 1, save: 2, skid: 1, pedalada: 8, corte: 3, elastico: 5, roleta: 4, vaca: 3, chapeu: 3, penteada: 4, lambreta: 5, diveN: 4, diveH: 4, diveHN: 4, diveM: 4, diveMN: 4, xis: 4, tras: 1, hino: 1, alta: 4, volley: 10, volleyS: 10, hold: 8, jockey: 4, flag: 1, flagR: 1, flagL: 1, sit: 2, sitsad: 2, talk: 4 };
 for (const a of ['dive', 'diveN', 'diveH', 'diveHN', 'diveM', 'diveMN']) for (const n of [1, 2, 3]) FR[a + n] = 4;      // o mesmo pulo com os braços mirando mais para a frente
 function poseOf(a, k) {                       // k 0..1. th = coxa, kn = joelho, sh = ombro, el = cotovelo, ab = abre
   const o = { tl: 0, kl: .1, al: 0, tr: 0, kr: .1, ar: 0, sl: .1, el: .5, bl: .18, sr: .1, er: .5, br: .18, lean: .06, roll: 0, pitch: 0, jump: 0 }, s = Math.sin(k * TAU), c = Math.cos(k * TAU);
@@ -41,6 +41,8 @@ function poseOf(a, k) {                       // k 0..1. th = coxa, kn = joelho,
     case 'diveM': o.roll = lerp(.3, .98, Math.min(1, k * 1.5)); o.sl = 3.05; o.el = 0; o.bl = .42; o.xl = 1.95; o.sr = .9; o.er = 1.2; o.br = .35; o.tr = .35; o.kr = 1.1; o.tl = -.3; o.kl = .25; break;      // mão trocada: o braço de cima cruza e vai na bola
     case 'diveHN': case 'diveMN': { const q = poseOf(a.slice(0, -1), k); q.roll *= -1; for (const [x, y] of ['sl,sr', 'el,er', 'bl,br', 'xl,xr', 'tl,tr', 'kl,kr', 'al,ar'].map(s => s.split(','))) [q[x], q[y]] = [q[y], q[x]]; return q; }
     case 'alta': o.sl = o.sr = lerp(3.05, 1.05, k * 4 / 3); o.el = o.er = lerp(.05, .75, k * 4 / 3); o.bl = o.br = lerp(.06, -.2, k * 4 / 3); o.xl = o.xr = lerp(1.8, 1, k * 4 / 3); o.kl = o.kr = .3; o.tl = .15; o.lean = k < .3 ? -.08 : .05; break;      // encaixe: mãos no alto e desce com a bola para o peito
+    case 'tras': o.tl = o.tr = 0; o.kl = o.kr = .02; o.al = o.ar = .06; o.lean = 0; o.sl = o.sr = -.5; o.el = o.er = .15; o.bl = o.br = .04; break;      // hino: mãos para trás
+    case 'hino': o.tl = o.tr = 0; o.kl = o.kr = .02; o.al = o.ar = .06; o.lean = 0; o.sl = 0; o.el = .08; o.bl = .1; o.sr = .45; o.er = 1.75; o.br = -.6; break;      // hino: mão no peito
     case 'xis': { const e = Math.min(1, .45 + k * 1.1); o.bl = o.br = 1.4 * e; o.sl = o.sr = .25; o.el = o.er = .08; o.xl = o.xr = 1.3; o.ar = 1.45 * e; o.tr = .1; o.kr = .05; o.al = 1.15 * e; o.tl = .5; o.kl = 1.25 * e; o.lean = .12; break; }      // saída em X: braços abertos, uma perna esticada e a outra dobrada
     case 'diveN': { const q = poseOf('dive', k); q.roll *= -1; return q; }      // pulo para o outro lado
     case 'down': o.pitch = -1.5; o.tr = .7; o.kr = 1.3; o.bl = 1.1; o.br = .9; break;
@@ -134,6 +136,7 @@ function maos() {
 const encK = () => { const k = clamp((time - enc.t) / .2, 0, 1); return k * k * (3 - 2 * k); };
 function look(p) {                           // qual animação e quadro mostrar
   if (p.id >= 90 && p.anim) return [p.anim, p.fr || 0];
+  if (M.state === 'walk' && !rep && p.z > -HZ * .5 && hyp(p.vx, p.vz) < .5) return [(p.id * 5 + p.team) % 3 ? 'tras' : 'hino', 0];      // alinhados antes do jogo: parados e retos, uns de mãos para trás, outros com a mão no peito
   const v = hyp(p.vx, p.vz), q = (a, k) => [a, Math.min(FR[a] - 1, Math.floor(clamp(k, 0, .999) * FR[a]))];
   if (p.down > 0) return q('down', 0); if (p.slide) return q('slide', p.slide.t / .6); if (p.dive) return p.dive.m === 3 ? q('xis', p.dive.t / .1) : q(['dive', 'diveH', 'diveM'][p.dive.m || 0], p.dive.t / .35);
   if (p.gk && enc && enc.p === p && time - enc.t < .55) return ['alta', Math.min(3, enc.f0 + Math.floor((time - enc.t) / .14))];

@@ -735,6 +735,7 @@ function pickups() {
     if (p.kcd > 0 || p.stun > .1 || p.down || p.slide || p.dive || b.over === p && b.y > .8 || b.y > 1.3 && !ab && lateralNoPe(p)) continue;     // depois da lambreta espera a bola cair no pé
     const d = dist(p, b); let r = 0;
     if (p.gk && inOwnBox(p) && b.y < 2.6) r = .8; else if (b.y < .7) r = .66; else if (b.y < 1.5) r = .5; else if (b.y < 2.55 + p.y * .4) r = .62;
+    if (!MG && !p.gk && isHuman(p) && b.y < 1.3 && sp < 11 && b.kind !== 'shot') r += .24;      // bola solta ao alcance do pé de quem joga: domina
     if (M.recv === p) r += .12; if (ab === 2 && b.y > .35) r = 1.1; if (ab === 1 && b.y > .95 && b.y < 2.6 + p.y * .4) r = .95;
     if (d < r && d / r < bd) { bd = d / r; best = p; }
   }
@@ -1141,6 +1142,16 @@ function charge(dt) {
   M.charge += dt; if (M.charge < WIND && !M.curl) return; const p = M.ctrl, c = M.curl; M.charge = -1;
   if (mine() && p.stun <= 0) { M.curl = c; act('K', p); M.curl = 0; }
 }
+// BOLA EM DISPUTA: solta e a uma distância parecida (ou menor) da do rival, o jogador de quem joga também vai nela.
+// Corre para onde a bola vai estar, como a IA faz; o direcional continua mandando se apontar para longe dela
+function disputa(p, m) {
+  if (MG || ball.owner || M.state !== 'play' || p.gk || p.kcd > 0 || M.recv && M.recv !== p && M.recv.team === p.team || ball.kind === 'shot' && ball.last && ball.last.team === p.team) return false;
+  const q = reach(p, ball.path); if (!q || q.t > 1.8) return false;
+  let r = 9; for (const o of foes(p)) { if (o.down || o.stun > .3) continue; const e = reach(o, ball.path); if (e) r = Math.min(r, e.t); } if (q.t > r + .35) return false;      // o rival chega bem antes: a escolha é de quem joga
+  const dx = q.x - p.x, dz = q.z - p.z, e = hyp(dx, dz) || 1, bx = ball.x - p.x, bz = ball.z - p.z, be = hyp(bx, bz) || 1;
+  if (m > .2 && Math.max((dx * IN.x + dz * IN.z) / e, (bx * IN.x + bz * IN.z) / be) < m * .35) return false;      // está indo para outro lado de propósito
+  const w = m > .2 ? clamp(e / 12, .1, .45) : 0; go(p, dx / e + IN.x * w, dz / e + IN.z * w, e > 1 || IN.sprint, clamp(e / .8, .45, 1)); return true;
+}
 function human(dt) {
   const p = M.ctrl; if (!p || CFG.watch) return; if (M.swT > 0) M.swT -= dt;
   charge(dt); if (M.charge >= 0 && !mine() && !coming()) M.charge = -1; if (M.ctrl !== p) return;
@@ -1161,6 +1172,7 @@ function human(dt) {
     const dx = q.x - p.x, dz = q.z - p.z, e = hyp(dx, dz) || 1, w = m > .3 ? clamp((e - 1.5) / 5, 0, .25) : 0; if (e < .25 && m < .2) go(p, 0, 0); else go(p, dx / e + IN.x * w, dz / e + IN.z * w, e > 2 || IN.sprint, clamp(e / 1.4, .3, 1)); return;
   }
   if (IN.held.J && ball.owner && ball.owner.team !== p.team) { aiPress(p, ball.owner, dirOf(p.team), dt); return; }
+  if (disputa(p, m)) return;
   go(p, IN.x, IN.z, IN.sprint, m); if (!IN.sprint && ball.owner && dist(p, ball) < 6 && m > 0) p.face = Math.atan2(ball.z - p.z, ball.x - p.x);
 }
 
@@ -1230,12 +1242,12 @@ function celebrate(dt) {
   const s = M.scorer, t = s.team, cx = sgn(ball.inNet) * (HX - 5), cz = sgn(s.z || 1) * (HZ - 4);
   for (const p of P) { if (p.slide || p.dive) continue; if (p === s) { goTo(p, cx, cz, true, 1); if (M.t > .5) p.anim = 'cele', p.at = 0; } else if (p.team === t && !p.gk) { goTo(p, s.x + Math.cos(p.id) * 1.6, s.z + Math.sin(p.id * 2) * 1.4, true, .8); if (dist(p, s) < 4) { p.anim = 'cele'; p.at = 0; } } else { go(p, 0, 0); if (p.team !== t && M.t > .4) { p.anim = 'sad'; p.at = 0; } } }
 }
-// ---------- ENTRADA EM CAMPO: os dois times saem do túnel em fila e alinham no meio-campo (9,5 s) ----------
-const WALK_T = 9.5, WALK_GO = 7.9;
+// ---------- ENTRADA EM CAMPO: os dois times saem do túnel em fila e alinham no meio-campo (11,5 s) ----------
+const WALK_T = 11.5, WALK_GO = 7.9;
 function walkout() {
   stopBall(0, 0); M.state = 'walk'; M.t = 0; M.taker = null; M.set = null; M.wz = -HZ * .3;
   for (const t of [0, 1]) {       // quem sai na frente vai para a ponta da fila; todos no mesmo passo, chegam juntos
-    const n = T[t].length, sd = t ? 1 : -1, z0 = -HZ - 10.3, L = T[t].map((p, i) => [i * 1.7, sd * (1.15 + (n - 1 - i) * 1.05)]), v = clamp(Math.max(...L.map(([q, sx]) => M.wz - z0 + q + Math.abs(sx - sd * .85))) / WALK_GO, 2.2, 7.5);
+    const n = T[t].length, sd = t ? 1 : -1, z0 = -HZ - 10.3, L = T[t].map((p, i) => [i * 1.7, sd * (1.15 + (n - 1 - i) * 1.3)]), v = clamp(Math.max(...L.map(([q, sx]) => M.wz - z0 + q + Math.abs(sx - sd * .85))) / WALK_GO, 2.2, 7.5);
     T[t].forEach((p, i) => { const [q, sx] = L[i]; put(p, sd * .85, z0, { x: sd * .85, z: 0 }); p.wk = { sx, sd, ph: 0, v, wait: q / v }; });      // saem do túnel um atrás do outro
   }
 }
@@ -1248,7 +1260,8 @@ function walkStep(dt) {
     if (w.ph === 0 && p.z > zL - .45) w.ph = 1;
     if (w.ph === 1 && hyp(w.sx - p.x, zL - p.z) < .2) { w.ph = 2; p.x = w.sx; p.z = zL; }
     if (w.ph === 2 || e < .01) { p.wx = p.wz = 0; p.sprint = false; } else { p.sprint = false; p.wx = ex / e * w.v; p.wz = ez / e * w.v; }
-    body(p, dt); if (w.ph === 2) p.yaw += angD(p.yaw, Math.PI / 2) * Math.min(1, dt * 8);      // de frente para a câmera
+    if (w.ph === 2) { p.vx = p.vz = 0; p.x = w.sx; p.z = zL; p.face = Math.PI / 2; }      // no lugar dele: parado, alinhado e de frente para a câmera
+    body(p, dt);
   }
   if (M.t >= WALK_T) { for (const p of P) p.wk = null; kickoff(0); }
 }
@@ -1738,7 +1751,7 @@ const BOOT = ['#f4f4f4', '#ff4f7b', '#ffd23f', '#4cc9ff', '#22222a', '#47e584'];
 
 // ---------- BONECO COM ESQUELETO: articulações em 3D, pintadas em pixels com profundidade ----------
 const BW = 52, BH = 52, AX = 26, AY = 40, DIG = { 0: '757', 1: '262' }, N5 = [[7, 5, 5, 5, 7], [2, 6, 2, 2, 7], [7, 1, 7, 4, 7], [7, 1, 3, 1, 7], [5, 5, 7, 1, 1], [7, 4, 7, 1, 7], [7, 4, 7, 5, 7], [7, 1, 2, 2, 2], [7, 5, 7, 5, 7], [7, 5, 7, 1, 7]];
-const FR = { idle: 4, walk: 8, run: 8, sprint: 8, back: 8, kick: 7, pass: 5, control: 4, head: 5, slide: 3, dive: 4, down: 1, getup: 3, lunge: 3, stumble: 4, throw: 4, cele: 6, sad: 1, save: 2, skid: 1, pedalada: 8, corte: 3, elastico: 5, roleta: 4, vaca: 3, chapeu: 3, penteada: 4, lambreta: 5, diveN: 4, diveH: 4, diveHN: 4, diveM: 4, diveMN: 4, xis: 4, alta: 4, volley: 10, volleyS: 10, hold: 8, jockey: 4, flag: 1, flagR: 1, flagL: 1, sit: 2, sitsad: 2, talk: 4 };
+const FR = { idle: 4, walk: 8, run: 8, sprint: 8, back: 8, kick: 7, pass: 5, control: 4, head: 5, slide: 3, dive: 4, down: 1, getup: 3, lunge: 3, stumble: 4, throw: 4, cele: 6, sad: 1, save: 2, skid: 1, pedalada: 8, corte: 3, elastico: 5, roleta: 4, vaca: 3, chapeu: 3, penteada: 4, lambreta: 5, diveN: 4, diveH: 4, diveHN: 4, diveM: 4, diveMN: 4, xis: 4, tras: 1, hino: 1, alta: 4, volley: 10, volleyS: 10, hold: 8, jockey: 4, flag: 1, flagR: 1, flagL: 1, sit: 2, sitsad: 2, talk: 4 };
 for (const a of ['dive', 'diveN', 'diveH', 'diveHN', 'diveM', 'diveMN']) for (const n of [1, 2, 3]) FR[a + n] = 4;      // o mesmo pulo com os braços mirando mais para a frente
 function poseOf(a, k) {                       // k 0..1. th = coxa, kn = joelho, sh = ombro, el = cotovelo, ab = abre
   const o = { tl: 0, kl: .1, al: 0, tr: 0, kr: .1, ar: 0, sl: .1, el: .5, bl: .18, sr: .1, er: .5, br: .18, lean: .06, roll: 0, pitch: 0, jump: 0 }, s = Math.sin(k * TAU), c = Math.cos(k * TAU);
@@ -1759,6 +1772,8 @@ function poseOf(a, k) {                       // k 0..1. th = coxa, kn = joelho,
     case 'diveM': o.roll = lerp(.3, .98, Math.min(1, k * 1.5)); o.sl = 3.05; o.el = 0; o.bl = .42; o.xl = 1.95; o.sr = .9; o.er = 1.2; o.br = .35; o.tr = .35; o.kr = 1.1; o.tl = -.3; o.kl = .25; break;      // mão trocada: o braço de cima cruza e vai na bola
     case 'diveHN': case 'diveMN': { const q = poseOf(a.slice(0, -1), k); q.roll *= -1; for (const [x, y] of ['sl,sr', 'el,er', 'bl,br', 'xl,xr', 'tl,tr', 'kl,kr', 'al,ar'].map(s => s.split(','))) [q[x], q[y]] = [q[y], q[x]]; return q; }
     case 'alta': o.sl = o.sr = lerp(3.05, 1.05, k * 4 / 3); o.el = o.er = lerp(.05, .75, k * 4 / 3); o.bl = o.br = lerp(.06, -.2, k * 4 / 3); o.xl = o.xr = lerp(1.8, 1, k * 4 / 3); o.kl = o.kr = .3; o.tl = .15; o.lean = k < .3 ? -.08 : .05; break;      // encaixe: mãos no alto e desce com a bola para o peito
+    case 'tras': o.tl = o.tr = 0; o.kl = o.kr = .02; o.al = o.ar = .06; o.lean = 0; o.sl = o.sr = -.5; o.el = o.er = .15; o.bl = o.br = .04; break;      // hino: mãos para trás
+    case 'hino': o.tl = o.tr = 0; o.kl = o.kr = .02; o.al = o.ar = .06; o.lean = 0; o.sl = 0; o.el = .08; o.bl = .1; o.sr = .45; o.er = 1.75; o.br = -.6; break;      // hino: mão no peito
     case 'xis': { const e = Math.min(1, .45 + k * 1.1); o.bl = o.br = 1.4 * e; o.sl = o.sr = .25; o.el = o.er = .08; o.xl = o.xr = 1.3; o.ar = 1.45 * e; o.tr = .1; o.kr = .05; o.al = 1.15 * e; o.tl = .5; o.kl = 1.25 * e; o.lean = .12; break; }      // saída em X: braços abertos, uma perna esticada e a outra dobrada
     case 'diveN': { const q = poseOf('dive', k); q.roll *= -1; return q; }      // pulo para o outro lado
     case 'down': o.pitch = -1.5; o.tr = .7; o.kr = 1.3; o.bl = 1.1; o.br = .9; break;
@@ -1852,6 +1867,7 @@ function maos() {
 const encK = () => { const k = clamp((time - enc.t) / .2, 0, 1); return k * k * (3 - 2 * k); };
 function look(p) {                           // qual animação e quadro mostrar
   if (p.id >= 90 && p.anim) return [p.anim, p.fr || 0];
+  if (M.state === 'walk' && !rep && p.z > -HZ * .5 && hyp(p.vx, p.vz) < .5) return [(p.id * 5 + p.team) % 3 ? 'tras' : 'hino', 0];      // alinhados antes do jogo: parados e retos, uns de mãos para trás, outros com a mão no peito
   const v = hyp(p.vx, p.vz), q = (a, k) => [a, Math.min(FR[a] - 1, Math.floor(clamp(k, 0, .999) * FR[a]))];
   if (p.down > 0) return q('down', 0); if (p.slide) return q('slide', p.slide.t / .6); if (p.dive) return p.dive.m === 3 ? q('xis', p.dive.t / .1) : q(['dive', 'diveH', 'diveM'][p.dive.m || 0], p.dive.t / .35);
   if (p.gk && enc && enc.p === p && time - enc.t < .55) return ['alta', Math.min(3, enc.f0 + Math.floor((time - enc.t) / .14))];
