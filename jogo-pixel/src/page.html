@@ -7,13 +7,8 @@
 /*FONTS*/
 *{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;overflow:hidden;background:#0b1120;color:#eef2f8;font-family:'Pixelify Sans',monospace;touch-action:none}
-body.fundo>:not(#cv,.fd){display:none!important}
-.fd{position:fixed;pointer-events:none}
-#luz{inset:0;background:radial-gradient(ellipse 75% 70% at 50% 38%,#070b1666 0%,#070b16a6 100%),linear-gradient(transparent 58%,#070b16e6 88%)}
-/* laterais: torre com bandeira e o feixe do refletor (em tela pequena não cabem) */
-.torre{top:0;image-rendering:pixelated;-webkit-mask-image:linear-gradient(#000 68%,transparent 86%);mask-image:linear-gradient(#000 68%,transparent 86%)}
-.fx{width:44vw;bottom:0;background:linear-gradient(#e9f3ff2e,#e9f3ff00 80%)}.e{left:0}.d{right:0}
-@media (max-width:1080px),(max-height:560px){.torre,.fx{display:none}}
+body.fundo>:not(#cv,#luz){display:none!important}
+#luz{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse 75% 70% at 50% 38%,#070b1666 0%,#070b16a6 100%),linear-gradient(transparent 58%,#070b16e6 88%)}
 #cv{position:fixed;left:0;top:0;image-rendering:pixelated;display:block}
 .hidden{display:none!important}
 .screen{position:fixed;inset:0;z-index:5;display:flex;background:#0b1120b8;overflow:auto;scrollbar-width:thin;scrollbar-color:#4a78c4 #0b1120;padding:16px}

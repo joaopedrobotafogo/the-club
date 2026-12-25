@@ -1,6 +1,7 @@
 // Página inicial: uma partida do jogo rolando sozinha no fundo (times e momento sorteados a cada visita), a logo e a entrada da carreira.
 import Link from "next/link";
 import { LogoHero } from "@/components/ui/Logo";
+import { ProximaPartida } from "./ProximaPartida";
 import "./landing.css";
 
 // ícones em pixel: cada letra é um quadradinho
@@ -25,6 +26,7 @@ export function Landing() {
         <p className="lp-frase">Seu jogador, seu clube e seus amigos no mesmo campeonato.</p>
         {/* com a conta aberta cai na carreira; sem conta, o proxy leva para /entrar, que também oferece criar conta */}
         <Link href="/jogo" prefetch={false} className="lp-botao"><span>Entrar na carreira<Pixel g={["k.....", "kkk...", "kkkkk.", "kkkkkk", "kkkkk.", "kkk...", "k....."]} cor="#052614" /></span></Link>
+        <ProximaPartida />
       </div>
       <ul className="lp-infos">
         {INFOS.map(([titulo, texto, g]) => <li key={titulo}><Pixel g={g} /><div><h2>{titulo}</h2><p>{texto}</p></div></li>)}
