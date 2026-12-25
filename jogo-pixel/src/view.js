@@ -294,7 +294,7 @@ function events() {
     } else if (e.type === 'skill') { pop(e.name, e.x, e.z, '#ffd23f'); puff(e.x, e.z, 9, DUST.concat(GRASS), { sp: 2, up: 2 }); sfx('skill'); excite = Math.max(excite, .35); }
     else if (e.type === 'call') { pop('AQUI!', e.x, e.z, '#fff'); } else if (e.type === 'beat') { pop('!', e.x, e.z, '#ff4f7b', 2); puff(e.x, e.z, 6, DUST, { up: 1.5 }); }
     else if (e.type === 'steal') { puff(e.x, e.z, 10, GRASS, { sp: 2, up: 3 }); fx.push({ ring: 1, x: e.x, z: e.z, y: .3, t: 0, l: .25, r: 9, c: '#fff' }); sfx('tackle'); }
-    else if (e.type === 'slide') sfx('slide'); else if (e.type === 'bump') sfx('tackle', .3); else if (e.type === 'troca') puff(e.x, e.z, 5, ['#47e584', '#fff'], { up: 1 }); else if (e.type === 'corpo') { sfx('tackle', .4); puff(e.x, e.z, 5, DUST, { up: 1 }); if (e.p === M.ctrl) pop('NO CORPO!', e.x, e.z, '#b8f04a'); }
+    else if (e.type === 'slide') sfx('slide'); else if (e.type === 'bump') sfx('tackle', .3); else if (e.type === 'troca') puff(e.x, e.z, 5, ['#47e584', '#fff'], { up: 1 });
     else if (e.type === 'bounce') { puff(e.x, e.z, 3 + e.v | 0, GRASS, { up: e.v * .35 }); sfx('bounce', Math.min(.6, e.v * .08)); }
     else if (e.type === 'control') { if (e.rel > 8) fx.push({ ring: 1, x: e.x, z: e.z, y: e.y, t: 0, l: .2, r: 6, c: '#fff' }); sfx('touch', .4); trail = []; }
     else if (e.type === 'save') { cam.sh = .14; puff(e.x, e.z, 10, ['#fff', '#ffd23f'], { y: e.y, sp: 2.5, up: 2 }); pop(e.big ? 'ESPALMA!' : 'DEFESA!', e.x, e.z, '#4cc9ff'); sfx('save'); excite = 1; trail = []; }

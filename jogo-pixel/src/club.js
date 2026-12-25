@@ -105,7 +105,7 @@
   }
 
   // ---------- estatística e eventos para o site ----------
-  const NET = new Set(['skid', 'kick', 'semEnf', 'fen', 'skill', 'beat', 'steal', 'slide', 'bump', 'corpo', 'bounce', 'control', 'save', 'dive', 'block', 'head', 'jump', 'volley', 'post', 'net', 'whistle', 'foul', 'wipe', 'goal', 'call', 'extra']);
+  const NET = new Set(['skid', 'kick', 'semEnf', 'fen', 'skill', 'beat', 'steal', 'slide', 'bump', 'bounce', 'control', 'save', 'dive', 'block', 'head', 'jump', 'volley', 'post', 'net', 'whistle', 'foul', 'wipe', 'goal', 'call', 'extra']);
   function onEv(e, o) {
     if (!host()) return; const p = o.p, now = M.clockT || 0;
     if (e === 'kick' && p && p.pst) { if (o.kind === 'shot') p.pst.sh++; else if (['pass', 'thru', 'lob', 'throw'].includes(o.kind)) { p.pst.ps++; ON.lp = { p, t: now, done: 0 }; } }

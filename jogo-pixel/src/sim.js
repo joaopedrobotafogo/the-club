@@ -262,9 +262,8 @@ function ombro(dt) {
     if (v > 2.5) { p.vx *= k; p.vz *= k; }                                   // corpo colado segura a arrancada
     if (v < 2.5 || (M.clockT || 0) < (o.omT || 0)) continue;
     const tras = v > 0 && (dx * p.vx + dz * p.vz) / d / v > .85;
-    if (!semCorpo() && Math.random() < clamp(.5 + df * 1.8, .1, .9)) {       // o atacante ganhou no corpo: afasta o zagueiro, que perde o passo e o bote
-      const f = 1.6 + clamp(df, 0, .4) * 3; o.omT = (M.clockT || 0) + 1.2; o.vx -= dx / d * f; o.vz -= dz / d * f; o.stun = .16 + clamp(df + .1, 0, .4) * .5; o.tcd = Math.max(o.tcd, .8); o.lunge = 0; anim(o, 'stumble');
-      ev('corpo', { p, x: (p.x + o.x) / 2, z: (p.z + o.z) / 2 }); continue;
+    if (!semCorpo() && Math.random() < clamp(.5 + df * 1.8, .1, .9)) {       // o atacante segurou no corpo: nada aparece na tela, o zagueiro só não consegue deslocar nem roubar por um instante
+      o.omT = (M.clockT || 0) + 1; o.tcd = Math.max(o.tcd, .5 + clamp(df, 0, .4)); continue;
     }
     if (tras) { if (!semCorpo()) o.omT = (M.clockT || 0) + 1; continue; }          // pelas costas seria falta
     o.omT = (M.clockT || 0) + 1; const f = 1.3 + q * 1.7; p.vx += dx / d * f; p.vz += dz / d * f; o.vx -= dx / d * f * .3; o.vz -= dz / d * f * .3;
