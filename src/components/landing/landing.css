@@ -1,103 +1,91 @@
-/* Página inicial (só aqui). Cena 3D fixa atrás, textos por cima. */
-.lp { position: relative; background: #101a30; overflow-x: clip; }
-.lp-canvas { position: fixed; inset: 0; width: 100%; height: 100lvh; z-index: 0; opacity: 0; transition: opacity .5s; }
-.lp-canvas.is-on { opacity: 1; }
-.lp > section, .lp > [data-tampa] { position: relative; z-index: 1; }
-.lp > section { pointer-events: none; }
-.lp :is(a, button) { pointer-events: auto; }
-.lp :is(a, button):focus-visible { outline: 3px solid #ffd23f; outline-offset: 4px; }
+/* Página inicial (só aqui): partida ao vivo atrás; logo, um botão e uma linha de informações na frente. */
+.lp { position: relative; isolation: isolate; min-height: 100svh; display: grid; grid-template-rows: 1fr auto; place-items: center; gap: 24px; overflow: hidden; background: #0b1120; padding: max(24px, env(safe-area-inset-top)) 24px max(30px, env(safe-area-inset-bottom)); font-family: var(--font-jersey), sans-serif; }
+.lp-jogo { position: fixed; inset: 0; z-index: -2; width: 100%; height: 100lvh; border: 0; pointer-events: none; }
+/* o escurecido vem do próprio jogo: jogo-pixel/src (fundo) */
+/* sem as linhas de TV do resto do site */
+html[data-skin="a"] body:has(.lp)::after { display: none; }
 
-.lp-nav { position: fixed; inset: 0 0 auto; z-index: 20; display: flex; align-items: center; justify-content: space-between; padding: max(16px, env(safe-area-inset-top)) clamp(18px, 3.4vw, 52px) 16px; }
-.lp-nav-logo { opacity: 0; transform: translateY(-12px); transition: opacity .3s, transform .3s; visibility: hidden; }
-.lp-nav.is-on .lp-nav-logo { opacity: 1; transform: none; visibility: visible; }
-.lp-link { font-weight: 700; padding: 10px 6px; text-underline-offset: 6px; text-shadow: 2px 2px 0 #0b1120; }
-.lp-link:hover { text-decoration: underline; text-decoration-thickness: 3px; text-decoration-color: #ffd23f; }
+.lp-centro { display: grid; justify-items: center; width: 100%; text-align: center; }
+/* na tela deitada do celular a altura é pouca: a logo encolhe para o botão caber */
+.lp-logo { width: min(100%, 680px, 115svh); }
+.lp-frase { margin-top: clamp(14px, 3svh, 26px); font-size: clamp(19px, 1.55vw, 24px); line-height: 1.15; color: #fff; text-shadow: 0 2px 0 #070b16; text-wrap: balance; }
 
-.lp-hero { min-height: 100svh; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; text-align: center; padding: 0 20px clamp(36px, 7svh, 76px); }
-.lp-hero-img { position: absolute; inset: 0 0 22svh; display: grid; place-items: center; padding: 0 24px; transition: opacity .4s; }
-/* espera do 3D: céu escuro e quatro blocos; o texto entra junto com a logo (ou sozinho depois de 5 s) */
-.lp-espera { position: absolute; inset: 0 0 22svh; display: flex; gap: 10px; align-items: center; justify-content: center; }
-.lp-espera i { width: 16px; height: 16px; background: #ffb62c; box-shadow: inset -3px -3px 0 #b9650a, inset 3px 3px 0 #ffdc8a; animation: lp-pula .9s steps(6) infinite; }
-.lp-espera i:nth-child(2) { animation-delay: .12s; } .lp-espera i:nth-child(3) { animation-delay: .24s; } .lp-espera i:nth-child(4) { animation-delay: .36s; }
-@keyframes lp-pula { 0%, 60%, 100% { transform: none; } 30% { transform: translateY(-18px); } }
-.lp-hero:not(.lp-fim) .lp-hero-txt > * { animation: lp-sobe .7s .9s cubic-bezier(.16, 1, .3, 1) backwards; }
-.is-espera .lp-hero:not(.lp-fim) .lp-hero-txt > * { animation: lp-sobe .7s 5s backwards; }
-.lp-hero-txt { position: relative; display: grid; justify-items: center; gap: 22px; }
-.lp-statement { font-size: clamp(19px, 1.9vw, 28px); line-height: 1.35; max-width: 34em; text-wrap: balance; text-shadow: 2px 2px 0 #0b1120, 0 0 18px #0b1120; }
-.lp .lp-cta { font-size: clamp(17px, 1.3vw, 20px); padding: 15px 28px; }
-.lp-fim { min-height: 190svh; }
-.lp-fim .lp-hero-txt { position: sticky; bottom: clamp(36px, 7svh, 76px); }
+/* botão: um bloco como as letras da logo (contorno, luz em cima, lateral embaixo) com os cantos em degrau */
+.lp-botao, .lp-botao > span { --d: 4px; clip-path: polygon(0 calc(2*var(--d)), var(--d) calc(2*var(--d)), var(--d) var(--d), calc(2*var(--d)) var(--d), calc(2*var(--d)) 0, calc(100% - 2*var(--d)) 0, calc(100% - 2*var(--d)) var(--d), calc(100% - var(--d)) var(--d), calc(100% - var(--d)) calc(2*var(--d)), 100% calc(2*var(--d)), 100% calc(100% - 2*var(--d)), calc(100% - var(--d)) calc(100% - 2*var(--d)), calc(100% - var(--d)) calc(100% - var(--d)), calc(100% - 2*var(--d)) calc(100% - var(--d)), calc(100% - 2*var(--d)) 100%, calc(2*var(--d)) 100%, calc(2*var(--d)) calc(100% - var(--d)), var(--d) calc(100% - var(--d)), var(--d) calc(100% - 2*var(--d)), 0 calc(100% - 2*var(--d))); }
+.lp-botao { display: inline-block; margin-top: clamp(20px, 4svh, 36px); padding: 4px; background: #06150c; outline: none; }
+.lp-botao > span { --base: 10px; display: flex; align-items: center; justify-content: center; gap: 1.1em; padding: 17px 26px calc(15px + var(--base)); font: 400 clamp(11px, .95vw, 14px)/1 var(--font-arcade), monospace; text-transform: uppercase; white-space: nowrap; color: #052614; text-shadow: 0 2px 0 #a5ffca99;
+  background: linear-gradient(#c9ffdf 0 4px, transparent 4px), linear-gradient(transparent calc(100% - var(--base)), #1b8a4b calc(100% - var(--base)) calc(100% - 5px), #0f5c30 calc(100% - 5px)), linear-gradient(#62f3a0, #2fcf74); }
+.lp-botao svg { height: 1.15em; flex: none; }
+.lp-botao:hover > span { filter: brightness(1.09); }
+.lp-botao:hover svg { animation: lp-seta .6s steps(2, jump-none) infinite alternate; }
+.lp-botao:focus-visible { background: #fff; }
+.lp-botao:active > span { --base: 4px; padding-top: 23px; }
+@keyframes lp-seta { to { transform: translateX(6px); } }
 
-.lp-cena { height: 190svh; }
-.lp-longa { height: 230svh; }
-.lp-fix { position: sticky; top: 0; height: 100svh; display: flex; align-items: flex-end; padding: 0 clamp(18px, 3.4vw, 52px) clamp(28px, 7svh, 76px); }
-.lp-fix::before { content: ""; position: absolute; inset: 0; z-index: -1; mask-image: linear-gradient(transparent, #000 45%); background: linear-gradient(78deg, #0b1120e0 0%, #0b1120a8 26%, transparent 52%); }
-.lp-txt { width: min(100%, 560px); display: grid; gap: 16px; }
-.lp .lp-h { font-size: clamp(30px, 3.5vw, 58px); white-space: nowrap; line-height: 1.2; }
-.lp-p { font-size: clamp(17px, 1.3vw, 20px); line-height: 1.5; max-width: 32em; text-shadow: 1px 1px 0 #0b1120, 0 0 14px #0b1120; }
-.lp-lista { display: grid; gap: 6px; font-size: clamp(17px, 1.3vw, 20px); font-weight: 600; color: #ffd23f; text-shadow: 2px 2px 0 #0b1120; }
-
-.lp-jogo { display: flex; align-items: center; gap: 12px; width: max-content; max-width: 100%; padding: 9px 14px; font-weight: 700; font-size: 18px; background: #0b1120; box-shadow: inset 0 0 0 3px #2a3853; }
-.lp-jogo i { width: 16px; height: 16px; box-shadow: 0 0 0 2px #ffffff40; } .lp-jogo b { color: #ffd23f; font-size: 22px; animation: lp-bum .5s cubic-bezier(.16, 1, .3, 1); }
-
-/* entrada em cascata; sem script tudo fica visível */
-.lp-js .lp-in > * { opacity: 0; transform: translateY(28px); transition: opacity .55s, transform .7s cubic-bezier(.16, 1, .3, 1); }
-.lp-js .lp-in > :nth-child(2) { transition-delay: .09s; } .lp-js .lp-in > :nth-child(3) { transition-delay: .18s; } .lp-js .lp-in > :nth-child(4) { transition-delay: .27s; }
-.lp-js .lp-in.lp-on > * { opacity: 1; transform: none; }
-.lp-js h2.lp-in { opacity: 0; transform: translateY(28px); transition: opacity .55s, transform .7s cubic-bezier(.16, 1, .3, 1); }
-.lp-js h2.lp-in.lp-on { opacity: 1; transform: none; }
-
-/* criador */
-.lp-criar { display: grid; grid-template-columns: auto auto; justify-content: start; gap: 14px 32px; }
-.lp-rotulo { font-weight: 600; margin-bottom: 6px; text-shadow: 2px 2px 0 #0b1120; }
-.lp-opcoes { display: flex; gap: 8px; align-items: center; }
-.lp-cor { width: 34px; height: 34px; box-shadow: 0 0 0 3px #0b1120, inset -3px -3px 0 #0005, inset 3px 3px 0 #fff5; transition: transform .12s; }
-.lp-cor:hover { transform: translateY(-3px); } .lp-cor:active { transform: translateY(2px); }
-.lp-cor[aria-pressed="true"] { box-shadow: 0 0 0 3px #0b1120, 0 0 0 6px #ffd23f; }
-.lp-seta { width: 40px; height: 36px; font-size: 26px; line-height: 1; background: #1f2b45; box-shadow: 0 0 0 3px #0b1120, inset -3px -3px 0 #0005, inset 3px 3px 0 #ffffff2e; }
-.lp-seta:hover { background: #2f4064; } .lp-seta:active { transform: translateY(2px); }
-.lp-valor { min-width: 100px; text-align: center; font-weight: 700; text-shadow: 2px 2px 0 #0b1120; }
-
-/* o lance */
-.lp-lance { min-height: 132px; display: grid; align-content: start; }
-.lp-decisoes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.lp-decisao { min-height: 56px; padding: 8px 14px; text-align: left; font-weight: 700; font-size: 17px; line-height: 1.2; background: #1f2b45; box-shadow: 0 0 0 3px #0b1120, inset -4px -4px 0 #0005, inset 4px 4px 0 #ffffff26; transition: transform .12s, background .12s; }
-.lp-decisao:hover { background: #ffd23f; color: #2a1600; transform: translateY(-3px); } .lp-decisao:active { transform: translateY(3px); }
-.lp-bater { display: grid; gap: 18px; justify-items: start; }
-.lp-barra { position: relative; width: 100%; height: 30px; background: #ff4f7b; box-shadow: 0 0 0 3px #0b1120, inset 0 -6px 0 #0004; }
-.lp-verde { position: absolute; inset-block: 0; background: #47e584; box-shadow: inset 0 -6px 0 #0003; }
-.lp-marca { position: absolute; top: -8px; bottom: -8px; width: 8px; margin-left: -4px; background: #fff; box-shadow: 0 0 0 3px #0b1120; }
-.lp .lp-placar { font-size: clamp(46px, 6vw, 92px); animation: lp-bum .5s cubic-bezier(.16, 1, .3, 1); }
-.lp .lp-placar.is-gol { color: #ffd23f; }
-@keyframes lp-bum { from { transform: scale(1.7); opacity: 0; } }
-
-/* um dia no jogo: telão de blocos */
-.lp-galeria { height: 640vh; background: #0b1120; }
-.lp-galeria-fix { position: sticky; top: 0; height: 100svh; overflow: hidden; }
-.lp-telao { position: absolute; inset: 0; width: 100%; height: 100%; }
-.lp-dia { position: absolute; inset: clamp(76px, 12svh, 116px) clamp(18px, 3.4vw, 52px) auto; display: flex; justify-content: space-between; align-items: baseline; gap: 10px 24px; flex-wrap: wrap; }
-.lp .lp-hora { font-size: clamp(30px, 3.5vw, 58px); color: #ffd23f; line-height: 1.2; }
-.lp .lp-legenda { position: absolute; inset: auto 18px clamp(30px, 6svh, 60px); display: flex; flex-wrap: wrap; justify-content: center; gap: 4px .6em; text-align: center; font-size: clamp(24px, 2.5vw, 42px); }
-.lp-legenda span { animation: lp-sobe .5s cubic-bezier(.16, 1, .3, 1) backwards; }
-@keyframes lp-sobe { from { opacity: 0; transform: translateY(1.1em) scale(1.15); } }
-.lp-galeria.is-parada { height: auto; padding-block: 90px; pointer-events: auto; }
-.lp-galeria.is-parada .lp-h { padding: 0 clamp(18px, 3.4vw, 52px); margin-bottom: 28px; }
-.lp-fila { display: flex; gap: 24px; overflow-x: auto; padding: 0 clamp(18px, 3.4vw, 52px) 16px; }
-.lp-fila figure { flex: none; width: min(84vw, 760px); } .lp-tela-img { aspect-ratio: 16 / 9; } .lp-fila figcaption { margin-top: 14px; font-size: 20px; font-weight: 700; }
-
-@media (max-width: 1023px) and (orientation: portrait) {
-  .lp-txt { gap: 12px; }
-  .lp-fix::before { background: linear-gradient(0deg, #0b1120f2 0%, #0b1120c4 34%, transparent 60%); }
-  .lp-p { font-size: 16.5px; line-height: 1.42; }
-  .lp-fix { padding-bottom: 26px; }
-  .lp-criar { gap: 10px 18px; grid-template-columns: minmax(0, 1fr); }
-  .lp-criar > div { display: grid; grid-template-columns: 104px minmax(0, 1fr); align-items: center; }
-  .lp-rotulo { margin: 0; font-size: 15px; }
-  .lp-opcoes { gap: 7px; }
-  .lp-cor { flex: 0 1 32px; min-width: 0; height: 34px; }
-  .lp-txt { grid-template-columns: minmax(0, 1fr); }
-  .lp-galeria { height: 560vh; }
-  .lp-dia { flex-direction: column; }
-  .lp .lp-legenda { bottom: 13svh; }
+.lp-infos { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; gap: 18px 28px; width: min(100%, 1020px); }
+.lp-infos li { display: flex; align-items: center; gap: 11px; }
+.lp-infos svg { width: 36px; height: 36px; flex: none; }
+.lp-infos h2 { font-size: clamp(18px, 1.35vw, 21px); line-height: 1.05; font-weight: 400; color: #ffd23f; }
+.lp-infos p { margin-top: 3px; font-size: clamp(15px, 1.08vw, 17px); line-height: 1.1; color: #dbe3ef; }
+/* telas estreitas: ícone em cima e só o título */
+@media (max-width: 1080px) { .lp-infos { grid-template-columns: repeat(4, 1fr); } .lp-infos li { flex-direction: column; gap: 8px; text-align: center; } .lp-infos p { display: none; } }
+@media (max-width: 620px) { .lp-infos { grid-template-columns: repeat(2, 1fr); gap: 18px 12px; } .lp-infos svg { width: 30px; height: 30px; } }
+@media (max-width: 370px) { .lp-botao > span { gap: .8em; padding-inline: 18px; } }
+@media (orientation: landscape) and (max-height: 520px) {
+  .lp { gap: 10px; padding-block: 12px; } .lp-logo { width: min(100%, 72svh); } .lp-frase { margin-top: 8px; font-size: 18px; }
+  .lp-botao { margin-top: 14px; } .lp-botao > span { --base: 8px; padding-block: 13px calc(11px + var(--base)); } .lp-botao:active > span { padding-top: 17px; }
+  .lp-infos { grid-template-columns: repeat(4, auto); } .lp-infos li { flex-direction: row; } .lp-infos svg { width: 24px; height: 24px; }
 }
-@media (prefers-reduced-motion: reduce) { .lp *, .lp-js .lp-in > *, .lp-js h2.lp-in { transition: none !important; animation: none !important; transform: none; opacity: 1; } }
+
+/* próxima partida: um escudo em cada lateral, no meio do espaço entre a logo e a borda */
+.lp-time { --logo: min(100vw - 48px, 680px, 115svh); position: absolute; top: 41%; width: calc((100vw - var(--logo)) / 2 - 32px); display: grid; justify-items: center; transform: translateY(-50%); }
+.lp-casa { left: 24px; } .lp-fora { right: 24px; }
+.lp-time > :is(img, svg) { width: min(21svh, 12vw) !important; height: min(21svh, 12vw) !important; filter: drop-shadow(0 6px 0 #00000073); }
+.lp-time p { margin-top: 14px; max-width: 100%; font-size: clamp(20px, 1.6vw, 26px); line-height: 1; color: #fff; text-shadow: 0 2px 0 #070b16; text-wrap: balance; }
+.lp-time span { margin-top: 5px; font-size: clamp(16px, 1.1vw, 18px); line-height: 1; color: #ffd23f; text-shadow: 0 2px 0 #070b16; }
+/* em pé não há lateral: os dois escudos ficam lado a lado embaixo do botão, sem empurrar nada */
+@media (max-width: 1080px) and (min-height: 521px), (max-width: 1080px) and (orientation: portrait) {
+  .lp-duelo { position: relative; width: 100%; height: 0; }
+  .lp-time { top: 14px; transform: none; width: calc(50% - 26px); } .lp-casa { left: 0; justify-items: end; } .lp-fora { right: 0; justify-items: start; }
+  .lp-time > :is(img, svg) { width: clamp(34px, 8svh, 72px) !important; height: clamp(34px, 8svh, 72px) !important; filter: none; } .lp-time :is(p, span) { display: none; }
+  .lp-duelo::after { content: "x"; position: absolute; left: 50%; top: calc(14px + clamp(34px, 8svh, 72px) / 2); transform: translate(-50%, -50%); font-size: 28px; line-height: 1; color: #fff; }
+}
+/* celular em pé muito baixo: não sobra espaço entre o botão e as informações */
+@media (orientation: portrait) and (max-height: 640px) { .lp-duelo { display: none; } }
+
+/* botõezinhos do canto direito: só a silhueta, com sombra dura para ler em cima do jogo */
+.lp-atalhos { position: absolute; z-index: 2; top: max(20px, env(safe-area-inset-top)); right: max(22px, env(safe-area-inset-right)); display: flex; gap: 8px; }
+.lp-atalhos > * { display: grid; justify-items: center; gap: 6px; min-width: 46px; padding-top: 4px; font-size: 16px; line-height: 1; color: #fff; text-shadow: 0 2px 0 #070b16; cursor: pointer; outline: none; }
+.lp-atalhos svg { width: 24px; height: 24px; filter: drop-shadow(0 3px 0 #070b16); }
+.lp-atalhos > :is(:hover, :focus-visible) { color: #ffd23f; } .lp-atalhos > :focus-visible { box-shadow: 0 4px 0 #ffd23f; }
+.lp-atalhos > :active svg { transform: translateY(3px); }
+
+.lp-janela { margin: auto; width: min(620px, 100vw - 28px); max-height: calc(100dvh - 28px); overflow: auto; border: 4px solid #060a15; background: #16213c; color: #dbe3ef; font: 400 21px/1.2 var(--font-jersey), sans-serif; box-shadow: inset 0 4px 0 #3c5486, 0 10px 0 #0000006b; }
+.lp-janela::backdrop { background: #060a15b8; }
+.lp-janela > div { padding: 22px 24px 24px; }
+.lp-janela header { display: flex; align-items: center; justify-content: space-between; }
+.lp-janela :is(h2, h3) { font-weight: 400; line-height: 1; color: #ffd23f; } .lp-janela h2 { font-size: 34px; } .lp-janela h3 { margin-top: 22px; font-size: 26px; }
+.lp-janela header button { display: grid; place-items: center; width: 44px; height: 44px; margin-right: -10px; cursor: pointer; } .lp-janela header svg { width: 18px; height: 18px; }
+.lp-janela p { margin-top: 10px; }
+.lp-modos { display: flex; gap: 8px; margin-top: 12px; }
+.lp-modos button { flex: 1; min-height: 42px; background: #0b1120; color: #dbe3ef; cursor: pointer; } .lp-modos button[aria-pressed="true"] { background: #2fcf74; color: #052614; }
+.lp-janela button:focus-visible { outline: 3px solid #fff; outline-offset: -3px; }
+.lp-janela dl { margin-top: 12px; } .lp-janela dl > div { display: grid; grid-template-columns: 10em 1fr; gap: 12px; padding: 5px 0; } .lp-janela dt { color: #fff; } .lp-janela dd { color: #b9c6dc; }
+@media (max-width: 620px), (max-height: 520px) {
+  .lp-atalhos { top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); gap: 4px; }
+  .lp-janela { font-size: 19px; } .lp-janela > div { padding: 16px; } .lp-janela dl > div { grid-template-columns: 7em minmax(0, 1fr); } .lp-modos { gap: 5px; } .lp-modos button { min-width: 0; font-size: 18px; }
+}
+/* em pé, a fileira de cima é deles: a logo começa abaixo */
+@media (max-width: 1080px) and (min-height: 521px) { .lp { padding-top: 104px; } }
+@media (max-width: 620px) and (orientation: portrait) { .lp { padding-top: 84px; } }
+@media (orientation: portrait) and (max-height: 640px) { .lp-frase { display: none; } }
+
+@media (prefers-reduced-motion: no-preference) {
+  .lp-duelo { animation: lp-surge .5s backwards; }
+  .lp-logo { animation: lp-entra .6s cubic-bezier(.16, 1, .3, 1) backwards; }
+  .lp-atalhos { animation: lp-surge .5s .2s backwards; }
+  .lp-frase, .lp-botao { animation: lp-entra .6s .12s cubic-bezier(.16, 1, .3, 1) backwards; }
+}
+@media (prefers-reduced-motion: reduce) { .lp-botao:hover svg { animation: none; } }
+@keyframes lp-entra { from { opacity: 0; transform: translateY(16px); } }
+@keyframes lp-surge { from { opacity: 0; } }

@@ -344,11 +344,11 @@ async function crestPng(el: HTMLElement | undefined): Promise<string | null> {
   const ok = await new Promise<boolean>((r) => { img.onload = () => r(true); img.onerror = () => r(false); img.src = src!; });
   if (!ok || !img.naturalWidth) return null;
   try {
-    const c = document.createElement("canvas"); c.width = 40; c.height = 40;
+    const c = document.createElement("canvas"); c.width = 96; c.height = 96;   // o mosaico da torcida mostra o escudo grande
     const g = c.getContext("2d")!;
-    const k = Math.min(40 / img.naturalWidth, 40 / img.naturalHeight), w = img.naturalWidth * k, h = img.naturalHeight * k;
+    const k = Math.min(96 / img.naturalWidth, 96 / img.naturalHeight), w = img.naturalWidth * k, h = img.naturalHeight * k;
     g.imageSmoothingQuality = "high";
-    g.drawImage(img, (40 - w) / 2, (40 - h) / 2, w, h);
+    g.drawImage(img, (96 - w) / 2, (96 - h) / 2, w, h);
     return c.toDataURL("image/png");
   } catch { return null; }   // imagem de outro site sem permissão: fica a camisa no placar
 }

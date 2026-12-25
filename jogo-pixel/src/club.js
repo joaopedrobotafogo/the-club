@@ -57,7 +57,7 @@
   function kit(k, nm, ab) { const a = hex(k.primary, '#2f9d4a'), b = hex(k.secondary, '#ffffff'); let num = hex(k.number, b); if (Math.abs(lum(num) - lum(a)) < 45) num = lum(a) > 130 ? '#15151c' : '#ffffff'; return { n: nm, s: ab, a, b, c: hex(k.accent, b), num, sh: hex(k.shorts, b), so: hex(k.socks, a), pat: PAT[k.pattern] || 'liso' }; }
   function wear(p, o) {       // dados de quem veste a camisa (titular ou reserva que entrou)
     const s = o.stats, L = o.look || {}, q = k => clamp(+s[k] || 4, 1, 10); p.pid = o.pid || null; p.name = clean(o.name); p.num = clamp(o.num | 0, 1, 99);
-    p.st = s; p.lk0 = o.look; p.spd = (.88 + q('vel') * .018) * (AREIA ? .86 : 1); p.ctl = .36 + q('passe') * .055; p.def = .36 + q('defesa') * .055; p.fin = .38 + q('chute') * .055;
+    p.st = s; p.lk0 = o.look; p.spd = (.88 + q('vel') * .018) * (AREIA ? .86 : 1); p.ctl = .36 + q('passe') * .055; p.def = .36 + q('defesa') * .055; p.fin = .38 + q('chute') * .055; p.fis = .36 + q('forca') * .055; p.dom = .36 + q('controle') * .055;
     p.look = { skin: hex(L.skin, '#c68642'), hair: hex(L.hair, '#17131a'), style: HAIRS[L.style] ?? 4, beard: L.beard, boot: hex(L.boot, '#f4f4f4') }; ON.rv++;
   }
   const newPst = () => ({ ps: 0, ok: 0, sh: 0, g: 0, as: 0, tk: 0, sv: 0, heat: new Float32Array(160) });
@@ -66,7 +66,7 @@
     p.e0 = p.en; p.stam = .35 + .65 * p.en; [p.bx, p.bz] = posOf(t, o.role); wear(p, o); return p;
   }
   setup = () => {       // troca a montagem do jogo solto
-    const c = ON.cfg; CFG.size = 7; HX = 39.5; HZ = 25.5; GW = 6; GH = 2.3; BOX = 10; BOXW = 12; if (QUADRA) { HX = 21; HZ = 12.5; GW = 3.6; GH = 2.1; BOX = 6; BOXW = 6; }
+    const c = ON.cfg; CFG.size = 7; HX = 39.5; HZ = 29; GW = 6.8; GH = 2.45; BOX = 10; BOXW = 13; if (QUADRA) { HX = 21; HZ = 12.5; GW = 3.6; GH = 2.1; BOX = 6; BOXW = 6; }
     ON.form = c.teams.map(t => t.form); P = []; T = [[], []]; HU = []; HU.soft = QUADRA; ON.res = c.teams.map(t => t.bench.map(b => ({ ...b })));
     M = { state: 'kickoff', t: 0, clock: 0, half: 1, score: [0, 0], ctrl: null, recv: null, kickTeam: 0, set: null, off: [], stats: [0, 1].map(() => ({ sh: 0, on: 0, ps: 0, ok: 0, pos: 0, dr: 0, st: 0 })), buf: null, charge: -1, slow: 0, scorer: null, sty: c.teams.map(t => t.style || 'eq') };
     for (const t of [0, 1]) for (const o of [...c.teams[t].players].sort((a, b) => (b.role === 'GOL') - (a.role === 'GOL'))) { const p = mkP(t, o, P.length); P.push(p); T[t].push(p); }
@@ -84,7 +84,7 @@
   };
   const bs0 = buildStadium; buildStadium = () => {
     bs0(); const tod = ON.cfg.tod, c = tod === 'noite' ? ['#0a1440', .26] : tod === 'tarde' ? ['#ff7a2c', .13] : null; if (!c) return;
-    for (const q of [bg, ...crowd]) { const g = q.getContext('2d'); g.globalAlpha = c[1]; g.fillStyle = c[0]; g.fillRect(0, 0, q.width, q.height); g.globalAlpha = 1; }
+    for (const q of [bg, ...crowd, ...crowdP || []]) { const g = q.getContext('2d'); g.globalAlpha = c[1]; g.fillStyle = c[0]; g.fillRect(0, 0, q.width, q.height); g.globalAlpha = 1; }
   };
 
   // ---------- quem é gente ----------
@@ -228,16 +228,16 @@
   };
 
   // ---------- tela ----------
-  const crestC = [null, null]; function setCrest(t, src) { if (!src) return; const im = new Image(); im.onload = () => { const c = mk(13, 13), g = c.getContext('2d'), k = Math.min(13 / im.naturalWidth, 13 / im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k; g.imageSmoothingQuality = 'high'; g.drawImage(im, (13 - w) / 2, (13 - h) / 2, w, h); crestC[t] = c; }; im.src = src; }
+  const crestC = [null, null]; function setCrest(t, src) { if (!src) return; const im = new Image(); im.onload = () => { if (t === 0) { ESCUDO = im; if (temMosaico() && bg) buildStadium(); } const c = mk(13, 13), g = c.getContext('2d'), k = Math.min(13 / im.naturalWidth, 13 / im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k; g.imageSmoothingQuality = 'high'; g.drawImage(im, (13 - w) / 2, (13 - h) / 2, w, h); crestC[t] = c; }; im.src = src; }
   ON.board = () => {
     const a = KITS[CFG.kit[0]], b = KITS[CFG.kit[1]], x = 10, y = 9, mm = relogio(), L = (s, u, c, k = 'l') => str(s, u, y + 4, c, 2, k, C, false);
     R(x - 2, y - 2, 182, 21, OUT); R(x, y, 178, 17, '#18223a'); const badge = (t, u, k) => { if (crestC[t]) C.drawImage(crestC[t], u, y + 2); else { R(u + 1, y + 2, 11, 13, OUT); R(u + 2, y + 3, 5, 11, k.a); R(u + 7, y + 3, 4, 11, k.b); } };
     badge(0, x + 3, a); L(a.s, x + 20, '#fff'); R(x + 47, y, 40, 17, '#ffd23f'); L(M.score[0], x + 58, OUT, 'c'); R(x + 65, y + 7, 4, 2, OUT); L(M.score[1], x + 77, OUT, 'c'); L(b.s, x + 91, '#fff'); badge(1, x + 117, b); L(mm, x + 135, '#47e584');
   };
   ON.crest = t => crestC[t]; ON.clk = () => relogio(); ON.isHost = host;
-  ON.marks = () => { for (const p of P) if (p.hu && p !== M.ctrl) { const x = wx(p.x), y = wy(p.z); ell(x, y, 9, 5, OUT); ell(x, y - 1, 9, 5, '#ff5ad0'); } };
+  ON.marks = () => { for (const p of P) if (p.hu && p !== M.ctrl && luzTunel(p) === 1) { const x = wx(p.x), y = wy(p.z); ell(x, y, 9, 5, OUT); ell(x, y - 1, 9, 5, '#ff5ad0'); } };
   ON.tags = () => {
-    for (const p of P) if (p.hu && p !== M.ctrl) { const x = wx(p.x), y = wy(p.z) - 42 - Math.round(p.y * PY); yellowTag(p, x + (str(p.name, x, y, '#ff9be4', 1, 'c') >> 1) + 3, y - 1); }
+    for (const p of P) if (p.hu && p !== M.ctrl && luzTunel(p) === 1) { const x = wx(p.x), y = wy(p.z) - 42 - Math.round(p.y * PY); yellowTag(p, x + (str(p.name, x, y, '#ff9be4', 1, 'c') >> 1) + 3, y - 1); }
     const c = M.ctrl; if (!c || M.state === 'goal' || M.state === 'end') return; const x = wx(c.x), y = wy(c.z); if (x > 4 && x < VW - 4 && y > 30 && y < VH + 6) return;       // meu jogador fora da tela: seta na borda
     const u = clamp(x, 14, VW - 14), v = clamp(y - 14, 40, VH - 40); R(u - 9, v - 9, 18, 18, OUT); R(u - 8, v - 8, 16, 16, '#47e584'); str(c.num, u, v - 4, OUT, 2, 'c', C, false);
   };
@@ -253,7 +253,7 @@
   function begin(c) {
     ON.cfg = c; ON.role = c.role; ON.rv = 1; ON.pids = c.humans || []; CFG.assist = 1; CFG.cam = QUADRA ? 1 : 0; CFG.mins = c.halfSec / 30; CFG.level = 1; CROWD = QUADRA ? 0 : clamp(c.atmo === 'final' ? Math.max(.85, c.occ ?? 0) : c.occ ?? .72, .2, .965); if (QUADRA) TURF = ['#394b63', '#2f6f9e', '#34789f']; if (AREIA) { TURF = ['#cfb27a', '#e0c68e', '#dbc088']; LINHA = '#2a6fd6'; ROLL_A = 1.9; ROLL_B = .5; }
     KITS.length = 6; for (const t of [0, 1]) { const m = c.teams[t]; KITS.push(kit(m.kit, m.name, clean(m.abbr).slice(0, 3))); const g = kit(m.gk, '', ''); GK[t] = { ...g, sh: shade0(g.a, .45), pat: 'ombro' }; setCrest(t, m.crest); } CFG.kit = [6, 7];
-    FESTA = c.solo || QUADRA ? 0 : Math.max(c.festa | 0, c.trophy ? 2 : 0);
+    ESCUDO = null; FESTA = c.solo || QUADRA ? 0 : Math.max(c.festa | 0, c.trophy ? 2 : 0); INTRO = temMosaico() ? 4.2 : 0;
     start(0); tvStart(c.tv, c.solo ? QUADRA ? AREIA ? 'THE PARK - AREIA' : 'THE PARK' : 'RACHA DOS AMIGOS' : c.fase ? String(c.fase).normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z0-9 .-]/g, '').slice(0, 22) : c.imp === 'final' ? 'GRANDE FINAL' : c.imp === 'amistoso' ? 'AMISTOSO' : 'CAMPEONATO - SERIE ' + clean(c.serie || 'A')); $('#pz').classList.add('hidden'); if (host()) setHumans(ON.pids); else { HU = []; HU.soft = QUADRA; M.ctrl = byPid(c.myPid) || null; }
     const R0 = c.resume; if (host() && R0 && (R0.half > 1 || R0.clock > 0 || R0.score[0] || R0.score[1])) { M.score = R0.score.slice(); M.half = R0.half; M.clock = (R0.half - 1) * c.halfSec + Math.min(R0.clock, c.halfSec - 5); kickoff(R0.half === 2 ? 1 : 0); }
     else if (host() && !QUADRA && !c.solo) walkout();       // partida de verdade: entrada dos times pelo túnel

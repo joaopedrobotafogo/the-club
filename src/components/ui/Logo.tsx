@@ -1,7 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 
-/** Logo oficial do The Club (public/brand/the-club-logo.png, 2400×936, versão ampliada e limpa) */
+/** Logo oficial do The Club (public/brand/the-club-logo.png, 2400×936, redesenhada em alta por scripts/logo.py) */
 export function Logo({ small, href = "/" }: { small?: boolean; href?: string }) {
   const h = small ? 30 : 40;
   return (
@@ -12,5 +12,5 @@ export function Logo({ small, href = "/" }: { small?: boolean; href?: string }) 
 }
 
 export function LogoHero({ className = "" }: { className?: string }) {
-  return <Image src="/brand/the-club-logo.png" alt="The Club" width={2400} height={936} sizes="(max-width: 640px) 100vw, 560px" priority className={`h-auto w-full max-w-[560px] drop-shadow-[0_8px_0_rgba(0,0,0,.45)] ${className}`} />;
+  return <Image src="/brand/the-club-logo.png" alt="The Club" width={2400} height={936} unoptimized priority className={`h-auto w-full max-w-[560px] drop-shadow-[0_8px_0_rgba(0,0,0,.45)] ${className}`} />;
 }
