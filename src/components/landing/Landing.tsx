@@ -1,11 +1,11 @@
 // Página inicial: uma partida do jogo rolando sozinha no fundo (times e momento sorteados a cada visita), a logo e a entrada da carreira.
 import Link from "next/link";
 import { LogoHero } from "@/components/ui/Logo";
+import { Atalhos } from "./Atalhos";
+import { Pixel } from "./Pixel";
 import { ProximaPartida } from "./ProximaPartida";
 import "./landing.css";
 
-// ícones em pixel: cada letra é um quadradinho
-const COR: Record<string, string> = { k: "#160a04", y: "#ffc726", l: "#ffeb94", o: "#c25f06", w: "#ffffff", b: "#8a3a04" };
 const CAMISA = ["..kkk..kkk..", ".kyykkkkyyk.", "kylyykkyyyyk", "klyyyyyyyyok", "kyykyyyyykok", ".kkkywwyokk.", "..klywwyok..", "..klywwyok..", "..klywwyok..", "..klyyyyok..", "..kooooook..", "..kkkkkkkk.."];
 const ESCUDO = [".kkkkkkkkkk.", "kllllllllllk", "klyyywwyyyok", "klyyywwyyyok", "klwwwwwwwwok", "klwwwwwwwwok", "klyyywwyyyok", "klyyywwyyyok", ".klyywwyyok.", "..klywwyok..", "...kloook...", "....kkkk...."];
 const TACA = ["..kkkkkkkk..", ".kkllyyyokk.", "kykklyyyokyk", "kykklyyyokyk", "kykklyyyokyk", ".kkklyyyokk.", "...klyyok...", "....klok....", "....kyok....", "...klyyok...", "..kbbbbbbk..", "..kkkkkkkk.."];
@@ -28,17 +28,10 @@ export function Landing() {
         <Link href="/jogo" prefetch={false} className="lp-botao"><span>Entrar na carreira<Pixel g={["k.....", "kkk...", "kkkkk.", "kkkkkk", "kkkkk.", "kkk...", "k....."]} cor="#052614" /></span></Link>
         <ProximaPartida />
       </div>
+      <Atalhos />
       <ul className="lp-infos">
         {INFOS.map(([titulo, texto, g]) => <li key={titulo}><Pixel g={g} /><div><h2>{titulo}</h2><p>{texto}</p></div></li>)}
       </ul>
     </main>
-  );
-}
-
-function Pixel({ g, cor }: { g: string[]; cor?: string }) {
-  return (
-    <svg viewBox={`0 0 ${g[0].length} ${g.length}`} shapeRendering="crispEdges" aria-hidden>
-      {g.flatMap((l, y) => [...l].map((c, x) => c !== "." && <rect key={`${x}-${y}`} x={x} y={y} width="1" height="1" fill={cor ?? COR[c]} />))}
-    </svg>
   );
 }
