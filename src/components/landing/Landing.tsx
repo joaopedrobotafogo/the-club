@@ -4,10 +4,10 @@ import { LogoHero } from "@/components/ui/Logo";
 import "./landing.css";
 
 const INFOS = [
-  ["Crie seu jogador", "Rosto, posição e estilo de jogo. Treine e evolua a cada partida."],
-  ["Monte seu clube", "Escudo, uniforme e elenco com os seus amigos."],
-  ["Jogue o campeonato", "Quatro séries, copas nacionais e continentais."],
-  ["Viva a cidade", "Casa, praia, cassino e futsal na praça fora do campo."],
+  ["Crie seu jogador", "Treine e evolua a cada partida"],
+  ["Monte seu clube", "Chame os amigos para o elenco"],
+  ["Jogue o campeonato", "Quatro séries e as copas"],
+  ["Viva a cidade", "Casa, praia, cassino e futsal"],
 ];
 
 export function Landing() {

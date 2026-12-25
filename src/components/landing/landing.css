@@ -1,18 +1,24 @@
-/* Página inicial (só aqui): partida ao vivo escurecida atrás, logo e um botão na frente. */
-.lp { position: relative; isolation: isolate; min-height: 100svh; display: grid; grid-template-rows: 1fr auto; place-items: center; gap: 28px; overflow: hidden; background: #0b1120; padding: max(24px, env(safe-area-inset-top)) 24px 0; }
+/* Página inicial (só aqui): partida ao vivo escurecida atrás; logo, um botão e uma linha de informações na frente. */
+.lp { position: relative; isolation: isolate; min-height: 100svh; display: grid; grid-template-rows: 1fr auto; place-items: center; gap: 28px; overflow: hidden; background: #0b1120; padding: max(24px, env(safe-area-inset-top)) 24px max(32px, env(safe-area-inset-bottom)); font-family: var(--font-jersey), sans-serif; }
 .lp-jogo { position: fixed; inset: 0; z-index: -2; width: 100%; height: 100lvh; border: 0; pointer-events: none; }
-.lp-escuro { position: fixed; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(ellipse at center, #070b1694 0%, #070b1666 60%, #070b16a6 100%); }
-.lp-centro { display: grid; justify-items: center; gap: clamp(28px, 6svh, 56px); width: 100%; }
-/* na tela deitada do celular a altura é pouca: a logo encolhe para o botão caber */
-.lp-logo { width: min(100%, 600px, 125svh); }
-.lp .lp-cta { font-size: clamp(18px, 1.5vw, 23px); padding: 18px 34px; }
-.lp .lp-cta:focus-visible { outline: 3px solid #fff; outline-offset: 6px; }
-/* as linhas de TV ficam só no jogo do fundo: por cima da logo elas riscavam as letras */
+/* escurece por igual e fecha embaixo, onde ficam os textos */
+.lp-escuro { position: fixed; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(#070b1699 0%, #070b1699 55%, #070b16f2 100%); }
+/* sem as linhas de TV do resto do site */
 html[data-skin="a"] body:has(.lp)::after { display: none; }
-.lp-escuro::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(0deg, #00000022 0 1px, transparent 1px 3px); }
-/* rodapé: o que tem no jogo, em uma faixa só */
-.lp-infos { justify-self: stretch; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px clamp(20px, 3vw, 48px); margin: 0 -24px; padding: 20px clamp(20px, 4vw, 64px) max(22px, env(safe-area-inset-bottom)); background: #0b1120e0; border-top: 3px solid #ffd23f; }
-.lp-infos h2 { font-size: clamp(16px, 1.3vw, 20px); line-height: 1.25; font-weight: 700; color: #ffd23f; }
-.lp-infos p { margin-top: 4px; font-size: clamp(14px, 1.05vw, 16px); line-height: 1.4; color: #dfe6f2; text-wrap: pretty; }
+
+.lp-centro { display: grid; justify-items: center; gap: clamp(32px, 7svh, 64px); width: 100%; }
+/* na tela deitada do celular a altura é pouca: a logo encolhe para o botão caber */
+.lp-logo { width: min(100%, 680px, 125svh); }
+html[data-skin="a"] .lp .lp-cta { font-family: inherit; font-weight: 400; font-size: clamp(26px, 2vw, 32px); line-height: 1; letter-spacing: .03em; text-transform: none; padding: 17px 40px 19px; box-shadow: 0 5px 0 #a96a00; }
+html[data-skin="a"] .lp .lp-cta:active { box-shadow: 0 2px 0 #a96a00; }
+.lp .lp-cta:focus-visible { outline: 3px solid #fff; outline-offset: 8px; }
+
+.lp-infos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px clamp(16px, 2.5vw, 40px); width: min(100%, 1120px); text-align: center; }
+.lp-infos h2 { font-size: clamp(22px, 1.7vw, 26px); line-height: 1.1; font-weight: 400; color: #fff; }
+.lp-infos p { margin-top: 4px; font-size: clamp(18px, 1.35vw, 20px); line-height: 1.15; color: #b9c4d6; text-wrap: balance; }
 @media (max-width: 760px) { .lp-infos { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (orientation: landscape) and (max-height: 520px) { .lp { gap: 12px; padding-top: 14px; } .lp-centro { gap: 18px; } .lp-logo { width: min(100%, 80svh); } .lp .lp-cta { padding: 12px 26px; } .lp-infos { grid-template-columns: repeat(4, minmax(0, 1fr)); padding-block: 10px; } .lp-infos h2 { text-align: center; } .lp-infos p { display: none; } }
+@media (orientation: landscape) and (max-height: 520px) {
+  .lp { gap: 12px; padding-block: 14px; } .lp-centro { gap: 20px; } .lp-logo { width: min(100%, 80svh); }
+  html[data-skin="a"] .lp .lp-cta { padding: 11px 28px 13px; }
+  .lp-infos { grid-template-columns: repeat(4, minmax(0, 1fr)); } .lp-infos p { display: none; }
+}
