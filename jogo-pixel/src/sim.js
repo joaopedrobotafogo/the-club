@@ -133,7 +133,7 @@ function lobSpeed(d, ang, y0 = 0) {
 function setup() {
   const s = CFG.size;
   if (s === 11) { HX = 60; HZ = 39; GW = 7.32; GH = 2.44; BOX = 16.5; BOXW = 20.2; }
-  else { HX = 39.5; HZ = 25.5; GW = 6; GH = 2.3; BOX = 10; BOXW = 12; }
+  else { HX = 39.5; HZ = 29; GW = 6.8; GH = 2.45; BOX = 10; BOXW = 13; }
   P = []; T = [[], []];
   M = { state: 'kickoff', t: 0, clock: 0, half: 1, score: [0, 0], ctrl: null, recv: null, kickTeam: 0, set: null, off: [], stats: [0, 1].map(() => ({ sh: 0, on: 0, ps: 0, ok: 0, pos: 0, dr: 0, st: 0 })), buf: null, charge: -1, slow: 0, scorer: null };
   const names = NAMES.slice().sort(() => Math.random() - .5);
