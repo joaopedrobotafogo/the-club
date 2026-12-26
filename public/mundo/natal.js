@@ -63,7 +63,7 @@
   };
   for (const [nome, x, y] of [['makeLamp', 5, 14], ['makeLampiao', 12, 22]]) {   // laço e festão nos postes
     const f = nome === 'makeLamp' ? makeLamp : makeLampiao;
-    const novo = function () { const c = f(), g = c.getContext('2d'); for (let k = 0; k < 14; k += 2) rect(g, k % 4 ? '#2fa35a' : '#e23b3b', x + (k / 2 % 3), y + 6 + k, 2, 2); rect(g, '#e23b3b', x - 3, y, 3, 4); rect(g, '#e23b3b', x + 3, y, 3, 4); rect(g, '#ffd23f', x, y + 1, 3, 3); return c; };
+    const novo = function (v) { const c = f(v); for (const alvo of [c, c.night]) { if (!alvo) continue; const g = alvo.getContext('2d'); for (let k = 0; k < 14; k += 2) rect(g, k % 4 ? '#2fa35a' : '#e23b3b', x + (k / 2 % 3), y + 6 + k, 2, 2); rect(g, '#e23b3b', x - 3, y, 3, 4); rect(g, '#e23b3b', x + 3, y, 3, 4); rect(g, '#ffd23f', x, y + 1, 3, 3); } return c; };
     if (nome === 'makeLamp') makeLamp = novo; else makeLampiao = novo;
   }
   makeUmbrella = () => cv(1, 1)[0];   // ninguém abre guarda-sol na neve
