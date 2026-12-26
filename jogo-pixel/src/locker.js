@@ -29,8 +29,8 @@ const BONECO = (() => {
     return { skin: sk, skinD: shade(sk, -.16), hair: hc, hairD: shade(hc, -.3), hairL: shade(hc, .25), style: st, outfit, acc: {}, key: [sk, hc, st, key].join('.') };
   }
   // jogador com o uniforme que o time está usando neste jogo (goleiro com o dele)
-  function jogador(p) { const K = p.look.kit || KITS[CFG.kit[p.team]], sh = K.sh || '#f4f4f4', o = { top: 'jersey', c: K.a, cD: shade(K.a, -.2), collar: K.b, pants: sh, pantsD: shade(sh, -.18), len: 'short', socks: K.so || K.a, shoes: '#1b1b1b' };
-    if (K.pat === 'v') { o.pattern = 'stripes'; o.pc = K.b; } return look(p.look.skin, p.look.hair, (p.lk0 || {}).style ?? p.look.style, o, [K.a, K.b, sh, o.socks, K.pat].join()); }
+  function jogador(p) { const K = p.look.kit || KITS[CFG.kit[p.team]], sh = K.sh || '#f4f4f4', o = { top: 'jersey', c: K.a, cD: shade(K.a, -.2), collar: K.b, pants: sh, pantsD: shade(sh, -.18), len: 'short', socks: K.so || K.a, shoes: '#1b1b1b', ml: K.ml, mc: K.mc, pu: K.pu };
+    if (K.pat === 'v') { o.pattern = 'stripes'; o.pc = K.b; } return look(p.look.skin, p.look.hair, (p.lk0 || {}).style ?? p.look.style, o, [K.a, K.b, sh, o.socks, K.pat, K.ml, K.mc, K.pu].join()); }
   // técnico de agasalho escuro com a cor do time por dentro
   function tecnico(c, K) { const lk = (c.src && c.src.look) || {}, o = { top: 'jacket', c: '#232b3d', cD: '#1a2030', inner: K.a, pants: '#1a2030', pantsD: '#121826', len: 'long', shoes: '#15151c' };
     return look(c.look.skin, c.look.hair, lk.style ?? c.look.style, o, 'tec' + K.a); }
@@ -39,10 +39,10 @@ const BONECO = (() => {
 const lkWrap = (s, w, k) => { const n = Math.max(8, Math.floor(w / (4 * k))), out = []; let l = ''; for (const q of String(s).split(/\s+/)) { if (l && (l + ' ' + q).length > n) { out.push(l); l = q; } else l = l ? l + ' ' + q : q; } if (l) out.push(l); return out; };
 // camisa pendurada no cabide: mangas, gola em V, padrão do uniforme, sombra e número
 function camisa(g, cx, y, W, H, K, num, gk) {
-  const r = (x, yy, w, h, c) => R(Math.round(x), Math.round(yy), Math.round(w), Math.round(h), c, g), x0 = cx - (W >> 1), sl = Math.max(2, Math.round(W * .2)), sh = Math.round(H * (gk ? .72 : .34)), nw = Math.max(3, Math.round(W * .3)), dk = shade(K.a, .78);
+  const r = (x, yy, w, h, c) => R(Math.round(x), Math.round(yy), Math.round(w), Math.round(h), c, g), x0 = cx - (W >> 1), sl = Math.max(2, Math.round(W * .2)), sh = Math.round(H * (gk || K.ml ? .72 : .34)), nw = Math.max(3, Math.round(W * .3)), dk = shade(K.a, .78);
   r(cx - 1, y - 7, 2, 4, '#c9d2de'); r(cx, y - 8, 2, 1, '#c9d2de'); r(x0 - 2, y - 2, W + 4, 2, '#b98549');                          // gancho e cabide
   const body = (c, o) => { r(x0 - o, y - o, W + 2 * o, H + 2 * o, c); for (let k = 0; k < sl; k++) { r(x0 - 1 - k - o, y + k - o, 1 + 2 * o, sh + 2 * o, c); r(x0 + W + k - o, y + k - o, 1 + 2 * o, sh + 2 * o, c); } };
-  body(OUT, 1); body(K.a, 0);
+  body(OUT, 1); body(K.a, 0); if (K.mc && K.mc !== K.a) for (let k = 0; k < sl; k++) { r(x0 - 1 - k, y + k, 1, sh, K.mc); r(x0 + W + k, y + k, 1, sh, K.mc); }
   const pat = K.pat, b = K.b, c3 = K.c || b;
   if (pat === 'v') for (let q = x0 + 2; q < x0 + W - 1; q += 4) r(q, y, 2, H, b);
   else if (pat === 'h') for (let q = y + 3; q < y + H - 1; q += 4) r(x0, q, W, 2, b);
@@ -52,14 +52,14 @@ function camisa(g, cx, y, W, H, K, num, gk) {
   else if (pat === 'xad') for (let q = 0; q < W; q += 3) for (let u = 0; u < H; u += 3) if ((q + u) / 3 & 1) r(x0 + q, y + u, 3, 3, b);
   else if (pat === 'tv') { r(x0 + W / 3, y, W / 3, H, b); r(x0 + 2 * W / 3, y, W - 2 * Math.round(W / 3), H, c3); }
   else if (pat === 'th') { r(x0, y + H / 3, W, H / 3, b); r(x0, y + 2 * H / 3, W, H - 2 * Math.round(H / 3), c3); }
-  r(x0 + W - 2, y + 1, 2, H - 1, dk); r(x0, y + H - 2, W, 2, dk); for (let k = 0; k < sl; k++) r(x0 + W + k, y + k + sh - 2, 1, 2, b), r(x0 - 1 - k, y + k + sh - 2, 1, 2, b);   // sombra, barra e punhos
+  r(x0 + W - 2, y + 1, 2, H - 1, dk); r(x0, y + H - 2, W, 2, dk); for (let k = 0; k < sl; k++) r(x0 + W + k, y + k + sh - 2, 1, 2, K.ml && K.pu || b), r(x0 - 1 - k, y + k + sh - 2, 1, 2, K.ml && K.pu || b);   // sombra, barra e punhos
   r(cx - (nw >> 1), y, nw, 2, '#0e1424'); for (let k = 0; k < 3; k++) { r(cx - (nw >> 1) + k, y + k, 1, 1, b); r(cx + (nw >> 1) - 1 - k, y + k, 1, 1, b); } r(cx - (nw >> 1) - 1, y, 1, 1, b); r(cx + (nw >> 1), y, 1, 1, b);   // gola em V
   if (pat === 'gola') r(x0, y + 1, W, 1, b);
   const nz = W >= 22 ? 2 : 1; str(num, cx, y + Math.round(H * .3) + (nz > 1 ? 0 : 1), K.num || '#fff', nz, 'c', g);
 }
 // parede, armários com a camisa de cada um, banco e prancheta: desenhado uma vez só
 function lkBack(L, h, G, kit) {
-  const key = [VW, VH, h, kit.a, kit.b, G.dx, L.map(p => p.lk).join()].join('|'); if (LKB && LKB.key === key) return LKB.c; const c = mk(VW, VH), g = c.getContext('2d'), r = (x, y, w, h, q) => R(x, y, w, h, q, g), { fy, x0, cw, Z } = G;
+  const key = [VW, VH, h, kit.a, kit.b, kit.ml, kit.mc, kit.pu, G.dx, L.map(p => p.lk).join()].join('|'); if (LKB && LKB.key === key) return LKB.c; const c = mk(VW, VH), g = c.getContext('2d'), r = (x, y, w, h, q) => R(x, y, w, h, q, g), { fy, x0, cw, Z } = G;
   r(0, 0, VW, VH, '#1a2338'); r(0, 0, VW, fy, '#2c3854'); for (let y = 0, i = 0; y < fy; y += 12, i++) { r(0, y, VW, 1, '#27324b'); for (let x = i & 1 ? 12 : 0; x < VW; x += 24) r(x, y, 1, 12, '#27324b'); }
   r(0, fy - Math.round(Z * 3), VW, Math.round(Z * 3), kit.a); r(0, fy - Math.round(Z * 3) - 2, VW, 2, kit.b); r(0, fy - 2, VW, 2, '#141b2b');
   for (let y = fy, i = 0; y < VH; y += 14, i++) for (let x = -14 + (i & 1) * 14; x < VW; x += 28) { r(x, y, 14, 14, '#222d47'); r(x + 14, y, 14, 14, '#1e2840'); } r(0, fy, VW, 3, '#141b2b');

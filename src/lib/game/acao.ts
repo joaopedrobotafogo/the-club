@@ -10,7 +10,7 @@ export type FutStats = { vel: number; chute: number; passe: number; defesa: numb
 export type FutLook = { skin: string; hair: string; style: string; beard: string; boot: string };
 export type FutPlayer = { pid: string; name: string; num: number; role: string; stats: FutStats; look: FutLook; energy: number };
 export type FutBench = { pid: string; name: string; num: number; pos: string; stats: FutStats; look: FutLook };
-export type FutKit = { primary: string; secondary: string; accent?: string; pattern?: string; shorts?: string; socks?: string; number?: string };
+export type FutKit = { primary: string; secondary: string; accent?: string; pattern?: string; shorts?: string; socks?: string; number?: string; sleeves?: string; sleeveColor?: string; trim?: string };
 export type FutTeam = { club: string; name: string; abbr: string; form: string; kit: FutKit; gk: FutKit; players: FutPlayer[]; bench: FutBench[]; cap?: string | null;
   style?: "def" | "eq" | "of"; coach?: boolean; crest?: string | null };
 export type FutConfig = {
@@ -111,7 +111,7 @@ export const benchPos = (pos: string) => (pos === "GOL" ? "GOL" : pos === "ZAG" 
 const ROLE_NUM: Record<string, number> = { GOL: 1, ZAGE: 3, ZAGD: 4, ALAE: 7, VOL: 5, ALAD: 11, ATA: 9 };
 
 export function futKit(k: KitDesign | null | undefined, club: ClubLite): FutKit {
-  if (k?.primary) return { primary: k.primary, secondary: k.secondary ?? "#ffffff", accent: k.accent, pattern: k.pattern ?? "liso", shorts: k.shorts, socks: k.socks, number: k.number };
+  if (k?.primary) return { primary: k.primary, secondary: k.secondary ?? "#ffffff", accent: k.accent, pattern: k.pattern ?? "liso", shorts: k.shorts, socks: k.socks, number: k.number, sleeves: k.sleeves, sleeveColor: k.sleeveColor, trim: k.trim };
   return { primary: club.colors?.primary ?? "#2f9d4a", secondary: club.colors?.secondary ?? "#ffffff", pattern: "liso" };
 }
 

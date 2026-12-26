@@ -572,21 +572,25 @@ function doPass(p, dx, dz, pw) {
 }
 // enfiada: procura o ponto mais cedo em que o atacante alcança a bola antes da zaga
 // PESO: enfiada de gente chega macia, no ritmo da corrida. max = velocidade máxima na chegada, custo = quanto evita bola forte
-const PESO = { max: 7.5, custo: .16, cava: .78 };
+// atraso = folga para o companheiro chegar, longe = quanto evita bola muito comprida, borda = distância extra da linha de fundo
+const PESO = { max: 6.8, custo: .2, cava: .78, atraso: .12, longe: .05, borda: 2 };
 function thruPoint(p, q, aimZ, pw) {
   const aj = ajuda(p);
-  const d = dirOf(q.team), b = ball, lag = .22 + .36 * (1 - clamp(q.vx * d / 6, 0, 1)); let best = null, bs = -1e9;     // lag: quem está parado demora a arrancar
+  const d = dirOf(q.team), b = ball, lag = .22 + .36 * (1 - clamp(q.vx * d / 6, 0, 1)) + (aj ? PESO.atraso : 0); let best = null, bs = -1e9;     // lag: quem está parado demora a arrancar
+  const sp = aj ? Math.min(topSpeed(q, true), lerp(6.6, 8.1, q.stam) * q.spd) : topSpeed(q, true);      // sem contar o arranque, que dura pouco
   for (let t = .7; t < 3.1; t += .2) for (const s of [-.45, -.2, 0, .2, .45]) {
-    const sp = topSpeed(q, true), run = sp * Math.max(0, t - lag), ang = s + (aimZ || 0) * .3 * d, x = q.x + Math.cos(ang) * d * run + q.vx * .15, z = q.z + Math.sin(ang) * d * run * d + q.vz * .15;
-    if (Math.abs(x) > HX - 2.5 || Math.abs(z) > HZ - 1.5) continue;
-    const L = hyp(x - b.x, z - b.z), v = rollFor(L, t), end = (v + ROLL_A / ROLL_B) * Math.exp(-ROLL_B * t) - ROLL_A / ROLL_B; if (v > 31 || end > (aj ? PESO.max : 9.5) + Math.max(0, L - 18) * (aj ? .06 : .12) || end < 1.2 || L < 4) continue;
+    const run = sp * Math.max(0, t - lag), ang = s + (aimZ || 0) * .3 * d, x = q.x + Math.cos(ang) * d * run + q.vx * .15, z = q.z + Math.sin(ang) * d * run * d + q.vz * .15;
+    if (Math.abs(x) > HX - 2.5 - (aj ? PESO.borda : 0) || Math.abs(z) > HZ - 1.5) continue;
+    const L = hyp(x - b.x, z - b.z), v = rollFor(L, t), end = (v + ROLL_A / ROLL_B) * Math.exp(-ROLL_B * t) - ROLL_A / ROLL_B; if (v > 31 || end > (aj ? PESO.max : 9.5) + Math.max(0, L - 18) * (aj ? .02 : .12) || end < 1.2 || L < 4) continue;
     const pt = { x, z }; let foe = 9;
     for (const o of T[1 - q.team]) foe = Math.min(foe, dist(o, pt) / 7.4 + .25 - t);   // folga do zagueiro
-    const sc = lane(b.x, b.z, x, z, p.team, v) * 2.2 + clamp(foe, -1, 1) * 1.6 + (x * d) * .012 - t * .28 - Math.abs(z) * .004 - (aj ? Math.max(0, end - 4.5) * PESO.custo : 0) - (pw == null ? 0 : Math.abs(L - powD('thru', pw)) * .1);
+    const sc = lane(b.x, b.z, x, z, p.team, v) * 2.2 + clamp(foe, -1, 1) * 1.6 + (x * d) * .012 - t * .28 - (aj ? Math.max(0, L - 24) * PESO.longe : 0) - Math.abs(z) * .004 - (aj ? Math.max(0, end - 4.5) * PESO.custo : 0) - (pw == null ? 0 : Math.abs(L - powD('thru', pw)) * .1);
     if (sc > bs) { bs = sc; best = { x, z, v, t, sc }; }
   }
   return best;
 }
+// igual à rollFor, mas simulando a bola de verdade (a bola forte sai com um pulinho e anda mais que o previsto)
+function rollReal(L, t, v0) { let lo = 4, hi = v0 * 1.1; for (let i = 0; i < 9; i++) { const v = (lo + hi) / 2, b = { x: 0, y: 0, z: 0, vx: v, vy: v > 17 ? .8 : 0, vz: 0, s: 0, top: 0 }; for (let k = 0; k < t * 40; k++) stepB(b, .025); if (b.x < L) lo = v; else hi = v; } return (lo + hi) / 2; }
 function rollFor(L, t) { let lo = 4, hi = 33; for (let i = 0; i < 9; i++) { const v = (lo + hi) / 2, c = ROLL_A / ROLL_B, e = Math.exp(-ROLL_B * t), x = (v + c) * (1 - e) / ROLL_B - c * t; if (x < L) lo = v; else hi = v; } return hi; }
 // enfiada de gente: olha todos os companheiros do lado apontado e lança o que tem melhor chance de chegar (o do círculo azul tem preferência).
 // Só vira passe normal, no círculo azul, se a pessoa estiver virada para trás ou se ninguém tiver como chegar
@@ -609,7 +613,7 @@ function doThru(p, dx, dz, pre, pw) {
   M.stats[p.team].ps++;
   const a0 = Math.atan2(pt.z - b.z, pt.x - b.x), a = a0 + gauss() * errOf(p, a0) * .9, L = hyp(pt.x - b.x, pt.z - b.z), cut = lane(b.x, b.z, pt.x, pt.z, p.team, pt.v);
   if (cut < (ajuda(p) ? .3 : .12) && L > (ajuda(p) ? 10 : 14)) { const r = lobSpeed(Lf * (ajuda(p) ? PESO.cava : .86), .5); kick(p, Math.cos(a) * r.v * Math.cos(.5), r.v * Math.sin(.5), Math.sin(a) * r.v * Math.cos(.5), { kind: 'thru', tx: pt.x, tz: pt.z, q }); }  // cavada por cima da zaga
-  else { const c = (a0 > 0 ? 1 : -1) * (L > 16 ? .05 : 0), v = pt.v * (rival(p) ? .98 : ajuda(p) ? 1 : 1.03); kick(p, Math.cos(a - c) * v, v > 17 ? .8 : 0, Math.sin(a - c) * v, { kind: 'thru', s: c * 2, tx: pt.x, tz: pt.z, q }); }
+  else { const c = (a0 > 0 ? 1 : -1) * (L > 16 ? .05 : 0), v = ajuda(p) ? pw == null ? rollReal(L, pt.t, pt.v) : pt.v : pt.v * (rival(p) ? .98 : 1.03); kick(p, Math.cos(a - c) * v, v > 17 ? .8 : 0, Math.sin(a - c) * v, { kind: 'thru', s: c * 2, tx: pt.x, tz: pt.z, q }); }
   M.recv = q; q.run = { t: pt.t + .6, tx: pt.x, tz: pt.z }; q.boost = Math.max(q.boost, .35);
   if (p.team === 0 && !CFG.watch && !q.gk) ctl(q);
 }
@@ -1834,7 +1838,8 @@ function makeSprite(L, dir, a, k, Z = 1, flat = 0) {            // espaço do bo
   const limb = (p, q, r, cols, bias = 0) => { const n = 12; for (let i = 0; i <= n; i++) { const t = i / n, c = typeof cols === 'function' ? cols(t) : cols, m = add(p, add(q, p, -1), t); for (let w = -r; w <= r + .01; w += .5) { put(m[0] + w, m[1], m[2] + bias, w > r * .4 ? shade(c, .8) : c); if (r > .7) put(m[0] + w, m[1] + .6, m[2] + bias, c); } } };
   const sk = SKIN[L.skin] || L.skin, hr = HAIR[L.hair] || L.hair, K = L.kit, bt = BOOT[L.boot] || L.boot;
   for (const l of [l1, l2]) { limb(l.h, l.kj, 1, t => t < .62 || K.long ? K.sh : sk); limb(l.kj, l.ft, .7, t => t < .25 && !K.long ? sk : t < .35 ? shade(K.so, 1.12) : K.so); limb(l.ft, l.toe, .7, bt, .2); }
-  for (const r of [a1, a2]) { limb(r.s, r.e, .8, t => t < .75 ? (K.pat === 'ombro' && t < .3 ? K.b : K.a) : K.long ? K.a : sk); limb(r.e, r.h, .6, K.long ? t => t < .7 ? K.a : sk : sk); put(r.h[0], r.h[1], r.h[2] + .5, L.gk ? '#f4f4f4' : sk); if (L.gk) for (const [i, j] of [[1, 0], [0, 1], [1, 1]]) put(r.h[0] + i, r.h[1] + j, r.h[2] + .6, '#f4f4f4'); }
+  const ml = K.long || K.ml, mc = K.mc || K.a, pu = K.ml && K.pu || mc;      // manga longa (ml), cor da manga (mc) e do punho (pu) do uniforme do clube
+  for (const r of [a1, a2]) { limb(r.s, r.e, .8, t => t < .75 ? (K.pat === 'ombro' && t < .3 ? K.b : mc) : ml ? mc : sk); limb(r.e, r.h, .6, ml ? t => t < .6 ? mc : K.long && t > .7 ? sk : pu : sk); const m = K.ml && !L.gk ? add(r.h, add(r.h, r.e, -1), .3) : r.h; put(m[0], m[1], m[2] + .5, L.gk ? '#f4f4f4' : sk); if (m !== r.h) put(m[0], m[1] - .6, m[2] + .5, sk); if (L.gk) for (const [i, j] of [[1, 0], [0, 1], [1, 1]]) put(r.h[0] + i, r.h[1] + j, r.h[2] + .6, '#f4f4f4'); }
   // tronco redondo, com padrão da camisa e número nas costas
   for (let t = -.22; t <= 1.02; t += .06) for (let q = 0; q < TAU; q += .16) {
     const w = t < .1 ? 2.9 : lerp(2.8, 3.7, t) * (t > .93 ? .75 : 1), ss = Math.cos(q), ff = Math.sin(q), m = add(add(add(hip, tu, t * T), S, ss * w), tf, ff * 2.1), nx = S[0] * ss + tf[0] * ff, nz = S[2] * ss + tf[2] * ff; if (nz < -.3) continue;
@@ -2555,9 +2560,9 @@ const BONECO = (() => {
  if(!side){
   for(const [ax,isL] of [[2,1],[13,0]]){
    const s=(fr===1&&isL)||(fr===3&&!isL)?-1:0;const y0=13+b+s;
-   const sl=O.top==='jacket'?5:(O.top==='tee'||O.top==='jersey')?2:0;
-   P(L.skin,ax,y0,1,5);if(sl)P(O.top==='jacket'?td:tc,ax,y0,1,sl);
-   if(O.top==='jersey')P(O.collar,ax,y0+1,1,1);
+   const sl=O.top==='jacket'||O.ml?5:(O.top==='tee'||O.top==='jersey')?2:0;
+   P(L.skin,ax,y0,1,5);if(sl)P(O.top==='jacket'?td:O.mc||tc,ax,y0,1,sl);
+   if(O.top==='jersey')P(O.ml?O.pu||O.collar:O.collar,ax,y0+(O.ml?4:1),1,1);
    P(L.skin,ax,y0+5,1,1);
    if(A.relogio&&isL&&!back)P('#f2c94c',ax,y0+4,1,1);if(A.relogio_diamante&&isL&&!back)P('#bff4ff',ax,y0+4,1,1);if(A.pulseira&&!isL&&!back)P('#f2c94c',ax,y0+4,1,1);
   }
@@ -2592,9 +2597,9 @@ const BONECO = (() => {
   if(O.pattern==='dots'){P(O.pc,6,ty+2);P(O.pc,9,ty+3);P(O.pc,7,ty+5)}
   if(O.chain||A.cordao)P('#f2c94c',5,ty+1,1,2);
   const ax=fr===1?6:fr===3?8:7,hx=fr===1?5:fr===3?9:7;
-  const sl=O.top==='jacket'?5:(O.top==='tee'||O.top==='jersey')?2:0;
-  P(L.skin,ax,ty+1,2,5);if(sl)P(O.top==='jacket'?td:tc,ax,ty+1,2,sl);P(shade(L.skin,-.1),ax+1,ty+1+sl,1,5-sl);
-  if(O.top==='jersey')P(O.collar,ax,ty+2,2,1);
+  const sl=O.top==='jacket'||O.ml?5:(O.top==='tee'||O.top==='jersey')?2:0;
+  P(L.skin,ax,ty+1,2,5);if(sl)P(O.top==='jacket'?td:O.mc||tc,ax,ty+1,2,sl);P(shade(L.skin,-.1),ax+1,ty+1+sl,1,5-sl);
+  if(O.top==='jersey')P(O.ml?O.pu||O.collar:O.collar,ax,ty+(O.ml?5:2),2,1);
   P(L.skin,hx,ty+6,2,1);if(A.relogio||A.pulseira)P('#f2c94c',hx,ty+5,2,1);if(A.relogio_diamante)P('#bff4ff',hx,ty+5,2,1);if(A.mochila){P('#6b4423',11,ty+1,3,6);P('#8a5a32',11,ty+1,3,1)}
  }
  // ---------- cabeça ----------
@@ -2672,8 +2677,8 @@ const BONECO = (() => {
     return { skin: sk, skinD: shade(sk, -.16), hair: hc, hairD: shade(hc, -.3), hairL: shade(hc, .25), style: st, outfit, acc: {}, key: [sk, hc, st, key].join('.') };
   }
   // jogador com o uniforme que o time está usando neste jogo (goleiro com o dele)
-  function jogador(p) { const K = p.look.kit || KITS[CFG.kit[p.team]], sh = K.sh || '#f4f4f4', o = { top: 'jersey', c: K.a, cD: shade(K.a, -.2), collar: K.b, pants: sh, pantsD: shade(sh, -.18), len: 'short', socks: K.so || K.a, shoes: '#1b1b1b' };
-    if (K.pat === 'v') { o.pattern = 'stripes'; o.pc = K.b; } return look(p.look.skin, p.look.hair, (p.lk0 || {}).style ?? p.look.style, o, [K.a, K.b, sh, o.socks, K.pat].join()); }
+  function jogador(p) { const K = p.look.kit || KITS[CFG.kit[p.team]], sh = K.sh || '#f4f4f4', o = { top: 'jersey', c: K.a, cD: shade(K.a, -.2), collar: K.b, pants: sh, pantsD: shade(sh, -.18), len: 'short', socks: K.so || K.a, shoes: '#1b1b1b', ml: K.ml, mc: K.mc, pu: K.pu };
+    if (K.pat === 'v') { o.pattern = 'stripes'; o.pc = K.b; } return look(p.look.skin, p.look.hair, (p.lk0 || {}).style ?? p.look.style, o, [K.a, K.b, sh, o.socks, K.pat, K.ml, K.mc, K.pu].join()); }
   // técnico de agasalho escuro com a cor do time por dentro
   function tecnico(c, K) { const lk = (c.src && c.src.look) || {}, o = { top: 'jacket', c: '#232b3d', cD: '#1a2030', inner: K.a, pants: '#1a2030', pantsD: '#121826', len: 'long', shoes: '#15151c' };
     return look(c.look.skin, c.look.hair, lk.style ?? c.look.style, o, 'tec' + K.a); }
@@ -2682,10 +2687,10 @@ const BONECO = (() => {
 const lkWrap = (s, w, k) => { const n = Math.max(8, Math.floor(w / (4 * k))), out = []; let l = ''; for (const q of String(s).split(/\s+/)) { if (l && (l + ' ' + q).length > n) { out.push(l); l = q; } else l = l ? l + ' ' + q : q; } if (l) out.push(l); return out; };
 // camisa pendurada no cabide: mangas, gola em V, padrão do uniforme, sombra e número
 function camisa(g, cx, y, W, H, K, num, gk) {
-  const r = (x, yy, w, h, c) => R(Math.round(x), Math.round(yy), Math.round(w), Math.round(h), c, g), x0 = cx - (W >> 1), sl = Math.max(2, Math.round(W * .2)), sh = Math.round(H * (gk ? .72 : .34)), nw = Math.max(3, Math.round(W * .3)), dk = shade(K.a, .78);
+  const r = (x, yy, w, h, c) => R(Math.round(x), Math.round(yy), Math.round(w), Math.round(h), c, g), x0 = cx - (W >> 1), sl = Math.max(2, Math.round(W * .2)), sh = Math.round(H * (gk || K.ml ? .72 : .34)), nw = Math.max(3, Math.round(W * .3)), dk = shade(K.a, .78);
   r(cx - 1, y - 7, 2, 4, '#c9d2de'); r(cx, y - 8, 2, 1, '#c9d2de'); r(x0 - 2, y - 2, W + 4, 2, '#b98549');                          // gancho e cabide
   const body = (c, o) => { r(x0 - o, y - o, W + 2 * o, H + 2 * o, c); for (let k = 0; k < sl; k++) { r(x0 - 1 - k - o, y + k - o, 1 + 2 * o, sh + 2 * o, c); r(x0 + W + k - o, y + k - o, 1 + 2 * o, sh + 2 * o, c); } };
-  body(OUT, 1); body(K.a, 0);
+  body(OUT, 1); body(K.a, 0); if (K.mc && K.mc !== K.a) for (let k = 0; k < sl; k++) { r(x0 - 1 - k, y + k, 1, sh, K.mc); r(x0 + W + k, y + k, 1, sh, K.mc); }
   const pat = K.pat, b = K.b, c3 = K.c || b;
   if (pat === 'v') for (let q = x0 + 2; q < x0 + W - 1; q += 4) r(q, y, 2, H, b);
   else if (pat === 'h') for (let q = y + 3; q < y + H - 1; q += 4) r(x0, q, W, 2, b);
@@ -2695,14 +2700,14 @@ function camisa(g, cx, y, W, H, K, num, gk) {
   else if (pat === 'xad') for (let q = 0; q < W; q += 3) for (let u = 0; u < H; u += 3) if ((q + u) / 3 & 1) r(x0 + q, y + u, 3, 3, b);
   else if (pat === 'tv') { r(x0 + W / 3, y, W / 3, H, b); r(x0 + 2 * W / 3, y, W - 2 * Math.round(W / 3), H, c3); }
   else if (pat === 'th') { r(x0, y + H / 3, W, H / 3, b); r(x0, y + 2 * H / 3, W, H - 2 * Math.round(H / 3), c3); }
-  r(x0 + W - 2, y + 1, 2, H - 1, dk); r(x0, y + H - 2, W, 2, dk); for (let k = 0; k < sl; k++) r(x0 + W + k, y + k + sh - 2, 1, 2, b), r(x0 - 1 - k, y + k + sh - 2, 1, 2, b);   // sombra, barra e punhos
+  r(x0 + W - 2, y + 1, 2, H - 1, dk); r(x0, y + H - 2, W, 2, dk); for (let k = 0; k < sl; k++) r(x0 + W + k, y + k + sh - 2, 1, 2, K.ml && K.pu || b), r(x0 - 1 - k, y + k + sh - 2, 1, 2, K.ml && K.pu || b);   // sombra, barra e punhos
   r(cx - (nw >> 1), y, nw, 2, '#0e1424'); for (let k = 0; k < 3; k++) { r(cx - (nw >> 1) + k, y + k, 1, 1, b); r(cx + (nw >> 1) - 1 - k, y + k, 1, 1, b); } r(cx - (nw >> 1) - 1, y, 1, 1, b); r(cx + (nw >> 1), y, 1, 1, b);   // gola em V
   if (pat === 'gola') r(x0, y + 1, W, 1, b);
   const nz = W >= 22 ? 2 : 1; str(num, cx, y + Math.round(H * .3) + (nz > 1 ? 0 : 1), K.num || '#fff', nz, 'c', g);
 }
 // parede, armários com a camisa de cada um, banco e prancheta: desenhado uma vez só
 function lkBack(L, h, G, kit) {
-  const key = [VW, VH, h, kit.a, kit.b, G.dx, L.map(p => p.lk).join()].join('|'); if (LKB && LKB.key === key) return LKB.c; const c = mk(VW, VH), g = c.getContext('2d'), r = (x, y, w, h, q) => R(x, y, w, h, q, g), { fy, x0, cw, Z } = G;
+  const key = [VW, VH, h, kit.a, kit.b, kit.ml, kit.mc, kit.pu, G.dx, L.map(p => p.lk).join()].join('|'); if (LKB && LKB.key === key) return LKB.c; const c = mk(VW, VH), g = c.getContext('2d'), r = (x, y, w, h, q) => R(x, y, w, h, q, g), { fy, x0, cw, Z } = G;
   r(0, 0, VW, VH, '#1a2338'); r(0, 0, VW, fy, '#2c3854'); for (let y = 0, i = 0; y < fy; y += 12, i++) { r(0, y, VW, 1, '#27324b'); for (let x = i & 1 ? 12 : 0; x < VW; x += 24) r(x, y, 1, 12, '#27324b'); }
   r(0, fy - Math.round(Z * 3), VW, Math.round(Z * 3), kit.a); r(0, fy - Math.round(Z * 3) - 2, VW, 2, kit.b); r(0, fy - 2, VW, 2, '#141b2b');
   for (let y = fy, i = 0; y < VH; y += 14, i++) for (let x = -14 + (i & 1) * 14; x < VW; x += 28) { r(x, y, 14, 14, '#222d47'); r(x + 14, y, 14, 14, '#1e2840'); } r(0, fy, VW, 3, '#141b2b');
@@ -3049,7 +3054,7 @@ addEventListener('keydown', e => {
   const posOf = (t, role) => role === 'GOL' ? [-.94, 0] : (POS[QUADRA ? 'quadra' : ON.form[t]] || POS['2-3-1'])[role] || [-.2, 0];
   const PAT = { liso: 'liso', listras_v: 'v', listras_h: 'h', tricolor_v: 'tv', tricolor_h: 'th', faixa_diagonal: 'diag', faixa_peito: 'peito', metade: 'metade', xadrez: 'xad', gola_faixa: 'gola' };
   const HAIRS = { careca: 1, raspado: 1, curto: 4, degrade: 2, moicano: 2, reto: 0, topete: 0, espetado: 0, risca: 4, lado: 5, franja: 5, ondulado: 5, longo: 3, mullet: 3, rabo: 3, coque: 0, dreads: 3, trancas: 3, afro: 6, black_alto: 6, cacheado: 6 };
-  function kit(k, nm, ab) { const a = hex(k.primary, '#2f9d4a'), b = hex(k.secondary, '#ffffff'); let num = hex(k.number, b); if (Math.abs(lum(num) - lum(a)) < 45) num = lum(a) > 130 ? '#15151c' : '#ffffff'; return { n: nm, s: ab, a, b, c: hex(k.accent, b), num, sh: hex(k.shorts, b), so: hex(k.socks, a), pat: PAT[k.pattern] || 'liso' }; }
+  function kit(k, nm, ab) { const a = hex(k.primary, '#2f9d4a'), b = hex(k.secondary, '#ffffff'); let num = hex(k.number, b); if (Math.abs(lum(num) - lum(a)) < 45) num = lum(a) > 130 ? '#15151c' : '#ffffff'; return { n: nm, s: ab, a, b, c: hex(k.accent, b), num, sh: hex(k.shorts, b), so: hex(k.socks, a), ml: k.sleeves === 'longa', mc: hex(k.sleeveColor, a), pu: hex(k.trim, b), pat: PAT[k.pattern] || 'liso' }; }
   function wear(p, o) {       // dados de quem veste a camisa (titular ou reserva que entrou)
     const s = o.stats, L = o.look || {}, q = k => clamp(+s[k] || 4, 1, 10); p.pid = o.pid || null; p.name = clean(o.name); p.num = clamp(o.num | 0, 1, 99);
     p.st = s; p.lk0 = o.look; p.spd = (.88 + q('vel') * .018) * (AREIA ? .86 : 1); p.ctl = .36 + q('passe') * .055; p.def = .36 + q('defesa') * .055; p.fin = .38 + q('chute') * .055; p.fis = .36 + q('forca') * .055; p.dom = .36 + q('controle') * .055;

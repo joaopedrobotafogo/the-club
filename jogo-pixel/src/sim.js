@@ -446,21 +446,25 @@ function doPass(p, dx, dz, pw) {
 }
 // enfiada: procura o ponto mais cedo em que o atacante alcança a bola antes da zaga
 // PESO: enfiada de gente chega macia, no ritmo da corrida. max = velocidade máxima na chegada, custo = quanto evita bola forte
-const PESO = { max: 7.5, custo: .16, cava: .78 };
+// atraso = folga para o companheiro chegar, longe = quanto evita bola muito comprida, borda = distância extra da linha de fundo
+const PESO = { max: 6.8, custo: .2, cava: .78, atraso: .12, longe: .05, borda: 2 };
 function thruPoint(p, q, aimZ, pw) {
   const aj = ajuda(p);
-  const d = dirOf(q.team), b = ball, lag = .22 + .36 * (1 - clamp(q.vx * d / 6, 0, 1)); let best = null, bs = -1e9;     // lag: quem está parado demora a arrancar
+  const d = dirOf(q.team), b = ball, lag = .22 + .36 * (1 - clamp(q.vx * d / 6, 0, 1)) + (aj ? PESO.atraso : 0); let best = null, bs = -1e9;     // lag: quem está parado demora a arrancar
+  const sp = aj ? Math.min(topSpeed(q, true), lerp(6.6, 8.1, q.stam) * q.spd) : topSpeed(q, true);      // sem contar o arranque, que dura pouco
   for (let t = .7; t < 3.1; t += .2) for (const s of [-.45, -.2, 0, .2, .45]) {
-    const sp = topSpeed(q, true), run = sp * Math.max(0, t - lag), ang = s + (aimZ || 0) * .3 * d, x = q.x + Math.cos(ang) * d * run + q.vx * .15, z = q.z + Math.sin(ang) * d * run * d + q.vz * .15;
-    if (Math.abs(x) > HX - 2.5 || Math.abs(z) > HZ - 1.5) continue;
-    const L = hyp(x - b.x, z - b.z), v = rollFor(L, t), end = (v + ROLL_A / ROLL_B) * Math.exp(-ROLL_B * t) - ROLL_A / ROLL_B; if (v > 31 || end > (aj ? PESO.max : 9.5) + Math.max(0, L - 18) * (aj ? .06 : .12) || end < 1.2 || L < 4) continue;
+    const run = sp * Math.max(0, t - lag), ang = s + (aimZ || 0) * .3 * d, x = q.x + Math.cos(ang) * d * run + q.vx * .15, z = q.z + Math.sin(ang) * d * run * d + q.vz * .15;
+    if (Math.abs(x) > HX - 2.5 - (aj ? PESO.borda : 0) || Math.abs(z) > HZ - 1.5) continue;
+    const L = hyp(x - b.x, z - b.z), v = rollFor(L, t), end = (v + ROLL_A / ROLL_B) * Math.exp(-ROLL_B * t) - ROLL_A / ROLL_B; if (v > 31 || end > (aj ? PESO.max : 9.5) + Math.max(0, L - 18) * (aj ? .02 : .12) || end < 1.2 || L < 4) continue;
     const pt = { x, z }; let foe = 9;
     for (const o of T[1 - q.team]) foe = Math.min(foe, dist(o, pt) / 7.4 + .25 - t);   // folga do zagueiro
-    const sc = lane(b.x, b.z, x, z, p.team, v) * 2.2 + clamp(foe, -1, 1) * 1.6 + (x * d) * .012 - t * .28 - Math.abs(z) * .004 - (aj ? Math.max(0, end - 4.5) * PESO.custo : 0) - (pw == null ? 0 : Math.abs(L - powD('thru', pw)) * .1);
+    const sc = lane(b.x, b.z, x, z, p.team, v) * 2.2 + clamp(foe, -1, 1) * 1.6 + (x * d) * .012 - t * .28 - (aj ? Math.max(0, L - 24) * PESO.longe : 0) - Math.abs(z) * .004 - (aj ? Math.max(0, end - 4.5) * PESO.custo : 0) - (pw == null ? 0 : Math.abs(L - powD('thru', pw)) * .1);
     if (sc > bs) { bs = sc; best = { x, z, v, t, sc }; }
   }
   return best;
 }
+// igual à rollFor, mas simulando a bola de verdade (a bola forte sai com um pulinho e anda mais que o previsto)
+function rollReal(L, t, v0) { let lo = 4, hi = v0 * 1.1; for (let i = 0; i < 9; i++) { const v = (lo + hi) / 2, b = { x: 0, y: 0, z: 0, vx: v, vy: v > 17 ? .8 : 0, vz: 0, s: 0, top: 0 }; for (let k = 0; k < t * 40; k++) stepB(b, .025); if (b.x < L) lo = v; else hi = v; } return (lo + hi) / 2; }
 function rollFor(L, t) { let lo = 4, hi = 33; for (let i = 0; i < 9; i++) { const v = (lo + hi) / 2, c = ROLL_A / ROLL_B, e = Math.exp(-ROLL_B * t), x = (v + c) * (1 - e) / ROLL_B - c * t; if (x < L) lo = v; else hi = v; } return hi; }
 // enfiada de gente: olha todos os companheiros do lado apontado e lança o que tem melhor chance de chegar (o do círculo azul tem preferência).
 // Só vira passe normal, no círculo azul, se a pessoa estiver virada para trás ou se ninguém tiver como chegar
@@ -483,7 +487,7 @@ function doThru(p, dx, dz, pre, pw) {
   M.stats[p.team].ps++;
   const a0 = Math.atan2(pt.z - b.z, pt.x - b.x), a = a0 + gauss() * errOf(p, a0) * .9, L = hyp(pt.x - b.x, pt.z - b.z), cut = lane(b.x, b.z, pt.x, pt.z, p.team, pt.v);
   if (cut < (ajuda(p) ? .3 : .12) && L > (ajuda(p) ? 10 : 14)) { const r = lobSpeed(Lf * (ajuda(p) ? PESO.cava : .86), .5); kick(p, Math.cos(a) * r.v * Math.cos(.5), r.v * Math.sin(.5), Math.sin(a) * r.v * Math.cos(.5), { kind: 'thru', tx: pt.x, tz: pt.z, q }); }  // cavada por cima da zaga
-  else { const c = (a0 > 0 ? 1 : -1) * (L > 16 ? .05 : 0), v = pt.v * (rival(p) ? .98 : ajuda(p) ? 1 : 1.03); kick(p, Math.cos(a - c) * v, v > 17 ? .8 : 0, Math.sin(a - c) * v, { kind: 'thru', s: c * 2, tx: pt.x, tz: pt.z, q }); }
+  else { const c = (a0 > 0 ? 1 : -1) * (L > 16 ? .05 : 0), v = ajuda(p) ? pw == null ? rollReal(L, pt.t, pt.v) : pt.v : pt.v * (rival(p) ? .98 : 1.03); kick(p, Math.cos(a - c) * v, v > 17 ? .8 : 0, Math.sin(a - c) * v, { kind: 'thru', s: c * 2, tx: pt.x, tz: pt.z, q }); }
   M.recv = q; q.run = { t: pt.t + .6, tx: pt.x, tz: pt.z }; q.boost = Math.max(q.boost, .35);
   if (p.team === 0 && !CFG.watch && !q.gk) ctl(q);
 }
