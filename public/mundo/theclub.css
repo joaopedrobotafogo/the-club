@@ -203,3 +203,10 @@ html.tc body.touch #speedo{right:12px;bottom:190px}
 #tcPassando{position:fixed;z-index:15;left:50%;top:160px;width:max-content;transform:translateX(-50%);max-width:min(420px,calc(100vw - 24px));text-align:center;font-size:13px}
 #tcPassando.hidden{display:none}
 body:has(#mg:not(.hidden)) #tcTurnos,body:has(#phone.open) #tcPassando{display:none}
+/* AutoClub: test drive ou compra */
+#tcLoja{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);width:min(560px,calc(100vw - 24px));max-height:calc(100vh - 28px);overflow:auto;padding:14px;z-index:30}
+#tcLoja.hidden{display:none}
+#tcLoja h3{margin:0 0 6px;font-size:17px;color:#ffd23f}
+#tcLoja p{margin:0 0 10px;line-height:1.45;font-size:15px}
+#tcLoja .temas{display:flex;flex-wrap:wrap;gap:6px}
+#tcLoja .btn{min-height:40px}

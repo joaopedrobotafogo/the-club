@@ -1,7 +1,7 @@
 "use client";
 // Vida fora de campo: manhã (futevôlei ou chegar cedo) e noite (festa ou cassino). Tudo mexe com moral, condição e relações.
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Sun, Moon, AlertTriangle, Dices, PartyPopper, Music, Disc3, Crown, Volleyball, Clock, Wallet, HeartPulse, Smile, Star, Check, Lock, Users, Briefcase, Megaphone, Newspaper, Whistle, Cherry, Spade } from "lucide-react";
+import { Sun, Moon, AlertTriangle, Dices, Music, Disc3, Crown, Volleyball, Clock, Wallet, HeartPulse, Smile, Star, Check, Lock, Users, Briefcase, Megaphone, Newspaper, Whistle, Cherry, Spade } from "lucide-react";
 import { useGame, homeKit, useLive } from "@/components/layout/GameProvider";
 import { PixelCanvas } from "@/components/pixel/PixelCanvas";
 import { Toast } from "@/components/ui/bits";
@@ -26,7 +26,6 @@ const MORNING: Opt[] = [
   { id: "treino_cedo", name: "Chegar cedo no treino", desc: "Treino extra. Se o técnico vir, a relação melhora (não é garantido).", icon: Clock, risk: 0, fx: [{ t: "XP", good: true }, { t: "Técnico", good: true }, { t: "Condição", good: false }] },
 ];
 const NIGHT: Opt[] = [
-  { id: "churrasco", name: "Churrasco", desc: "Resenha com a galera, piscina e carne.", icon: PartyPopper, risk: 1, fx: [{ t: "Elenco", good: true }, { t: "Moral", good: true }] },
   { id: "pagode", name: "Pagode", desc: "Roda de samba até tarde.", icon: Music, risk: 2, fx: [{ t: "Moral", good: true }, { t: "Condição", good: false }] },
   { id: "balada", name: "The Club Nights", desc: "Pista, DJ e luz pra todo lado.", icon: Disc3, risk: 3, fx: [{ t: "Popularidade", good: true }, { t: "Condição", good: false }] },
   { id: "vip", name: "Club Palace", desc: "Palácio, famosos e paparazzi.", icon: Crown, risk: 4, fx: [{ t: "Popularidade", good: true }, { t: "Diretoria", good: false }] },
@@ -86,7 +85,7 @@ export default function VidaClassica() {
   const drawMorning = useMemo(() => mShown === "treino_cedo"
     ? drawAmanhecer({ me: person("treino"), colors: clubColors(club), coach: { skin: 1, hair: "careca" } })
     : drawPraia({ me: person("praia") }), [mShown, person, club]);
-  const nShown = st?.noite ? (st.noite.action === "cassino" ? "cassino" : st.noite.data.place ?? "pagode") : nHover ?? nPick;
+  const nShown = st?.noite ? (st.noite.action === "cassino" ? "cassino" : NIGHT.some((n) => n.id === st.noite?.data.place) ? st.noite.data.place! : "pagode") : nHover ?? nPick;
   const drawNight = useMemo(() => nShown === "cassino" ? drawCassino({ me: person("cassino") })
     : drawFesta({ place: nShown as FestaPlace, me: person("festa"), paparazzi: true }), [nShown, person]);
 

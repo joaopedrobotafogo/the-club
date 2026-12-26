@@ -27,7 +27,7 @@
   const HAIR = ['#17151c', '#3b2314', '#6b4423', '#b5874d', '#ecc879', '#c1442e', '#d8d8de', '#f4ecc8', '#f06aa8', '#3f7fe0', '#3fae6a'];
   const STYLE = { curto: 'short', espetado: 'short', topete: 'short', raspado: 'buzz', moicano: 'buzz', afro: 'afro', cacheado: 'afro', longo: 'long', careca: 'bald',
     degrade: 'buzz', risca: 'buzz', lado: 'short', franja: 'short', reto: 'flat', black_alto: 'flat', dreads: 'dread', trancas: 'dread', coque: 'bun', rabo: 'tail', mullet: 'long', ondulado: 'long' };
-  const PLACE_NAME = { futevolei: 'Futevôlei', treino_cedo: 'Treino cedo', churrasco: 'Churrasco', pagode: 'Pagode', balada: 'The Club Nights', vip: 'Club Palace', cassino: 'Cassino', nada: 'Descanso' };
+  const PLACE_NAME = { futevolei: 'Futevôlei', treino_cedo: 'Treino cedo', pagode: 'Pagode', balada: 'The Club Nights', vip: 'Club Palace', cassino: 'Cassino', nada: 'Descanso' };
   const CASINO = new Set(['poker', 'blackjack', 'slots']);
 
   const brl = (v) => { const a = Math.abs(v), s = v < 0 ? '-' : '';
@@ -110,7 +110,7 @@
     origSave();
     refreshPlayer();
     // carro: tira o que você não tem; entrega o seu na primeira vez ou quando trocou
-    if (myVeh && !veiculos.includes(myVeh.type)) { if (player.inVeh) { player.inVeh = null; } myVeh = null; }
+    if (myVeh && !teste && !veiculos.includes(myVeh.type)) { if (player.inVeh) { player.inVeh = null; } myVeh = null; }
     if (veiculo && !player.inVeh && (first ? !myVeh : veiculo !== oldVeh)) deliverVehicle(veiculo, false);
     if (!veiculo && oldVeh && myVeh && !player.inVeh && !first) myVeh = null;   // deixou o carro em casa
     first = false;
@@ -182,6 +182,7 @@
 
   // ---------------- lugares: manhã e noite contam no The Club ----------------
   let asking = false;
+  let teste = null;   // test drive da AutoClub em andamento
   const origDo = doInteract;
   doInteract = function (it) {
     if (it && it.ct) { soltarControles(); try { parent.postMessage({ type: 'theclub:ct', href: it.ct }, location.origin); } catch (_) {} return; }
@@ -189,6 +190,9 @@
     if (it && it.cedo) { chegarCedo(); return; }
     if (it && it.craque) { abrirPapo(it.craque); return; }
     if (it && it.kind === 'place' && it.id === 'vip') { enterInterior('palace', { x: it.x, y: it.y + 10 }); return; }   // o lobby do Club Palace é aberto; a festa é no elevador
+    if (it && it.kind === 'place' && it.id === 'autoclub') { enterInterior('autoclub', { x: it.x, y: it.y + 10 }); return; }   // loja: não gasta a manhã nem a noite
+    if (it && it.loja) { abrirLoja(it.modelo); return; }
+    if (it && it.kind === 'exit' && teste && Math.abs(teste.carro.speed) <= 30) { encerrarTeste(); return; }   // desceu do carro: acabou o test drive
     if (it && it.kind === 'elevador' && it.to === 'vip') { subirPraFesta(); return; }
     if (it && it.kind === 'place') { lugar(it); return; }
     if (it && it.kind === 'house' && casaBase() !== it.id) { toast(`${HOUSES[it.id].nome}: compre no app ClubHome do celular`); return; }
@@ -474,14 +478,7 @@
   };
   comLuz('cassino', (S) => [[S.W / 2, 212], [127, 140]], (S) => S.rects.push([8, 48, 114, 46]));   // sem passar por trás dos caça-níqueis
   comLuz('casa_mansao', (S) => [[S.W / 2, 130], [S.W / 2 - 160, 146], [S.W / 2 + 160, 146]]);
-  const origChurrasco = SCENES.churrasco;
-  SCENES.churrasco = function () {   // a árvore da entrada vai um pouco pro lado: tapava o boneco
-    const S = origChurrasco();
-    const arvore = S.statics.find((o) => o.x === 186 && o.key === 240);
-    if (arvore) { arvore.x = 136; S.solid[14 * S.Wt + 11] = 0; S.block(146, 232, 20, 6); }
-    return S;
-  };
-  // a porta de todo lugar fica livre (no churrasco a árvore nascia em cima de quem entrava)
+  // a porta de todo lugar fica livre
   for (const id of Object.keys(SCENES)) {
     const cena = SCENES[id];
     SCENES[id] = function () {
@@ -548,7 +545,7 @@
   };
 
   // ---------------- roupa certa pra cada lugar ----------------
-  const LUGAR_ROUPA = { cassino: 'cassino', balada: 'festa', vip: 'festa', palace: 'festa', pagode: 'festa', churrasco: 'praia', ct: 'clube', treino: 'clube' };
+  const LUGAR_ROUPA = { cassino: 'cassino', balada: 'festa', vip: 'festa', palace: 'festa', pagode: 'festa', ct: 'clube', treino: 'clube' };
   const PADRAO = { praia: 'regata', festa: 'camiseta', cassino: 'blazer' };
   const lugarAtual = () => (INT ? LUGAR_ROUPA[INT.id] || '' : player.y > praiaY && !window.NATAL ? 'praia' : '');
   function roupaDoLugar() {
@@ -713,7 +710,8 @@
 
   // chegou no portão (a pé ou de carro), já entra; o carro fica estacionado na avenida
   let portaoLivre = false;
-  function entrarPeloPortao() {
+  function entrarPeloPortao() { if (teste) { encerrarTeste(); return; }   // carro emprestado não sai da cidade
+   
     if (player.inVeh) {
       const v = player.inVeh; v.x = CT_GATE.x - 100; v.y = CT_GATE.y + 16; v.ang = 0; v.speed = 0;
       player.inVeh = null;
@@ -775,7 +773,8 @@
   buildWorld = function () { antesDoParque(); pintarParque(); };
   // chegou no portão do parque (a pé ou de carro): entra; o carro fica na avenida
   let parqueLivre = false;
-  function entrarNoParque() {
+  function entrarNoParque() { if (teste) { encerrarTeste(); return; }   // carro emprestado não sai da cidade
+   
     if (player.inVeh) { const v = player.inVeh; v.x = PARK_GATE.x + 100; v.y = PARK_GATE.y + 16; v.ang = Math.PI; v.speed = 0; player.inVeh = null; }
     soltarControles(); parqueLivre = false;
     enterInterior('park', { x: PARK_GATE.x + 76, y: PARK_GATE.y - 8 });
@@ -903,7 +902,8 @@
     placeSprite(fazPortaoBairro(), BG.x - 92, 62);
   };
   let bairroLivre = false;
-  function entrarNoBairro() {
+  function entrarNoBairro() { if (teste) { encerrarTeste(); return; }   // carro emprestado não sai da cidade
+   
     if (player.inVeh) { const v = player.inVeh; v.x = BG.x + 104; v.y = 56; v.ang = 0; v.speed = 0; player.inVeh = null; }   // o carro fica na calçada, fora do trânsito
     soltarControles(); bairroLivre = false;
     enterInterior('bairro', { x: BG.x, y: 60 });
@@ -1043,7 +1043,7 @@
     { nome: 'RENATO', titulo: '🕶️ Renato Gaúcho', pele: ['#e8b48a', '#c88f66'], cab: ['#8d8d8d', '#6a6a6a', '#b4b4b4'], st: 'long', oculos: 1, roupa: { top: 'jacket', c: '#f4f4f4', inner: '#2f6fd6', pants: '#22242a', len: 'long' }, oi: 'Opa! Veio pedir aula pro professor?', f: {
       futebol: 'Quem sabe joga. Quem não sabe fica estudando na Europa.', noite: 'Praia de manhã, resenha à noite. Disciplina é isso.', time: 'O {clube} comigo no banco era campeão. Tá dado o recado.', conselho: 'Confiança, garoto. Metade do jogo se ganha no vestiário.', selecao: 'Jogador como eu hoje valeria uma fortuna. Várias.', resenha: 'Tenho estátua em Porto Alegre. Você tem o quê? Brincadeira!' } },
     { nome: 'ADRIANO', titulo: '👑 Adriano Imperador', pele: ['#6e4226', '#53301a'], cab: ['#2a1d16', '#170f0a', '#40302a'], st: 'buzz', roupa: { top: 'tee', c: '#c8323a', pants: '#22242a', len: 'short' }, oi: 'Salve! Aqui é o Imperador.', f: {
-      futebol: 'De canhota, de longe: fecha o olho e solta a bomba.', noite: 'Gosto mesmo é de estar com os meus, lá da Vila Cruzeiro.', time: 'Dá tudo pelo {clube}, mas não esquece de cuidar da cabeça.', conselho: 'Família em primeiro lugar. Fama passa.', selecao: 'Copa América 2004, gol no último lance da final. Inesquecível.', resenha: 'Churrasco e chinelo no pé: luxo é isso.' } },
+      futebol: 'De canhota, de longe: fecha o olho e solta a bomba.', noite: 'Gosto mesmo é de estar com os meus, lá da Vila Cruzeiro.', time: 'Dá tudo pelo {clube}, mas não esquece de cuidar da cabeça.', conselho: 'Família em primeiro lugar. Fama passa.', selecao: 'Copa América 2004, gol no último lance da final. Inesquecível.', resenha: 'Família reunida e chinelo no pé: luxo é isso.' } },
     { nome: 'RONALDO', titulo: '⚡ Ronaldo Fenômeno', pele: ['#c98b5c', '#a66c42'], cab: ['#2a1d16', '#170f0a', '#40302a'], st: 'bald', roupa: { top: 'jacket', c: '#24479a', inner: '#f2f2f2', pants: '#1d1f24', len: 'long' }, oi: 'E aí, fenômeno em formação?', f: {
       futebol: 'Arranca pra cima. Zagueiro correndo de costas sofre.', noite: 'Festa é ótima pra comemorar. Então ganha antes.', time: 'O {clube} tem futuro? Já pensei até em comprar clube, sabia?', conselho: 'Lesão, crítica, tudo passa. Volta mais forte.', selecao: 'Dois gols na final de 2002. Depois de tudo, foi demais.', resenha: 'Aquele cabelo de 2002 foi estratégia. Só falaram dele.' } },
     { nome: 'VAMPETA', titulo: '🤸 Vampeta', pele: ['#9a6239', '#7b4a29'], cab: ['#2a1d16', '#170f0a', '#40302a'], st: 'bald', roupa: { top: 'tee', c: '#2fa35a', pattern: 'floral', pc: '#f2c81e', pants: '#f4f4f4', len: 'short' }, oi: 'Meu rei! Senta que lá vem história.', f: {
@@ -1136,7 +1136,7 @@
     grupo(4, [48.5, 21.5, 19, 11], 'city');
     grupo(8, [9, 10, 33, 22], 'city');     // praça
     grupo(6, [48.5, 46.3, 30, 12], 'fancy');   // cassino e balada
-    grupo(5, [9, 39, 17, 18], 'beach');    // churrasco
+    grupo(4, [9, 50.5, 17, 7], 'fancy');   // pátio da AutoClub
     grupo(6, [28, 46, 13, 12], 'city');    // pagode
     grupo(10, [3, HR[NH] + 7.5, MW - 7, 4], 'beach');   // areia
     for (const [y, x0, x1] of [[8, 7, 42], [8, 47, 80], [33, 7, 42], [33, 47, 80], [38, 7, 42], [38, 47, 80], [59, 7, 80]]) {
@@ -1719,6 +1719,67 @@
       return S;
     };
   }
+
+  // ---------------- AutoClub: test drive de qualquer carro à venda ----------------
+  // O carro emprestado entra no lugar do seu (que fica parado onde estava). Desceu, voltou pro showroom.
+  const loja = document.createElement('div'); loja.id = 'tcLoja'; loja.className = 'card hidden'; loja.setAttribute('role', 'dialog'); loja.setAttribute('aria-label', 'AutoClub');
+  document.body.appendChild(loja);
+  const lojaAberta = () => !loja.classList.contains('hidden'), fecharLoja = () => loja.classList.add('hidden');
+  const menuDeAntes = menuOpen; menuOpen = () => lojaAberta() || menuDeAntes();   // a cidade espera e o controle ganha o cursor
+  const fecharDeAntes = closeAll; closeAll = function () { fecharLoja(); fecharDeAntes(); };
+  addEventListener('keydown', (e) => { if (lojaAberta() && (e.code === 'Escape' || e.code === 'KeyE')) { e.preventDefault(); e.stopImmediatePropagation(); if (e.code === 'Escape') fecharLoja(); } }, true);
+  const precoDe = (id) => { const c = catalog[toO(id)]; return c ? brl(c.price) : VEH[id].preco; };
+  const aVenda = () => Object.keys(VEH).filter((id) => (Object.keys(catalog).length ? catalog[toO(id)] : id !== 'sedan')).sort((a, b) => VEH[a].max - VEH[b].max);
+  function abrirLoja(id) {
+    soltarControles(); closeAll();
+    loja.innerHTML = '<h3></h3><p></p><div class="temas"></div>';
+    const caixa = loja.querySelector('.temas');
+    const botao = (rotulo, acao, classe) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ' + (classe || ''); b.textContent = rotulo; b.onclick = () => { b.blur(); acao(); }; caixa.appendChild(b); };
+    if (!id) {
+      loja.querySelector('h3').textContent = '🔑 Test drive';
+      loja.querySelector('p').textContent = 'Escolha um carro pra dar uma volta. É de graça.';
+      for (const v of aVenda()) botao(VEH[v].nome, () => abrirLoja(v));
+    } else {
+      loja.querySelector('h3').textContent = VEH[id].nome;
+      loja.querySelector('p').textContent = `${precoDe(id)} • até ${VEH[id].max} km/h. No test drive, é só descer do carro que você volta pra AutoClub.`;
+      botao('🔑 Fazer test drive', () => comecarTeste(id), 'gold');
+      botao('💰 Comprar', () => { fecharLoja(); openPhone(); setTimeout(() => abrirApp('autoclub'), 150); });
+    }
+    botao('Agora não', fecharLoja);
+    loja.classList.remove('hidden');
+  }
+  function comecarTeste(id) {
+    if (teste || fading || player.inVeh) return;
+    fecharLoja(); soltarControles();
+    fade(() => {
+      INT = null; uiInterior(); parts.length = 0; zoneName = '';
+      const carro = { type: id, x: 22 * TS, y: 55 * TS, ang: Math.PI / 2, speed: 0 };   // na passarela, de frente pra avenida
+      teste = { carro, antes: myVeh, parado: myVeh && { type: myVeh.type, x: myVeh.x, y: myVeh.y, ang: myVeh.ang } };
+      if (teste.parado) parkedCars.push(teste.parado);
+      myVeh = carro; player.inVeh = carro; player.x = carro.x; player.y = carro.y + 4; camX = player.x; camY = player.y;
+      toast(`🔑 Test drive: ${VEH[id].nome}. Desça do carro pra devolver.`);
+    });
+  }
+  function encerrarTeste() {
+    if (!teste || fading) return;
+    teste.carro.speed = 0; soltarControles();
+    fade(() => {
+      const { carro, antes, parado } = teste, S = getScene('autoclub'), porta = interacts.find((i) => i.id === 'autoclub');
+      if (parado) parkedCars.splice(parkedCars.indexOf(parado), 1);
+      teste = null; player.inVeh = null; myVeh = antes;
+      INT = S; S.ret = { x: porta.x, y: porta.y + 10 };
+      player.x = S.spawn.x; player.y = S.spawn.y; player.dir = 3; player.moving = false; camX = player.x; camY = player.y; parts.length = 0;
+      $('loc').textContent = S.name; uiInterior();
+      const meu = PROFILE.usando.veiculo || null;   // comprou ou trocou de carro durante o test drive
+      if (!meu) myVeh = null; else if (!myVeh || myVeh.type !== meu) deliverVehicle(meu, false);
+      toast(`Test drive encerrado. Gostou? ${VEH[carro.type].nome}: ${precoDe(carro.type)}`);
+    });
+  }
+  const promptDeAntes = updatePrompt;
+  updatePrompt = function () {
+    const k = lastPromptKey; promptDeAntes();
+    if (teste && k !== lastPromptKey && curInteract && curInteract.kind === 'exit') promptEl.querySelector('.k').innerHTML = promptEl.querySelector('.k').innerHTML.replace('Sair do veículo', 'Encerrar o test drive');
+  };
 
   // avisa o site que a cidade está pronta pra receber os dados
   if (TOP) TOP.postMessage({ type: 'theclub:pronto' }, location.origin);

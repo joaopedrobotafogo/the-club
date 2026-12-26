@@ -70,7 +70,7 @@ export function drawCassino(o: { me?: Person | null }): DrawFn {
 }
 
 // ------------------------------------------------------------ FESTAS
-export type FestaPlace = "pagode" | "balada" | "churrasco" | "vip";
+export type FestaPlace = "pagode" | "balada" | "vip";
 export function drawFesta(o: { place: FestaPlace; me?: Person | null; paparazzi?: boolean }): DrawFn {
   const r0 = rng(o.place.length * 31);
   const folks = Array.from({ length: 9 }, () => ({ app: randomApp(r0), x: 20 + r0() * 280, y: 130 + r0() * 44, ph: r0() * 6 }));
@@ -106,21 +106,6 @@ export function drawFesta(o: { place: FestaPlace; me?: Person | null; paparazzi?
       for (let i = 0; i < 3; i++) { const mx = 136 + i * 24; person(c, { app: randomApp(rng(70 + i)), outfit: i === 1 ? "florida" : "camiseta" }, mx, 122, { shadow: false, bob: Math.floor(t * 4 + i) % 2 });
         if (i === 0) rect(c, mx - 6, 110 + (Math.floor(t * 8) % 2), 5, 5, "#d6c7a1"); if (i === 2) rect(c, mx + 3, 112, 8, 2, "#8a5a32"); }
       text(c, "PAGODE DO TIO ZE", 160, 66, "#ffd166", 1, "center");
-    } else if (P === "churrasco") {
-      sky(c, VW, 110, "tarde");
-      for (let k = 0; k < 9; k++) tree(c, 10 + k * 38, 92 + (k % 2) * 3, 1.2, Math.round(Math.sin(t + k)) * 0.5, "#24572c");
-      rect(c, 0, 100, VW, 12, "#3f7a2a");
-      tex(c, "grass", 0, 110, VW, VH - 110, "#4f9a43", { seed: 63 });
-      // piscina com borda de pedra e água
-      rect(c, 206, 122, 104, 42, "#d6d0c4"); tex(c, "stone", 206.5, 122.5, 103, 41, "#d6d0c4", { size: 5, seed: 64 });
-      box(c, 210, 126, 96, 34, "#38bdf8"); tex(c, "water", 210.5, 126.5, 95, 33, "#38bdf8", { seed: 65 });
-      rect(c, 210.5, 126.5, 95, 2, "#1e88c8");
-      for (let k = 0; k < 8; k++) rect(c, 214 + ((k * 13 + Math.floor(t * 8)) % 86), 132 + (k % 3) * 8, 4, 0.5, "#e0f2fe");
-      // churrasqueira com fumaça
-      box(c, 40, 100, 40, 30, "#9a3412"); rect(c, 44, 104, 32, 6, "#1f2937"); for (let k = 0; k < 5; k++) rect(c, 46 + k * 6, 106, 4, 2, "#dc2626");
-      for (let k = 0; k < 8; k++) { const sy = 98 - ((t * 14 + k * 7) % 60); c.save(); c.globalAlpha = Math.max(0, sy - 30) / 90; rect(c, 56 + Math.sin(t * 2 + k) * 5 + k, sy, 4, 3, "#d4d4d4"); c.restore(); }
-      person(c, { app: { skin: 1, hair: "careca", beard: "cheia" }, outfit: "regata" }, 92, 150, { bob: Math.floor(t * 2) % 2 });
-      box(c, 120, 138, 30, 6, "#e5e7eb"); box(c, 124, 132, 6, 6, "#f59e0b");
     } else {
       // VIP: cobertura com piscina e a cidade à noite
       sky(c, VW, 120, "noite");
@@ -140,7 +125,7 @@ export function drawFesta(o: { place: FestaPlace; me?: Person | null; paparazzi?
     }
     if (o.me) person(c, o.me, 160, 172, { bob: Math.floor(t * 4) % 2, arms: Math.floor(t * 2) % 3 === 0 ? "up" : null, scale: 1 });
     if (P === "balada") { c.save(); c.globalAlpha = 0.08; rect(c, 0, 100, VW, 30, "#c4b5fd"); c.restore(); }   // fumaça
-    vignette(c, VW, VH, P === "churrasco" ? 0.2 : 0.4);
+    vignette(c, VW, VH, 0.4);
     // paparazzo escondido
     if (o.paparazzi !== false) {
       const pxx = 300, pyy = P === "balada" ? 112 : 118;

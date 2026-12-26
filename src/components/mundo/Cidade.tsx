@@ -35,13 +35,12 @@ type Ask = { place: string; resolve: (v: { entrar: boolean }) => void };
 const PLACES: Record<string, { name: string; slot: "manha" | "noite"; desc: string; fx: [boolean, string][]; risk?: number }> = {
   praia: { name: "Futevôlei na praia", slot: "manha", desc: "Com Romário e Renato Gaúcho. Acerte o tempo da bola 3 vezes.", fx: [[true, "Moral"], [true, "Popularidade"], [false, "Condição"]] },
   treino: { name: "Chegar cedo no treino", slot: "manha", desc: "Treino extra. Se o técnico vir, a relação melhora (não é garantido).", fx: [[true, "XP"], [true, "Técnico"], [false, "Condição"]] },
-  churrasco: { name: "Churrasco", slot: "noite", desc: "Resenha com a galera, piscina e carne.", fx: [[true, "Elenco"], [true, "Moral"]], risk: 1 },
   pagode: { name: "Pagode do Tio Zé", slot: "noite", desc: "Roda de samba até tarde.", fx: [[true, "Moral"], [false, "Condição"]], risk: 2 },
   balada: { name: "The Club Nights", slot: "noite", desc: "Pista, DJ e luz pra todo lado.", fx: [[true, "Popularidade"], [false, "Condição"]], risk: 3 },
   vip: { name: "Club Palace", slot: "noite", desc: "Palácio, famosos e paparazzi.", fx: [[true, "Popularidade"], [false, "Diretoria"]], risk: 4 },
   cassino: { name: "Cassino", slot: "noite", desc: "Pôquer, blackjack e caça-níquel com o seu dinheiro. Só aposta o que tem.", fx: [[true, "Dinheiro"], [false, "Diretoria"]], risk: 3 },
 };
-const SLOT_NAME: Record<string, string> = { futevolei: "Futevôlei", treino_cedo: "Treino cedo", churrasco: "Churrasco", pagode: "Pagode", balada: "The Club Nights", vip: "Club Palace", cassino: "Cassino", nada: "Descanso" };
+const SLOT_NAME: Record<string, string> = { futevolei: "Futevôlei", treino_cedo: "Treino cedo", pagode: "Pagode", balada: "The Club Nights", vip: "Club Palace", cassino: "Cassino", nada: "Descanso" };
 const slotLabel = (s: Slot) => (s ? SLOT_NAME[s.action === "festa" ? s.data.place ?? "" : s.action] ?? "Feito" : "Livre");
 const REL: { k: string; label: string; icon: typeof Users }[] = [
   { k: "tecnico", label: "Técnico", icon: Whistle }, { k: "diretoria", label: "Diretoria", icon: Briefcase }, { k: "elenco", label: "Elenco", icon: Users },

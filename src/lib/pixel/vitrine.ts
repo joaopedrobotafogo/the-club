@@ -9,7 +9,6 @@ export function SCENES2(tod: TimeOfDay): { t: string; d: DrawFn; w?: number; h?:
     { t: "Cassino", d: drawCassino({ me: { ...ME, outfit: "smoking" } }) },
     { t: "Balada", d: drawFesta({ place: "balada", me: { ...ME, outfit: "jaqueta" } }) },
     { t: "Pagode", d: drawFesta({ place: "pagode", me: { ...ME, outfit: "florida" } }) },
-    { t: "Churrasco", d: drawFesta({ place: "churrasco", me: { ...ME, outfit: "regata" } }) },
     { t: "VIP", d: drawFesta({ place: "vip", me: { ...ME, outfit: "grife" } }) },
     { t: "Futevôlei", d: drawPraia({ me: { ...ME, outfit: "sunga" }, tod: tod === "noite" ? "manha" : tod }) },
     { t: "Chegar cedo", d: drawAmanhecer({ me: { ...ME, outfit: "agasalho" }, coach: { skin: 1, hair: "careca" }, colors: { p: "#c8102e", s: "#ffffff" } }) },
