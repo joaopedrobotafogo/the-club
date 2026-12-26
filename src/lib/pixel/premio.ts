@@ -1,5 +1,5 @@
 // Melhor jogador do campeonato: a letra de ouro da série, a noite de gala com os 3 indicados e a prateleira da sala de troféus.
-import { rect, hp, text, textOutline, textWidth, shade, mix, rng, hashStr, person, glow, lightCone, vignette, layer, tex, floorShadow, SKIN_TONES, RES, type Ctx, type DrawFn, type Person } from "./gfx";
+import { rect, hp, text, textOutline, textWidth, shade, mix, rng, hashStr, person, glow, lightCone, vignette, layer, tex, floorShadow, SKIN_TONES, mangaDe, RES, type Ctx, type DrawFn, type Person } from "./gfx";
 import { drawTrophy, VW, VH, TW, TH, type TrophyKind } from "./vida";
 
 export type Letra = "A" | "B" | "C" | "D";
@@ -44,13 +44,13 @@ function letraOuro(c: Ctx, l: Letra, h: number) {
 /** troféu inteiro no quadro TW x TH: letra sobre a base de mármore preto com placa */
 export function drawLetra(l: Letra): DrawFn {
   return (c, t) => {
-    floorShadow(c, 8, 54, 32, 2, 0.35);
-    c.save(); c.translate(24 - 18.5, 3); letraOuro(c, l, 40); c.restore();
-    rect(c, 9, 43.5, 30, 11, LINHA); tex(c, "marble", 9.5, 44, 29, 10, "#2b2735", { size: 5, seed: 4 });
-    rect(c, 9.5, 44, 29, 1, "#5b5470"); rect(c, 14, 47, 20, 4.5, LINHA);
-    for (let x = 14.5; x < 33.5; x += 0.5) rect(c, x, 47.5, 0.5, 3.5, x < 19 ? shade(OURO, 0.4) : x > 29 ? shade(OURO, -0.3) : OURO);
+    floorShadow(c, 11, 54, 26, 2, 0.35);
+    c.save(); c.translate(24 - 13.5, 18); letraOuro(c, l, 28); c.restore();
+    rect(c, 12, 46.5, 24, 8, LINHA); tex(c, "marble", 12.5, 47, 23, 7, "#2b2735", { size: 5, seed: 4 });
+    rect(c, 12.5, 47, 23, 1, "#5b5470"); rect(c, 16, 49, 16, 3.5, LINHA);
+    for (let x = 16.5; x < 31.5; x += 0.5) rect(c, x, 49.5, 0.5, 2.5, x < 20 ? shade(OURO, 0.4) : x > 28 ? shade(OURO, -0.3) : OURO);
     const k = (t * 0.6) % 3;
-    if (k < 0.5) { const x = l === "A" ? 23 : 10, y = 8; rect(c, x - 1.5, y, 3.5, 0.5, "#ffffff"); rect(c, x, y - 1.5, 0.5, 3.5, "#ffffff"); }
+    if (k < 0.5) { const x = l === "A" ? 23 : 14, y = 22; rect(c, x - 1.5, y, 3.5, 0.5, "#ffffff"); rect(c, x, y - 1.5, 0.5, 3.5, "#ffffff"); }
   };
 }
 
@@ -154,9 +154,11 @@ export function drawGala(o: { letra: Letra; ano: number; indicados: Indicado[] }
         const chega = ease((t - G.revela - 1.2) / 0.9), base = 158 - chega * 36 - ergue * 27 - pulo;
         c.save(); c.beginPath(); c.rect(0, 0, VW, 162); c.clip(); c.translate(160 - 24, base - TH + 2); trofeu(c, t, 0); c.restore();
         if (ergue > 0.25) {
-          const sk = SKIN_TONES[venc.pessoa.app?.skin ?? 1] ?? SKIN_TONES[1];
-          const braco = Math.max(8, 110 - pulo - base + 5);
-          for (const s of [-1, 1]) { const x = 160 + s * 12.5; rect(c, x - 3, base - 5, 6, braco, LINHA); rect(c, x - 2, base - 4, 4, braco - 1, sk); rect(c, x - 2, base - 4, 1, braco - 1, shade(sk, 0.2)); }
+          const sk = SKIN_TONES[venc.pessoa.app?.skin ?? 1] ?? SKIN_TONES[1], manga = mangaDe(venc.pessoa) ?? { cor: sk, punho: sk };
+          const braco = Math.max(8, 113 - pulo - base + 5);
+          for (const s of [-1, 1]) { const x = 160 + s * 12.5; rect(c, x - 3.5, base - 5, 7, braco, LINHA);
+            for (let k = 0; k < braco - 1; k++) { const col = k < 5 ? sk : k === 5 ? manga.punho : manga.cor; rect(c, x - 2.5, base - 4 + k, 5, 1, col); rect(c, x - 2.5, base - 4 + k, 1, 1, shade(col, 0.15)); rect(c, x + 1.5, base - 4 + k, 1, 1, shade(col, -0.18)); }
+          }
         }
       }
       if (!rev) {   // envelope
