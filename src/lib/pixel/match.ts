@@ -532,7 +532,7 @@ export function drawIntervalo(bg: DrawFn, get: () => HalftimeState): DrawFn {
       const react = S.mood === "up" ? Math.abs(Math.sin(t * 6 + i)) * 2 : S.mood === "down" ? -0.5 : 0;
       const nod = S.talking && !S.mood ? (Math.floor(t * 1.5 + i * 0.7) % 4 === 0 ? 1 : 0) : 0;
       person(c, { app: p.app, kit: p.kit, gk: p.gk }, x, y - react, { scale: 1.25, bob: nod, arms: S.mood === "up" && (i + Math.floor(t * 2)) % 3 === 0 ? "up" : null, flip: i > 3 });
-      if (S.mood === "down" && i % 2 === 0) rect(c, x - 4, y - 32, 8, 1, "#00000055");      // cabeça baixa
+      if (S.mood === "down" && i % 2 === 0) rect(c, x - 4, y - 25, 8, 1, "#00000055");      // cabeça baixa
     });
     // garrafinhas e toalhas no chão
     for (let i = 0; i < 6; i++) { const bx = 64 + i * 37; rect(c, bx, 124, 2, 5, i % 2 ? "#38bdf8" : "#f8fafc"); rect(c, bx, 123, 2, 1, "#1d4ed8"); }
@@ -543,7 +543,7 @@ export function drawIntervalo(bg: DrawFn, get: () => HalftimeState): DrawFn {
     // prancheta
     rect(c, cx + 8, cy - 30, 7, 9, "#8a5a32"); rect(c, cx + 9, cy - 29, 5, 7, "#f8fafc"); rect(c, cx + 10, cy - 27, 3, 0.6, "#1d4ed8"); rect(c, cx + 10, cy - 25, 2, 0.6, "#dc2626");
     // "..." pensando enquanto decide
-    if (!S.talking) for (let k = 0; k < 3; k++) { const on = Math.floor(t * 3) % 4 > k; rect(c, cx - 4 + k * 4, cy - 52, 2, 2, on ? "#ffffff" : "#ffffff44"); }
+    if (!S.talking) for (let k = 0; k < 3; k++) { const on = Math.floor(t * 3) % 4 > k; rect(c, cx - 4 + k * 4, cy - 50, 2, 2, on ? "#ffffff" : "#ffffff44"); }
     if (S.mood === "up") for (let k = 0; k < 10; k++) { const a = (t * 1.2 + k * 0.37) % 1; hp(c, 40 + ((k * 53) % 240), 100 - a * 60, k % 2 ? S.side.colors.p : "#facc15"); }
     vignette(c, W, H, 0.28);
   };

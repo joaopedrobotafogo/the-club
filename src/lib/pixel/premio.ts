@@ -1,5 +1,5 @@
 // Melhor jogador do campeonato: a letra de ouro da série, a noite de gala com os 3 indicados e a prateleira da sala de troféus.
-import { rect, text, textOutline, textWidth, shade, mix, rng, hashStr, person, glow, lightCone, vignette, layer, tex, floorShadow, SKIN_TONES, mangaDe, RES, type Ctx, type DrawFn, type Person } from "./gfx";
+import { rect, text, textOutline, textWidth, shade, mix, rng, hashStr, person, glow, lightCone, vignette, layer, tex, floorShadow, SKIN_TONES, mangaDe, pontoDe, RES, type Ctx, type DrawFn, type Person } from "./gfx";
 import { drawTrophy, VW, VH, TW, TH, type TrophyKind } from "./vida";
 
 export type Letra = "A" | "B" | "C" | "D";
@@ -175,26 +175,20 @@ export function drawGala(o: { letra: Letra; ano: number; indicados: Indicado[] }
       let lado = 0;
       lista.forEach((p, i) => { if (i === iv) return; const x = lado++ ? 305 : 15; person(c, p.pessoa, x, 176, { scale: 3.5, flip: x > 160, bob: Math.floor(t * 7 + i) % 2 }); });
       c.save(); c.globalAlpha = 0.045; for (let k = 1; k <= 14; k++) { rect(c, 0, 0, k * 5, VH, "#120b04"); rect(c, VW - k * 5, 0, k * 5, VH, "#120b04"); } c.restore();
-      const X = 156, pe = 192, P = 3, topo = pe - 47 * P - pulo;   // P = tamanho de cada ponto do boneco
-      person(c, venc.pessoa, X, pe, { scale: 6, bob: pulo, shadow: false, arms: vibra ? null : "up" });
+      const X = 156, pe = 182, ESC = 5.1, P = pontoDe(ESC), linha = (n: number) => pe - pulo - (31 - n) * P;   // linha(n) = altura da linha n do desenho do boneco
+      person(c, venc.pessoa, X, pe, { scale: ESC, bob: pulo, shadow: false, arms: vibra ? null : ergue > 0.6 ? "taca" : "up" });
       const sk = SKIN_TONES[venc.pessoa.app?.skin ?? 1] ?? SKIN_TONES[1], manga = mangaDe(venc.pessoa) ?? { cor: sk, punho: sk };
-      const by = topo + 6 + (1 - ergue) * 60;   // pé do troféu na mão
+      const by = linha(3) + (1 - ergue) * 60;   // pé do troféu na mão
       if (vibra) for (const s of [-1, 1]) {   // punhos cerrados na frente do peito
-        const fx = X + s * 21, fy = topo + 27 * P;
+        const fx = X + s * 21, fy = linha(18.5);
         for (let k = 0; k < 9; k++) { const x = fx + s * k * 1.5, y = fy + 7 + k * 1.5; rect(c, x - 7, y, 14, 7, k === 0 ? manga.punho : shade(manga.cor, s < 0 ? 0.1 : -0.05)); rect(c, x + (s < 0 ? -8 : 7), y, 1, 7, LINHA); }
         rect(c, fx - 8, fy - 7, 16, 15, LINHA); rect(c, fx - 7, fy - 6, 14, 13, sk); rect(c, fx - 7, fy - 6, 14, 2, shade(sk, 0.15));
         for (let k = 0; k < 3; k++) rect(c, fx - 4 + k * 4, fy - 3, 1, 7, shade(sk, -0.28)); rect(c, fx - 7, fy + 5, 14, 2, shade(sk, -0.2));
       } else {
         glow(c, X, by - 30, 60 + Math.sin(t * 5) * 4, "#fff3c0", 0.5 * ergue);
         c.save(); c.translate(X - 36, by - 81.75); trofeuG(c, t, 0); c.restore();
-        const y1 = topo + 15 * P, y0 = Math.min(by - 9, y1 - 12);
-        for (const s of [-1, 1]) for (let y = y0; y < y1; y++) {
-          const k = (y - y0) / (y1 - y0), x = X + s * (20 + 8.5 * k), col = y < y0 + 12 ? sk : y < y0 + 15 ? manga.punho : manga.cor;
-          if (y === y0) { rect(c, x - 7.5, y, 15, 1, LINHA); continue; }
-          rect(c, x - 7.5, y, 15, 1, LINHA); rect(c, x - 6.5, y, 13, 1, col); rect(c, x - 6.5, y, 3, 1, shade(col, 0.15)); rect(c, x + 3.5, y, 3, 1, shade(col, -0.18));
-        }
       }
-      if (vibra || Math.floor(t) % 3 === 0) { const bx = X - 6, my = topo + 18 * P - 1; rect(c, bx, my - 1, 12, 9, LINHA); rect(c, bx + 1, my, 10, 7, "#6e1420"); rect(c, bx + 2, my, 8, 2, "#ffffff"); rect(c, bx + 3, my + 5, 6, 2, "#d8576a"); }   // grito
+      if (vibra || Math.floor(t) % 3 === 0) { const bx = X - 6, my = linha(15); rect(c, bx, my - 1, 12, 9, LINHA); rect(c, bx + 1, my, 10, 7, "#6e1420"); rect(c, bx + 2, my, 8, 2, "#ffffff"); rect(c, bx + 3, my + 5, 6, 2, "#d8576a"); }   // grito
       pulpito(c, vibra, t);
       for (const p of papel) { const y = (p.y + v * p.v) % 200 - 12; if (v < 5 && y > (v - 0.3) * 60) continue; rect(c, p.x + Math.sin(t * 2 + p.f) * 4, y, Math.abs(Math.sin(t * 5 + p.f)) * 2 + 0.5, 1.5, p.c); }
       if (v < 0.35) { c.save(); c.globalAlpha = 1 - v / 0.35; rect(c, 0, 0, VW, VH, "#fff7d6"); c.restore(); }

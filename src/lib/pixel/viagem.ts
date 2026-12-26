@@ -278,7 +278,7 @@ export function drawViagem(o: { aero: Aeroporto; tod: TimeOfDay; colors: Cores; 
     glow(c, 86, 108, 18, "#ffe7a8", 0.2);
     cola(c, escada(), 76, 118);
     // balizador com os bastões
-    { const u = Math.floor(t * 2) % 2; person(c, { app: { skin: 3, hair: "curto", hairColor: 0 }, outfit: "jaleco" }, 24, 168, { scale: 1.05, arms: u ? "up" : null }); rect(c, 18.5, 150, 11, 8, "#f97316"); rect(c, 18.5, 153, 11, 1.5, "#fef08a"); for (const sx of [17, 30]) { const yy = u ? 138 : 158; rect(c, sx, yy, 1.5, 6, "#ff7a1a"); glow(c, sx + 0.5, yy + 2, 7, "#ff9d4d", 0.45); } }
+    { const u = Math.floor(t * 2) % 2; person(c, { app: { skin: 3, hair: "curto", hairColor: 0 }, outfit: "jaleco" }, 24, 168, { scale: 1.05, arms: u ? "up" : null }); rect(c, 20, 153.5, 8, 6, "#f97316"); rect(c, 20, 156, 8, 1.5, "#fef08a"); for (const sx of [17, 30]) { const yy = u ? 138 : 158; rect(c, sx, yy, 1.5, 6, "#ff7a1a"); glow(c, sx + 0.5, yy + 2, 7, "#ff9d4d", 0.45); } }
     // o time: desce a escada, pega o pátio e vai para o ônibus
     const lista = o.time.map((p, i) => ({ p, i, d: (z - (SAI - VIAGEM_DESCE) - i * INTERVALO) * VEL })).filter((g) => g.d > 0 && g.d < 206).sort((a, b) => (a.i % 2) - (b.i % 2));
     // sai pela porta (soleira em y 126), anda o patamar e desce os degraus até o pátio (y 152)
@@ -299,7 +299,7 @@ export function drawViagem(o: { aero: Aeroporto; tod: TimeOfDay; colors: Cores; 
     }
     cola(c, onibus(), oni, 116); drawCrest(c, crest, oni + 56, 157, 10); glow(c, oni, 154, 9, "#fde68a", 0.4);
     // fotógrafos na frente
-    for (const [fx, k] of [[176, 0], [214, 1]] as const) { person(c, { app: { skin: k ? 4 : 1, hair: k ? "afro" : "lado", hairColor: 0 }, outfit: k ? "moletom" : "polo" }, fx, 194, { scale: 1.25, back: true, shadow: false }); rect(c, fx - 4, 168, 8, 5, "#1a1424"); if ((Math.floor(t * 7) + k * 5) % 13 === 0 && z > 1.5) { glow(c, fx, 168, 28, "#ffffff", 0.75); rect(c, fx - 2, 165, 4, 4, "#ffffff"); } }
+    for (const [fx, k] of [[176, 0], [214, 1]] as const) { person(c, { app: { skin: k ? 4 : 1, hair: k ? "afro" : "lado", hairColor: 0 }, outfit: k ? "moletom" : "polo" }, fx, 191, { scale: 1.25, back: true, shadow: false }); rect(c, fx - 4, 168, 8, 5, "#1a1424"); if ((Math.floor(t * 7) + k * 5) % 13 === 0 && z > 1.5) { glow(c, fx, 168, 28, "#ffffff", 0.75); rect(c, fx - 2, 165, 4, 4, "#ffffff"); } }
     // faixa de boas-vindas
     const e = ease((z - 0.5) / 0.8); if (e > 0) { const y = -18 + e * 24; rect(c, 50, y, 220, 17, "#0b1222"); rect(c, 51, y + 1, 218, 15, "#12305c"); rect(c, 51, y + 14, 218, 2, colors.p); textOutline(c, `CHEGAMOS: ${aero.cidade} - ${aero.lugar}`, 160, y + 5, "#ffd166", "#0b1222", 1, "center"); }
   };

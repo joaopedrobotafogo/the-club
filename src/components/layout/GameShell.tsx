@@ -92,7 +92,7 @@ export function GameShell({ children }: { children: React.ReactNode }) {
         <div className="flex justify-center px-5 pb-5 pt-6"><Logo /></div>
         <Link href="/jogo/jogador" className="panel mx-4 mb-5 block p-3 transition hover:border-line2">
           <div className="flex items-center gap-3">
-            <PixelPlayer appearance={me.appearance} kit={kit} size={34} shadow={false} goalkeeper={me.position === "GOL"} />
+            <PixelPlayer estilo="novo" appearance={me.appearance} kit={kit} size={34} shadow={false} goalkeeper={me.position === "GOL"} />
             <div className="min-w-0 flex-1">
               <p className="truncate text-[15px] font-bold">{me.nickname}</p>
               <p className="whitespace-nowrap text-xs text-muted">{me.position} • OVR {me.overall} • Nv {me.level}</p>
