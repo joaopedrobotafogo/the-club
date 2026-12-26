@@ -941,13 +941,13 @@
   });
   setInterval(() => { try { if (!fading && !document.getElementById('loading')) conferirBairro(); } catch (_) {} }, 1000);
 
-  function placaDoLote(nome, temCasa) {
-    const t = norm(nome), w = Math.max(52, textW(t) * 2 + 16 <= 136 ? textW(t) * 2 + 16 : textW(t) + 18);
-    const [c, g] = cv(w, 32), m = temCasa ? '#7a4a2a' : '#8a6a48';
-    for (const x of [6, w - 10]) { rect(g, '#5a3a22', x, 18, 4, 13); rect(g, '#7a5230', x, 18, 1, 13); }
-    rect(g, shade(m, -.3), 1, 2, w - 2, 19); rect(g, m, 2, 3, w - 4, 17); rect(g, shade(m, .2), 2, 3, w - 4, 1); for (let y = 8; y < 19; y += 5) rect(g, shade(m, -.12), 3, y, w - 6, 1);
-    letreiro(g, t, w / 2, 5, w - 8, temCasa ? BO : '#fff4d8', '#2a1a0e');
-    outline(c, '#1c1512'); addShadow(c, w / 2, 30, w / 2 - 4, 2); return c;
+  function placaDoLote(nome, temCasa) {   // plaquinha baixa, com a letra pequena do jogo
+    const t = norm(nome), w = Math.max(24, textW(t) + 9);
+    const [c, g] = cv(w, 18), m = temCasa ? '#7a4a2a' : '#8a6a48';
+    for (const x of [4, w - 6]) rect(g, '#5a3a22', x, 11, 2, 6);
+    rect(g, shade(m, -.3), 1, 1, w - 2, 11); rect(g, m, 1, 1, w - 2, 10); rect(g, shade(m, .2), 1, 1, w - 2, 1);
+    ptext(g, t, 5, 4, '#2a1a0e'); ptext(g, t, 5, 3, temCasa ? BO : '#fff4d8');
+    outline(c, '#1c1512'); return c;
   }
   const cercaViva = (w) => { const [c, g] = cv(w, 20); rect(g, '#245c22', 2, 7, w - 4, 11); for (let x = 5; x < w - 3; x += 7) { disc(g, x, 8, 5, '#2f7a34'); disc(g, x - 1, 6, 3, '#46a85a'); } outline(c, '#1c3512'); return c; };
 
@@ -968,7 +968,7 @@
     // terrenos, do portão pra cima: esquerda, direita, esquerda...
     for (let i = 0; i < linhas * 2; i++) {
       const l = lotes[i], esq = i % 2 === 0, y1 = H - 96 - (i >> 1) * P, x0 = esq ? 14 : M + 58, x1 = esq ? M - 58 : W - 14, cx = (x0 + x1) >> 1, base = y1 - 56, beira = esq ? M - 57 : M + 57;
-      S.deco(cercaViva(x1 - x0 - 6), x0 + 3, y1 - P - 10, y1 - P + 8); S.block(x0 + 4, y1 - P - 4, x1 - x0 - 24 + (esq ? 0 : 20), 8);
+      S.deco(cercaViva(x1 - x0 - 6), x0 + 3, y1 - P - 10, y1 - P + 8); S.block(x0 + (esq ? 4 : 12), y1 - P - 4, x1 - x0 - (esq ? 24 : 12), 8);
       S.put(makeLampiao(), esq ? M - 58 : M + 32, y1 - 74, 6); S.light(esq ? M - 45 : M + 45, y1 - 112, 64, '#ffe3a0');
       if (!l) {   // número ímpar de jogadores: vira uma pracinha
         for (const [dx, dy, k] of [[-80, 60, 'round'], [30, 50, 'pine'], [-20, 100, 'round'], [70, 130, 'round']]) S.put(makeTree(dx * 7 + 900, k), cx + dx, y1 - P + dy + 20, 8);
@@ -1002,7 +1002,7 @@
         caminho(Math.min(cx - 8, beira), base + 8, Math.abs(beira - cx) + 8, 14);
       }
       const pl = placaDoLote(l.nome, !!l.casa), px = esq ? M - 62 - pl.width : M + 62;
-      S.deco(pl, px, y1 - 34, y1 - 2); S.block(px + 6, y1 - 8, pl.width - 12, 4);
+      S.deco(pl, px, y1 - 32, y1 - 14); S.rects.push([px + 2, y1 - 20, pl.width - 4, 5]);
       S.act(esq ? M - 54 : M + 54, y1 - 14, 'flavor', { title: '🪧 Terreno de ' + semTag(l.nome), label: 'Ler a placa', r: 26,
         msg: l.casa ? `${l.nome}: ${HOUSES[l.casa].nome}` : l.eu ? 'Seu terreno ainda está vazio. Compre uma casa no app ClubHome do celular!' : `${l.nome} ainda não comprou uma casa` });
     }
