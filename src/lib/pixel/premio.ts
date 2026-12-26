@@ -1,5 +1,5 @@
 // Melhor jogador do campeonato: a letra de ouro da série, a noite de gala com os 3 indicados e a prateleira da sala de troféus.
-import { rect, hp, text, textOutline, textWidth, shade, mix, rng, hashStr, person, glow, lightCone, vignette, layer, tex, floorShadow, SKIN_TONES, mangaDe, RES, type Ctx, type DrawFn, type Person } from "./gfx";
+import { rect, text, textOutline, textWidth, shade, mix, rng, hashStr, person, glow, lightCone, vignette, layer, tex, floorShadow, SKIN_TONES, mangaDe, RES, type Ctx, type DrawFn, type Person } from "./gfx";
 import { drawTrophy, VW, VH, TW, TH, type TrophyKind } from "./vida";
 
 export type Letra = "A" | "B" | "C" | "D";
@@ -41,26 +41,26 @@ function letraOuro(c: Ctx, l: Letra, h: number) {
     }
   });
 }
-/** troféu inteiro no quadro TW x TH: letra sobre a base de mármore preto com placa */
-export function drawLetra(l: Letra): DrawFn {
+/** troféu inteiro no quadro TW x TH (vezes k): letra sobre a base de mármore preto com placa. Pé em y = 54.5 * k, meio em x = 24 * k */
+export function drawLetra(l: Letra, k = 1): DrawFn {
   return (c, t) => {
-    floorShadow(c, 11, 54, 26, 2, 0.35);
-    c.save(); c.translate(24 - 13.5, 18); letraOuro(c, l, 28); c.restore();
-    rect(c, 12, 46.5, 24, 8, LINHA); tex(c, "marble", 12.5, 47, 23, 7, "#2b2735", { size: 5, seed: 4 });
-    rect(c, 12.5, 47, 23, 1, "#5b5470"); rect(c, 16, 49, 16, 3.5, LINHA);
-    for (let x = 16.5; x < 31.5; x += 0.5) rect(c, x, 49.5, 0.5, 2.5, x < 20 ? shade(OURO, 0.4) : x > 28 ? shade(OURO, -0.3) : OURO);
-    const k = (t * 0.6) % 3;
-    if (k < 0.5) { const x = l === "A" ? 23 : 14, y = 22; rect(c, x - 1.5, y, 3.5, 0.5, "#ffffff"); rect(c, x, y - 1.5, 0.5, 3.5, "#ffffff"); }
+    const r = (x: number, y: number, w: number, h: number, col: string) => rect(c, x * k, y * k, w * k, h * k, col);
+    floorShadow(c, 11 * k, 54 * k, 26 * k, 2 * k, 0.35);
+    c.save(); c.translate(10.5 * k, 18 * k + (k - 1)); letraOuro(c, l, 28 * k); c.restore();
+    r(12, 46.5, 24, 8, LINHA); tex(c, "marble", 12.5 * k, 47 * k, 23 * k, 7 * k, "#2b2735", { size: 5, seed: 4 });
+    r(12.5, 47, 23, 1, "#5b5470"); r(16, 49, 16, 3.5, LINHA);
+    for (let x = 16.5; x < 31.5; x += 0.5) r(x, 49.5, 0.5, 2.5, x < 20 ? shade(OURO, 0.4) : x > 28 ? shade(OURO, -0.3) : OURO);
+    if ((t * 0.6) % 3 < 0.5) { const x = l === "A" ? 23 : 14, y = 22; r(x - 1.5, y, 3.5, 0.5, "#ffffff"); r(x, y - 1.5, 0.5, 3.5, "#ffffff"); }
   };
 }
 
 // ------------------------------------------------------------ NOITE DE GALA (cerimônia)
 export type Indicado = { id: string; nome: string; clube: string; cor: string; pessoa: Person; jogos: number; gols: number; assistencias: number; nota: number; craque: number; vencedor: boolean };
-export const GALA = { abre: 1.8, indicados: 3.4, cada: 3.6, suspense: 14.2, revela: 18.4, ergue: 20.6, fim: 22 };
+export const GALA = { abre: 1.8, indicados: 3.4, cada: 3.6, suspense: 14.2, revela: 18.4, ergue: 21.6, fim: 23 };
 
 function terno(p: Person, i: number): Person {
   const serve = p.outfit && /^(terno|smoking)/.test(p.outfit);
-  return { ...p, gk: false, outfit: serve ? p.outfit : ["terno_preto", "terno_azul", "terno_vinho"][i % 3] };
+  return { ...p, gk: false, outfit: serve ? p.outfit : ["smoking", "smoking_veludo", "smoking_vinho"][i % 3] };
 }
 /** corta o texto para caber */
 const cabe = (s: string, max: number, esc = 1) => { let r = s; while (r.length > 1 && textWidth(r, esc) > max) r = r.slice(0, -1); return r; };
@@ -70,34 +70,55 @@ export function drawGala(o: { letra: Letra; ano: number; indicados: Indicado[] }
   const lista = [...o.indicados].sort((a, b) => hashStr(a.id + o.ano) - hashStr(b.id + o.ano)).slice(0, 3).map((x, i) => ({ ...x, pessoa: terno(x.pessoa, i) }));
   const iv = Math.max(0, lista.findIndex((x) => x.vencedor)), venc = lista[iv];
   const vagas = lista.length === 3 ? [82, 160, 238] : lista.length === 2 ? [110, 210] : [160];
-  const trofeu = drawLetra(o.letra);
-  const R = rng(77), papel = Array.from({ length: 120 }, () => ({ x: R() * VW, y: R() * 200, v: 16 + R() * 20, f: R() * 6, c: ["#ffe28a", "#e8b83a", "#fff7d6", "#c9942a"][Math.floor(R() * 4)] }));
-  const lampadas: [number, number][] = [];   // o letreiro do fundo é a letra feita de lâmpadas
-  for (let j = 0; j < 13; j++) for (let i = 0; i < 11; i++) if (naLetra(o.letra, (i + 0.5) / 11, (j + 0.5) / 13)) lampadas.push([i, j]);
+  const trofeu = drawLetra(o.letra), trofeuG = drawLetra(o.letra, 1.5);
+  const R = rng(77), papel = Array.from({ length: 120 }, () => ({ x: R() * VW, y: R() * 200, v: 16 + R() * 20, f: R() * 6, c: ["#fff7d6", "#ffffff", "#ffe28a", "#8a5a12"][Math.floor(R() * 4)] }));
   const chao = 150;
 
-  const cenario = (c: Ctx, t: number, brilho: number) => {
-    layer(c, "gala:fundo", 0, 0, VW, VH, (cc) => {
-      for (let y = 0; y < 118; y++) rect(cc, 0, y, VW, 1, mix("#0d1330", "#27204f", y / 118));
-      for (let x = 0; x < VW; x += 20) { rect(cc, x, 0, 1, 118, "#0a0e24"); rect(cc, x + 1, 0, 1, 118, "#31295e"); }
-      tex(cc, "wood", 0, 118, VW, VH - 118, "#3a2233", { size: 6, seed: 3 });
-      rect(cc, 0, 118, VW, 1, "#d9a02c"); rect(cc, 0, 119, VW, 1, "#5a3a1a");
-      for (let y = 120; y < VH; y++) { const m = 34 + (y - 120) * 0.75; rect(cc, 160 - m, y, m * 2, 1, y % 6 === 0 ? "#123f7a" : "#17498c"); rect(cc, 160 - m, y, 1.5, 1, "#e8b83a"); rect(cc, 160 + m - 1.5, y, 1.5, 1, "#e8b83a"); }   // tapete azul
+  /** telão de LED dourado, com a letra da série apagadinha no meio; acende do centro pras pontas (k de 0 a 1) */
+  const telao = (c: Ctx, k: number, perto: boolean) => {
+    const alt = perto ? VH : 112;
+    layer(c, `gala:telao:${o.letra}:${perto}`, 0, 0, VW, alt, (cc) => {
+      const lh = perto ? 150 : 92, lw = lh * 0.86, ly = perto ? 6 : 10;
+      for (let y = 0; y < alt; y += 2) for (let x = 0; x < VW; x += 2) {
+        const d = Math.min(1, Math.hypot((x - 160) / 210, (y - alt * 0.42) / (alt * 0.95))), onda = Math.sin(x * 0.035 + y * 0.02) * 0.06;
+        const letra = naLetra(o.letra, (x - 160 + lw / 2) / lw, (y - ly) / lh);
+        const col = mix(letra ? "#d99f22" : "#f2c14a", "#6b430c", clamp01(d + onda));
+        rect(cc, x, y, 2, 2, col); rect(cc, x + 1.5, y, 0.5, 2, shade(col, -0.16)); rect(cc, x, y + 1.5, 2, 0.5, shade(col, -0.16));   // pontinhos do LED
+      }
     });
-    lampadas.forEach(([i, j], k) => {
-      const on = brilho > 0 && (Math.floor(t * 5) + k * 7) % 9 !== 0, x = 160 - 38 + i * 7, y = 25 + j * 7;
-      rect(c, x, y, 5, 5, "#120d22"); rect(c, x + 1, y + 1, 3, 3, on ? "#ffd766" : "#5b4a2a"); if (on) hp(c, x + 1.5, y + 1.5, "#ffffff");
-    });
-    if (brilho > 0) glow(c, 160, 70, 74, "#ffd166", 0.16 * brilho);
+    if (k < 1) { const a = 160 * ease(k); rect(c, 0, 0, 160 - a, alt, "#07060d"); rect(c, 160 + a, 0, 160 - a, alt, "#07060d"); }
   };
-  const cortina = (c: Ctx, k: number) => {   // k: 0 fechada, 1 aberta
-    const larg = 160 - 149 * ease(k);
-    for (const lado of [0, 1]) for (let x = 0; x < larg; x += 1) {
-      const dobra = Math.sin((x / larg) * Math.PI * (larg > 60 ? 9 : 1.5)), col = mix("#4a0d22", "#a11d3f", (dobra + 1) / 2);
-      rect(c, lado ? VW - 1 - x : x, 0, 1, 146, col);
-      rect(c, lado ? VW - 1 - x : x, 143, 1, 3, "#d9a02c");
+  /** fachos de luz branca-azulada cruzando o palco */
+  const fachos = (c: Ctx, t: number, ate: number, forca: number) => {
+    for (const [x0, x1, f] of [[18, 92, 0], [74, 22, 2], [250, 300, 1], [306, 226, 3]] as const) {
+      const bal = Math.sin(t * 0.5 + f * 1.7) * 12;
+      c.save(); c.fillStyle = "#dfe9ff";
+      for (let k = 0; k < 3; k++) { const m = 13 - k * 4; c.globalAlpha = forca * (0.07 + k * 0.04); c.beginPath(); c.moveTo(x0 - 1.5, 0); c.lineTo(x0 + 1.5, 0); c.lineTo(x1 + bal + m, ate); c.lineTo(x1 + bal - m, ate); c.fill(); }
+      c.restore();
     }
-    for (let x = 0; x < VW; x += 1) { const b = 15 + Math.abs(Math.sin((x / VW) * Math.PI * 7)) * 7; rect(c, x, 0, 1, b, mix("#5c1029", "#8e1a38", Math.abs(Math.sin(x * 0.22)))); rect(c, x, b, 1, 1.5, "#e8b83a"); }
+  };
+  const cenario = (c: Ctx, t: number, acende: number) => {
+    telao(c, acende, false);
+    layer(c, "gala:palco", 0, 112, VW, VH - 112, (cc) => {
+      rect(cc, 0, 112, VW, 9, "#4a3413"); rect(cc, 0, 112, VW, 1, "#a87b26"); rect(cc, 0, 120, VW, 1, "#120c06");
+      for (let y = 121; y < VH; y++) { rect(cc, 0, y, VW, 1, mix("#1c1820", "#08070c", (y - 121) / 50)); const m = 70 - (y - 121) * 0.6; if (y % 3 === 0) rect(cc, 160 - m, y, m * 2, 1, mix("#4a3413", "#0d0b12", (y - 121) / 45)); }   // reflexo dourado no piso
+    });
+    if (acende > 0.6) fachos(c, t, 150, 1);
+  };
+  /** púlpito preto com dois microfones, a marca e, do lado, o suporte do troféu */
+  const pulpito = (c: Ctx, noSuporte: boolean, t: number) => {
+    for (const x of [144, 168]) {   // microfones
+      rect(c, x - 1.5, 124, 3, 24, "#07070b"); rect(c, x - 0.5, 124, 1, 24, "#9aa1b3");
+      rect(c, x - 3, 114, 6, 11, "#07070b"); rect(c, x - 2, 115, 4, 8, "#3f4350"); rect(c, x - 2, 115, 1, 7, "#8b92a5"); rect(c, x - 2, 122, 4, 1, "#c9a03a");
+    }
+    rect(c, 232, 149, 62, 31, LINHA); rect(c, 233, 150, 60, 30, "#121118"); rect(c, 233, 150, 60, 1, "#a87b26"); rect(c, 233, 151, 60, 1, "#2c2a36");
+    if (noSuporte) { glow(c, 263, 118, 34, "#ffe9a8", 0.45); c.save(); c.translate(263 - 36, 151 - 81.75); trofeuG(c, t, 0); c.restore(); }
+    for (let x = 70; x < 238; x++) {   // frente curva, em dois painéis
+      const d = Math.abs(x - 154) / 84, y0 = 145 + d * d * 4, junta = x === 111 || x === 112;
+      rect(c, x, y0 - 1, 1, 1, "#a87b26"); rect(c, x, y0, 1, VH - y0, junta ? "#050509" : x < 111 ? mix("#1c1b25", "#0c0b11", d) : mix("#201f2a", "#0b0a10", d)); rect(c, x, y0, 1, 1, "#3b3947");
+    }
+    rect(c, 76, 153, 2, 27, "#dfe4f2"); rect(c, 113, 150, 0.5, 30, "#3b3947");
+    text(c, "THE CLUB", 174, 154, "#ffffff", 2, "center"); text(c, "MELHOR DA SERIE " + o.letra, 174, 169, "#e8b83a", 1, "center");
   };
   const plateia = (c: Ctx, t: number, palmas: boolean) => {
     for (let i = 0; i < 23; i++) {
@@ -113,12 +134,12 @@ export function drawGala(o: { letra: Letra; ano: number; indicados: Indicado[] }
     if (!venc) { rect(c, 0, 0, VW, VH, "#0b0916"); return; }
     const G = GALA, n = Math.min(lista.length - 1, Math.floor((t - G.indicados) / G.cada));
     const fimInd = G.indicados + G.cada * lista.length;
-    cenario(c, t, t > G.abre ? 1 : 0);
+    if (t < G.revela) cenario(c, t, (t - G.abre + 0.9) / 1.2);
 
     if (t >= G.indicados && t < fimInd) {   // ------ um indicado por vez, com os números do ano
       const p = lista[n], k = t - G.indicados - n * G.cada, entra = ease(k / 0.7), sai = ease((k - (G.cada - 0.35)) / 0.35);
       const x = 78 - (1 - entra) * 120 - sai * 130;
-      tintar(c, 0.45); lightCone(c, 78, 0, 18, 92, 166, "#fff3c9", 0.16);
+      tintar(c, 0.12); lightCone(c, 78, 0, 18, 92, 166, "#fff3c9", 0.16);
       person(c, p.pessoa, x, 162, { scale: 4, pose: entra < 0.95 && k < 0.7 ? "run" : undefined, frame: t * 9 });
       const px = 142 + (1 - ease((k - 0.25) / 0.6)) * 190 + sai * 190;
       rect(c, px - 1, 33, 168, 112, "#e8b83a"); rect(c, px, 34, 166, 110, "#120e24"); rect(c, px, 34, 4, 110, p.cor);
@@ -131,57 +152,61 @@ export function drawGala(o: { letra: Letra; ano: number; indicados: Indicado[] }
         c.save(); c.globalAlpha = on; rect(c, bx, by, 71, 27, "#1f1838"); rect(c, bx, by, 71, 1, "#3c3166");
         text(c, String(v), bx + 6, by + 4, "#ffd766", 2); text(c, nome, bx + 6, by + 18, "#a9b4d6"); c.restore();
       });
-    } else if (t >= fimInd) {   // ------ os três no palco, suspense, revelação e a letra de ouro
-      const rev = t >= G.revela, passo = ease((t - G.revela - 0.5) / 1.1), ergue = ease((t - G.ergue) / 0.9);
-      const alvo = rev ? iv : Math.floor((t - fimInd) * (t > G.revela - 1.6 ? 7 : 3)) % lista.length;
-      const apagao = !rev && t > G.revela - 0.5;
-      tintar(c, apagao ? 0.9 : rev && t < G.revela + 1 ? 0.55 : 0.32);
-      const xv = vagas[iv] + (160 - vagas[iv]) * passo;
-      if (!apagao) lightCone(c, rev ? xv : vagas[alvo], 0, 14, 64, 156, "#fff3c9", rev ? 0.2 : 0.15);
-      lista.forEach((p, i) => {
-        if (i === iv) return;
-        const fora = lista.length > 1 ? (vagas[i] < 160 || (vagas[i] === 160 && iv === 2) ? -1 : 1) : 0;   // abre espaço pro vencedor
-        const x = vagas[i] + (vagas[i] === 160 ? fora * 62 : fora * 8) * passo;
-        const bate = rev && t > G.revela + 0.6 && Math.floor(t * 7 + i) % 2 === 0;
-        c.save(); if (apagao) c.globalAlpha = 0.25; person(c, p.pessoa, x, chao, { scale: 2.4, flip: x > 160, bob: bate ? 1 : 0 }); c.restore();
-      });
-      const pulo = ergue >= 1 ? Math.max(0, Math.sin(t * 6)) * 2 : 0;
-      if (ergue > 0) glow(c, 160, 52, 60 + Math.sin(t * 5) * 4, "#ffd166", 0.4 * ergue);
-      c.save(); if (apagao) c.globalAlpha = 0.25;
-      person(c, venc.pessoa, xv, chao + 4 * passo, { scale: 2.6, bob: pulo, arms: ergue > 0.25 ? "up" : null, pose: passo > 0 && passo < 0.97 && Math.abs(160 - vagas[iv]) > 1 ? "run" : undefined, frame: t * 9 });
-      c.restore();
-      if (t > G.revela + 1.2) {   // a letra sobe do palco num pedestal de luz e vai pra mão do vencedor
-        const chega = ease((t - G.revela - 1.2) / 0.9), base = 158 - chega * 36 - ergue * 27 - pulo;
-        c.save(); c.beginPath(); c.rect(0, 0, VW, 162); c.clip(); c.translate(160 - 24, base - TH + 2); trofeu(c, t, 0); c.restore();
-        if (ergue > 0.25) {
-          const sk = SKIN_TONES[venc.pessoa.app?.skin ?? 1] ?? SKIN_TONES[1], manga = mangaDe(venc.pessoa) ?? { cor: sk, punho: sk };
-          const braco = Math.max(8, 113 - pulo - base + 5);
-          for (const s of [-1, 1]) { const x = 160 + s * 12.5; rect(c, x - 3.5, base - 5, 7, braco, LINHA);
-            for (let k = 0; k < braco - 1; k++) { const col = k < 5 ? sk : k === 5 ? manga.punho : manga.cor; rect(c, x - 2.5, base - 4 + k, 5, 1, col); rect(c, x - 2.5, base - 4 + k, 1, 1, shade(col, 0.15)); rect(c, x + 1.5, base - 4 + k, 1, 1, shade(col, -0.18)); }
-          }
-        }
-      }
-      if (!rev) {   // envelope
+    } else if (t >= fimInd && t < G.revela) {   // ------ os três no palco, suspense
+      const alvo = Math.floor((t - fimInd) * (t > G.revela - 1.6 ? 7 : 3)) % lista.length, apagao = t > G.revela - 0.5;
+      tintar(c, 0.12);
+      rect(c, 286, 128, 28, 24, LINHA); rect(c, 287, 129, 26, 23, "#15141c"); rect(c, 287, 129, 26, 1, "#a87b26");   // o troféu esperando
+      glow(c, 300, 104, 22, "#ffe9a8", 0.4); c.save(); c.translate(276, 129.5 - 54.5); trofeu(c, t, 0); c.restore();
+      if (!apagao) lightCone(c, vagas[alvo], 0, 14, 64, 156, "#fff3c9", 0.2);
+      lista.forEach((p, i) => person(c, p.pessoa, vagas[i], chao, { scale: 2.4, flip: vagas[i] > 160 }));
+      {   // envelope
         const abre = ease((t - G.revela + 1.4) / 0.8), y = 132 + (1 - ease((t - fimInd) / 0.6)) * 60;
         faixa(c, 24, 25); text(c, "E O MELHOR DA SERIE " + o.letra + " E...", 160, 32, "#ffffff", 2, "center");
-        if (!apagao) {
+        if (apagao) tintar(c, 0.92);
+        else {
           rect(c, 131, y - 1 - abre * 12, 58, 30, LINHA); rect(c, 132, y - abre * 12, 56, 28, "#fffaf0"); text(c, "?", 161, y + 3 - abre * 12, "#c9942a", 2, "center");
           rect(c, 127, y + 5, 66, 38, LINHA); rect(c, 128, y + 6, 64, 36, "#e8cf93"); for (let k = 0; k < 16; k++) { rect(c, 128 + k * 2, y + 6 + k, 2, 1, "#b08a3e"); rect(c, 190 - k * 2, y + 6 + k, 2, 1, "#b08a3e"); }
           rect(c, 156, y + 18, 8, 8, "#a11d3f"); rect(c, 157, y + 19, 3, 2, "#dd4a70"); text(c, o.letra, 160.5, y + 20, "#ffe28a", 1, "center");
         }
       }
-      if (t > G.revela + 1) for (const p of papel) { const y = (p.y + (t - G.revela) * p.v) % 200 - 12; if (t < G.revela + 6 && y > (t - G.revela - 1) * 60) continue; rect(c, p.x + Math.sin(t * 2 + p.f) * 4, y, Math.abs(Math.sin(t * 5 + p.f)) * 2 + 0.5, 1.5, p.c); }
-      if (rev && t < G.revela + 0.35) { c.save(); c.globalAlpha = 1 - (t - G.revela) / 0.35; rect(c, 0, 0, VW, VH, "#fff7d6"); c.restore(); }
+    } else if (t >= G.revela) {   // ------ close: o vencedor vibra no púlpito e depois ergue a letra de ouro
+      const v = t - G.revela, ergue = ease((t - G.ergue) / 0.8), vibra = ergue <= 0, pulo = vibra ? Math.abs(Math.sin(v * 9)) * 2.5 : ergue >= 1 ? Math.max(0, Math.sin(t * 6)) * 2 : 0;
+      telao(c, 1, true); fachos(c, t, 180, 1.5);
+      let lado = 0;
+      lista.forEach((p, i) => { if (i === iv) return; const x = lado++ ? 305 : 15; person(c, p.pessoa, x, 176, { scale: 3.5, flip: x > 160, bob: Math.floor(t * 7 + i) % 2 }); });
+      c.save(); c.globalAlpha = 0.045; for (let k = 1; k <= 14; k++) { rect(c, 0, 0, k * 5, VH, "#120b04"); rect(c, VW - k * 5, 0, k * 5, VH, "#120b04"); } c.restore();
+      const X = 156, pe = 192, P = 3, topo = pe - 47 * P - pulo;   // P = tamanho de cada ponto do boneco
+      person(c, venc.pessoa, X, pe, { scale: 6, bob: pulo, shadow: false, arms: vibra ? null : "up" });
+      const sk = SKIN_TONES[venc.pessoa.app?.skin ?? 1] ?? SKIN_TONES[1], manga = mangaDe(venc.pessoa) ?? { cor: sk, punho: sk };
+      const by = topo + 6 + (1 - ergue) * 60;   // pé do troféu na mão
+      if (vibra) for (const s of [-1, 1]) {   // punhos cerrados na frente do peito
+        const fx = X + s * 21, fy = topo + 27 * P;
+        for (let k = 0; k < 9; k++) { const x = fx + s * k * 1.5, y = fy + 7 + k * 1.5; rect(c, x - 7, y, 14, 7, k === 0 ? manga.punho : shade(manga.cor, s < 0 ? 0.1 : -0.05)); rect(c, x + (s < 0 ? -8 : 7), y, 1, 7, LINHA); }
+        rect(c, fx - 8, fy - 7, 16, 15, LINHA); rect(c, fx - 7, fy - 6, 14, 13, sk); rect(c, fx - 7, fy - 6, 14, 2, shade(sk, 0.15));
+        for (let k = 0; k < 3; k++) rect(c, fx - 4 + k * 4, fy - 3, 1, 7, shade(sk, -0.28)); rect(c, fx - 7, fy + 5, 14, 2, shade(sk, -0.2));
+      } else {
+        glow(c, X, by - 30, 60 + Math.sin(t * 5) * 4, "#fff3c0", 0.5 * ergue);
+        c.save(); c.translate(X - 36, by - 81.75); trofeuG(c, t, 0); c.restore();
+        const y1 = topo + 15 * P, y0 = Math.min(by - 9, y1 - 12);
+        for (const s of [-1, 1]) for (let y = y0; y < y1; y++) {
+          const k = (y - y0) / (y1 - y0), x = X + s * (20 + 8.5 * k), col = y < y0 + 12 ? sk : y < y0 + 15 ? manga.punho : manga.cor;
+          if (y === y0) { rect(c, x - 7.5, y, 15, 1, LINHA); continue; }
+          rect(c, x - 7.5, y, 15, 1, LINHA); rect(c, x - 6.5, y, 13, 1, col); rect(c, x - 6.5, y, 3, 1, shade(col, 0.15)); rect(c, x + 3.5, y, 3, 1, shade(col, -0.18));
+        }
+      }
+      if (vibra || Math.floor(t) % 3 === 0) { const bx = X - 6, my = topo + 18 * P - 1; rect(c, bx, my - 1, 12, 9, LINHA); rect(c, bx + 1, my, 10, 7, "#6e1420"); rect(c, bx + 2, my, 8, 2, "#ffffff"); rect(c, bx + 3, my + 5, 6, 2, "#d8576a"); }   // grito
+      pulpito(c, vibra, t);
+      for (const p of papel) { const y = (p.y + v * p.v) % 200 - 12; if (v < 5 && y > (v - 0.3) * 60) continue; rect(c, p.x + Math.sin(t * 2 + p.f) * 4, y, Math.abs(Math.sin(t * 5 + p.f)) * 2 + 0.5, 1.5, p.c); }
+      if (v < 0.35) { c.save(); c.globalAlpha = 1 - v / 0.35; rect(c, 0, 0, VW, VH, "#fff7d6"); c.restore(); }
     }
-    plateia(c, t, t > G.revela + 0.4 || (t > G.abre && t < G.indicados));
-    cortina(c, (t - G.abre) / 1.4);
+    if (t < G.revela) plateia(c, t, t > G.abre && t < G.indicados);
     if (t < G.indicados) {   // ------ abertura
       const some = 1 - ease((t - G.abre - 0.9) / 0.5);
       if (some > 0) {
         c.save(); c.globalAlpha = some * ease(t / 0.6);
         for (const s of [-1, 1]) lightCone(c, 160 + s * 90, 0, 8, 60, 150, "#fff3c9", 0.12);
-        textOutline(c, "NOITE DE GALA", 160, 62, "#ffd766", LINHA, 4, "center");
-        textOutline(c, "MELHOR JOGADOR DA SERIE " + o.letra, 160, 92, "#ffffff", LINHA, 2, "center"); textOutline(c, String(o.ano), 160, 108, "#ffd766", LINHA, 2, "center");
+        textOutline(c, "NOITE DE GALA", 160, 42, "#ffffff", LINHA, 4, "center");
+        textOutline(c, "MELHOR JOGADOR DA SERIE " + o.letra, 160, 72, "#ffe9a8", LINHA, 2, "center"); textOutline(c, String(o.ano), 160, 88, "#ffe9a8", LINHA, 2, "center");
         c.restore();
       }
     }
