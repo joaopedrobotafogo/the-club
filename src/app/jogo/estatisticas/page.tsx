@@ -75,8 +75,8 @@ export default function Estatisticas() {
         if (div) s = s.eq("clubs.division_id", div);
         return s.order(col, { ascending: false }).limit(10);
       };
-      Promise.all([q("gols"), q("assistencias"), q("defesas"), q("nota", 3), q("mvps")]).then(([g, a, d, n, v]) => {
-        if (vivo) setTop({ gols: (g.data as unknown as SRow[]) ?? [], assistencias: (a.data as unknown as SRow[]) ?? [], defesas: (d.data as unknown as SRow[]) ?? [], nota: (n.data as unknown as SRow[]) ?? [], mvps: (v.data as unknown as SRow[]) ?? [] });
+      Promise.all([q("gols"), q("assistencias"), q("nota", 3), q("mvps")]).then(([g, a, n, v]) => {
+        if (vivo) setTop({ gols: (g.data as unknown as SRow[]) ?? [], assistencias: (a.data as unknown as SRow[]) ?? [], nota: (n.data as unknown as SRow[]) ?? [], mvps: (v.data as unknown as SRow[]) ?? [] });
       });
     }
     return () => { vivo = false; };
@@ -85,12 +85,11 @@ export default function Estatisticas() {
   return (
     <div className="space-y-5">
       <PageTitle title="Estatísticas" sub={`${division ? `${division.name} • ` : ""}Temporada ${season?.year ?? ""}`} />
-      <div className="grid gap-5 lg:grid-cols-3">
+      <div className="grid gap-5 lg:grid-cols-2">
         <Rank title="Artilharia" rows={top.gols} col="gols" />
         <Rank title="Assistências" rows={top.assistencias} col="assistencias" />
         <Rank title="Craque do jogo" rows={top.mvps} col="mvps" />
         <Rank title="Melhor nota (3+ jogos)" rows={top.nota} col="nota" fmt={(v) => v.toFixed(1)} />
-        <Rank title="Defesas" rows={top.defesas} col="defesas" />
       </div>
       <div className="grid gap-5 lg:grid-cols-2">
         <section className="panel p-5"><h2 className="font-pixel mb-3 text-xl">Jogadores da turma</h2><List rows={humans} /></section>
