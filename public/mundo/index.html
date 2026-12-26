@@ -1002,7 +1002,7 @@ function buildWorld(){
  lights.push({x:25*TS+8,y:21*TS,r:84,col:'#9fe0ff'});
  const poe=(spr,tx,ty,w,h)=>{placeSprite(spr,tx*TS+(w*TS-spr.width>>1),ty*TS+15,{});if(h)setSolid(tx,ty-h+1,w,h);reserve(tx,ty-(h||1)+1,w,h||1)};
  for(const[x,y]of[[10,23],[15,23],[35,19],[34,23],[40,23],[40,19],[20,26],[28,12],[21,30]])poe(makeBancoPraca(),x,y,2,1);
- for(const[x,y]of[[23,13],[27,16],[23,29],[27,29],[13,23],[18,24],[33,19],[33,23],[39,19],[39,23],[9,23],[42,23]]){poe(makeLampiao(),x,y,1,1);lights.push({x:x*TS+8,y:y*TS-22,r:50,col:'#ffe3a0'})}
+ for(const[x,y]of[[23,13],[27,16],[23,29],[27,29],[13,23],[17,23],[33,19],[33,23],[39,19],[39,23],[9,23],[42,23]]){poe(makeLampiao(),x,y,1,1);lights.push({x:x*TS+8,y:y*TS-22,r:50,col:'#ffe3a0'})}
  for(const y of[9,32]){const a=makePortico();placeSprite(a,23*TS,y*TS+15,{});setSolid(23,y,1,1);setSolid(27,y,1,1);lights.push({x:25*TS+8,y:y*TS-26,r:46,col:'#ffd98a'})}
  {const c=makeCoreto();placeSprite(c,38*TS-(c.width>>1),30*TS+15,{});setSolid(35,28,6,3);lights.push({x:38*TS,y:28*TS,r:66,col:'#ffd98a'})}
  {const c=makeEstatua();placeSprite(c,38*TS-(c.width>>1),14*TS+15,{});setSolid(37,13,2,2);lights.push({x:38*TS,y:12*TS,r:46,col:'#ffe9b0'})}
