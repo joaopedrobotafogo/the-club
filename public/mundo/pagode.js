@@ -44,11 +44,10 @@ function makePagode() {
       for (let i = 0; i < 10; i++) { rect(g, i % 2 ? '#3f9a45' : '#2f7a34', x - 4 + i * 2 + (i > 4 ? 1 : 0), 70 + (i % 3 ? 0 : 1), 2, 3); if (i % 2) rect(g, ['#ff6b6b', '#ffd166', '#ff9ecb'][i % 3], x - 4 + i * 2, 69, 2, 2); }
     }
     lousaPZ(g, 40, 56, 'HOJE', 'SAMBA', '#ffd166'); lousaPZ(g, 125, 56, 'CHOPP', 'GELADO', '#8fe0ff');
-    // porta aberta: dá pra ver o balcão e o pessoal lá dentro
+    // porta aberta: dá pra ver o balcão lá dentro
     rect(g, PZ.escura, 70, 58, 52, 42); rect(g, '#8a5a34', 70, 58, 52, 1);
     rect(g, lit ? '#ffcc66' : '#5a351c', 74, 60, 44, 38); rect(g, lit ? '#e0a044' : '#442714', 74, 82, 44, 16);
     for (let i = 0; i < 9; i++) rect(g, ['#3f8f4f', '#a8642c', '#d9c48a'][i % 3], 78 + i * 4, 70, 2, 4); rect(g, lit ? '#8a5228' : '#331c0e', 76, 74, 40, 1);
-    for (const [x, h, c] of [[80, 17, '#c0392b'], [90, 15, '#e8e2d4'], [101, 18, '#2f6f9f'], [110, 16, '#d8a52c']]) { const m = lit ? 0 : -.35; disc(g, x + 2, 98 - h, 2, shade('#5a3a26', m)); rect(g, shade(c, m), x, 101 - h, 6, h - 3); }
     for (const x of [70, 111]) { rect(g, '#8a5a34', x + 1, 78, 10, 16); for (let y = 80; y < 93; y += 2) rect(g, '#653f22', x + 2, y, 8, 1); }   // portinhas de vaivém
     rect(g, '#c9a46a', 68, 97, 56, 3); rect(g, '#e3c48c', 68, 97, 56, 1);
     // toldo listrado

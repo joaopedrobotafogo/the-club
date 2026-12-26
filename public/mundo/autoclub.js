@@ -29,7 +29,6 @@ function emblemaAC(g, cx, cy, r) {   // volante estilizado
 const AC_PORTA = 208;   // centro da porta dentro do desenho da fachada (272 de largura)
 function makeAutoClub() {
   return dayNight(272, 150, (g, lit) => {
-    const gente = (x, by, c) => { rect(g, '#2a2f3a', x + 1, by - 5, 1, 5); rect(g, '#2a2f3a', x + 3, by - 5, 1, 5); rect(g, c, x, by - 12, 5, 7); rect(g, '#c68642', x + 1, by - 16, 3, 4); rect(g, '#241a14', x + 1, by - 17, 3, 2); };
     const planta = (x, by) => { rect(g, '#f4f6f8', x, by - 5, 6, 5); for (const [a, b, h] of [[0, 9, 6], [2, 13, 9], [4, 10, 7]]) rect(g, a === 2 ? '#3c9a4c' : '#2c7d3e', x + a, by - 4 - b, 2, h); };
     // ---- dentro: aparece pelo vidro ----
     const parede = lit ? '#fff0cf' : '#c4d4e0', fundo = lit ? '#f2dcae' : '#a9bdcd';
@@ -39,12 +38,12 @@ function makeAutoClub() {
     // andar de cima: carros e mesa de vendas
     rect(g, lit ? '#d9c08c' : '#8fa3b4', 4, 84, 172, 4);
     carroDeLado(g, 14, 84, '#f2c81e', 'sport'); carroDeLado(g, 116, 84, '#15171c', 'suv');
-    rect(g, '#ffffff', 76, 76, 26, 2); rect(g, '#5d6876', 78, 78, 2, 6); rect(g, '#5d6876', 98, 78, 2, 6); rect(g, '#1c2430', 86, 70, 9, 6); gente(80, 84, AC.azul2); planta(106, 84);
+    rect(g, '#ffffff', 76, 76, 26, 2); rect(g, '#5d6876', 78, 78, 2, 6); rect(g, '#5d6876', 98, 78, 2, 6); rect(g, '#1c2430', 86, 70, 9, 6); planta(106, 84);
     rect(g, '#f7fafc', 4, 88, 172, 5); rect(g, '#aab6c2', 4, 92, 172, 1);   // laje
     // térreo: piso polido e os carros da vitrine
     rect(g, lit ? '#e9cf98' : '#dfe8ef', 4, 129, 264, 13); rect(g, lit ? '#fff4d8' : '#f6fafc', 4, 129, 264, 1);
     carroDeLado(g, 10, 137, '#d9242b', 'sport'); carroDeLado(g, 66, 137, '#f97316', 'suv'); carroDeLado(g, 121, 137, '#2563d8', 'sedan');
-    gente(60, 131, '#2b2f3a'); planta(246, 138); planta(258, 138); gente(250, 131, '#e9edf2');
+    planta(246, 138); planta(258, 138);
     // ---- vidro: tom, reflexos do céu e montantes finos ----
     rect(g, lit ? 'rgba(255,214,130,.10)' : 'rgba(96,170,216,.24)', 4, 46, 264, 96);
     if (!lit) rect(g, 'rgba(214,240,255,.22)', 4, 46, 264, 16);

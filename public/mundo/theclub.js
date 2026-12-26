@@ -176,8 +176,14 @@
   addEventListener('blur', soltarControles);
   addEventListener('pagehide', soltarControles);
   document.addEventListener('visibilitychange', () => { if (document.hidden) soltarControles(); });
-  document.addEventListener('pointerleave', soltarControles);
-  addEventListener('pointercancel', soltarControles);
+  // no toque, levantar qualquer dedo conta como "sair": só o dedo do direcional solta o direcional (USAR e CORRER cuidam do próprio dedo)
+  const soltarPonteiro = (e) => {
+    if (e.pointerType !== 'touch') { soltarControles(); return; }
+    if (e.pointerId !== joy.id) return;
+    joy.on = false; joy.x = 0; joy.y = 0; const st = $('stick'); if (st) st.style.display = 'none';
+  };
+  document.addEventListener('pointerleave', soltarPonteiro);
+  addEventListener('pointercancel', soltarPonteiro);
   document.addEventListener('fullscreenchange', soltarControles);
 
   // ---------------- lugares: manhã e noite contam no The Club ----------------
@@ -1074,7 +1080,7 @@
   function fazGuarita() {
     return dayNight(34, 40, (g, lit) => {
       rect(g, '#f2c94c', 0, 0, 34, 9); rect(g, '#5a2a8a', 2, 9, 30, 31); rect(g, lit ? '#ffe9a0' : '#8fd0f0', 6, 13, 22, 12);
-      disc(g, 17, 20, 4, '#e0a96a'); rect(g, '#111', 12, 24, 10, 2); rect(g, '#3a1a5a', 2, 28, 30, 3);
+      rect(g, '#3a1a5a', 2, 28, 30, 3);
       ptext(g, 'VALET', 17 - textW('VALET') / 2, 2, '#2a1040'); ptext(g, 'R$', 17 - textW('R$') / 2, 33, '#f2c94c');
     });
   }

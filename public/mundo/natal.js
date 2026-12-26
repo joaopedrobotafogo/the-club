@@ -66,7 +66,7 @@
     const novo = function (v) { const c = f(v); for (const alvo of [c, c.night]) { if (!alvo) continue; const g = alvo.getContext('2d'); for (let k = 0; k < 14; k += 2) rect(g, k % 4 ? '#2fa35a' : '#e23b3b', x + (k / 2 % 3), y + 6 + k, 2, 2); rect(g, '#e23b3b', x - 3, y, 3, 4); rect(g, '#e23b3b', x + 3, y, 3, 4); rect(g, '#ffd23f', x, y + 1, 3, 3); } return c; };
     if (nome === 'makeLamp') makeLamp = novo; else makeLampiao = novo;
   }
-  makeUmbrella = () => cv(1, 1)[0];   // ninguém abre guarda-sol na neve
+  makeBarracaPR = makeMesaPR = () => null;   // ninguém abre guarda-sol na neve
 
   function arvoreGigante(q) {
     const [c, g] = cv(96, 138), X = 48; rect(g, '#5a3a22', X - 5, 112, 10, 14); rect(g, '#7a5230', X - 5, 112, 3, 14);
