@@ -1559,6 +1559,25 @@
   const antesDoTurno = updatePlayer;
   updatePlayer = function (dt) { turnoDaCidade(dt); antesDoTurno(dt); };
 
+  // ---------------- sala de troféus: botão que aparece dentro da sua casa ----------------
+  const bTrof = document.createElement('button');
+  bTrof.id = 'bTrof'; bTrof.type = 'button'; bTrof.className = 'btn gold hidden';
+  bTrof.innerHTML = '<i>🏆</i><span>Sala de troféus</span><kbd>T</kbd>';
+  $('topR').insertBefore(bTrof, $('bInv'));
+  const naMinhaCasa = () => !!(INT && INT.isHouse);
+  function abrirTrofeus() {
+    if (!naMinhaCasa() || fading) return;
+    closeAll(); keys.clear();
+    if (TOP) TOP.postMessage({ type: 'theclub:trofeus' }, location.origin); else toast('A sala de troféus abre dentro do The Club');
+  }
+  bTrof.onclick = () => { bTrof.blur(); abrirTrofeus(); };
+  const antesDosTrofeus = uiInterior;
+  uiInterior = function () { antesDosTrofeus(); bTrof.classList.toggle('hidden', !naMinhaCasa()); };
+  addEventListener('keydown', (e) => {
+    if (e.code !== 'KeyT' || e.repeat || MG || menuOpen() || PH.open || /^(INPUT|TEXTAREA)$/.test(e.target.tagName || '')) return;
+    abrirTrofeus();
+  });
+
   // ---------------- relógio em tempo real: começa às 08h quando o dia passa e para às 23h59 ----------------
   // Quem já fez a coisa do dia vai pras 18h numa transição de 5 s, só pra si. Sem o banco vale o relógio antigo.
   let relogio = null, mostrado = 8, pressa = 0;

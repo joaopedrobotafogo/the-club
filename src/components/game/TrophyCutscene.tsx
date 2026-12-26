@@ -51,7 +51,7 @@ export function TrophyCutscene({ title, kind, colors, tag, crest, me, mates, onC
 }
 
 /** fica de olho nos troféus do seu clube e mostra a cena quando chega um novo */
-export function TrophyWatcher() {
+export function TrophyWatcher({ onCena }: { onCena?: (aberta: boolean) => void }) {
   const { me, club, kits } = useGame();
   const [show, setShow] = useState<{ id: string; title: string } | null>(null);
   const key = me ? `trofeus_vistos_${me.id}` : null;
@@ -69,6 +69,8 @@ export function TrophyWatcher() {
     });
     return () => { alive = false; };
   }, [club, key]);
+
+  useEffect(() => { onCena?.(!!show); }, [show, onCena]);   // a premiação espera esta cena acabar
 
   const kit = homeKit(kits);
   const mePerson = useMemo<Person | null>(() => (me ? { app: me.appearance, kit } : null), [me, kit]);

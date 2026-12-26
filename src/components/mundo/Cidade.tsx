@@ -12,6 +12,7 @@ import { PixelCanvas } from "@/components/pixel/PixelCanvas";
 import { Toast } from "@/components/ui/bits";
 import { TimingBar } from "@/components/vida/TimingBar";
 import { Quadra } from "@/components/mundo/Quadra";
+import { SalaTrofeus } from "@/components/mundo/SalaTrofeus";
 import { clubCrestSrc, errMsg, supabase } from "@/lib/supabase/client";
 import { brl } from "@/lib/game/attributes";
 import { gameDateLabel } from "@/lib/game/match";
@@ -66,6 +67,8 @@ export function Cidade({ inicio }: { inicio?: "ct" }) {
   const { me, kits, world, refresh, club } = useGame();
   const [ctPage, setCtPage] = useState<string | null>(null);
   const [quadra, setQuadra] = useState<{ id: string; nome: string; areia: boolean } | null>(null);
+  const [trofeus, setTrofeus] = useState(false);   // sala de troféus de casa
+  const fecharTrofeus = useCallback(() => { setTrofeus(false); frame.current?.focus(); }, []);
   const live = useLive("jogadores", "dia");
   const frame = useRef<HTMLIFrameElement>(null);
   const [st, setSt] = useState<MundoStatus | null>(null);
@@ -185,6 +188,8 @@ export function Cidade({ inicio }: { inicio?: "ct" }) {
           .catch((err: Error) => send({ type: "theclub:res", id: r.id, ok: false, msg: err.message }));
       } else if (m.type === "theclub:sair" && e.source === frame.current?.contentWindow) {
         leave();
+      } else if (m.type === "theclub:trofeus" && e.source === frame.current?.contentWindow) {
+        send({ type: "theclub:soltar" }); setTrofeus(true);
       } else if (m.type === "theclub:quadra" && e.source === frame.current?.contentWindow) {
         const q = m as { id?: string; nome?: string; areia?: boolean };
         send({ type: "theclub:soltar" }); setQuadra({ id: String(q.id || "praca").replace(/[^a-z0-9-]/gi, "").slice(0, 30) || "praca", nome: String(q.nome || "Quadra").slice(0, 30), areia: !!q.areia });
@@ -271,6 +276,8 @@ export function Cidade({ inicio }: { inicio?: "ct" }) {
         )}
 
         {quadra && <Quadra key={quadra.id} id={quadra.id} nome={quadra.nome} areia={quadra.areia} onClose={() => { setQuadra(null); frame.current?.focus(); }} />}
+
+        {trofeus && <SalaTrofeus onClose={fecharTrofeus} />}
 
         {/* prédio do CT aberto por cima (a página do site, sem o menu) */}
         {ctPage && (
