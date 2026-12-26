@@ -892,13 +892,30 @@
     wallTex(g, 0, 8, 48, 20, BR, 'brick', r); rect(g, '#e6e2d8', 0, 6, 48, 3);
     for (let x = 3; x < 48; x += 9) { disc(g, x, 4, 4, '#2f7a34'); disc(g, x + 3, 3, 3, '#46a85a'); }
   });
+  // lado do muro visto de cima: sobe até sair do mapa e termina embaixo num pilar de quina
+  const muroLateral = (esq) => dayNight(20, 52, (g, lit, r) => {
+    const f = esq ? 4 : 14;   // face de fora, na sombra ou na luz
+    wallTex(g, 4, 0, 12, 30, BR, 'brick', r); rect(g, shade(BR, esq ? .18 : -.3), f, 0, 2, 30);
+    rect(g, '#e6e2d8', 6, 0, 8, 30); rect(g, '#b9b4a8', esq ? 13 : 6, 0, 1, 30);
+    for (let y = -2; y < 26; y += 7) { disc(g, 10, y, 4, '#2f7a34'); disc(g, 11, y - 1, 3, '#46a85a'); }
+    wallTex(g, 2, 24, 16, 24, BR, 'brick', r); rect(g, shade(BR, .25), 2, 24, 2, 24); rect(g, shade(BR, -.35), 16, 24, 2, 24);
+    rect(g, '#f4f1e8', 1, 19, 18, 3); rect(g, '#e6e2d8', 1, 22, 18, 3); rect(g, '#b9b4a8', 1, 25, 18, 1);
+    rect(g, '#e6e2d8', 1, 46, 18, 5); rect(g, '#b9b4a8', 1, 49, 18, 2);
+  });
   const BG = HOOD_GATE;
   const antesDoBairro = buildWorld;
   buildWorld = function () {
     antesDoBairro();
     const vao = dayNight(64, 34, (g) => { for (let i = 0; i < 34; i++) rect(g, `rgba(8,14,18,${(1 - i / 34).toFixed(2)})`, 0, i, 64, 1); }, 'rgba(0,0,0,0)');
     placeSprite(vao, BG.x - 32, 34, {}).key = -1;   // a rua some pra dentro do bairro
-    const muro = muroBairro(); placeSprite(muro, BG.x - 112, 48); placeSprite(muro, BG.x + 64, 48);
+    // muro do condomínio: sai do portão, faz a quina e sobe pelos lados, fechando o terreno
+    const E = BG.x - 112, Dr = BG.x + 112;
+    for (const lista of [statics, ...chunks]) for (let i = lista.length - 1; i >= 0; i--) {   // árvores em cima do muro saem
+      const o = lista[i], c = o.x + o.w / 2; if (o.key > 0 && o.key <= 48 && c > E - 26 && c < Dr + 26 && (o.key === 48 || Math.min(Math.abs(c - E), Math.abs(c - Dr)) < 26)) lista.splice(i, 1);
+    }
+    const muro = muroBairro(); placeSprite(muro, E, 48); placeSprite(muro, Dr - 48, 48);
+    placeSprite(muroLateral(true), E - 6, 52); placeSprite(muroLateral(false), Dr - 14, 52);
+    setSolid(E / TS - 1, 0, 2, 3); setSolid(Dr / TS - 1, 0, 2, 3);
     placeSprite(fazPortaoBairro(), BG.x - 92, 62);
   };
   let bairroLivre = false;
@@ -1130,7 +1147,7 @@
   // mais gente na rua: passeando nos quarteirões e andando pelas calçadas
   function maisGente() {
     const r = mulberry(1906);
-    const ponto = (a) => { for (let k = 0; k < 30; k++) { const x = (a[0] + r() * a[2]) * TS, y = (a[1] + r() * a[3]) * TS; if (!isSolidPx(x, y)) return [x, y]; } return null; };
+    const ponto = (a) => { for (let k = 0; k < 30; k++) { const x = (a[0] + r() * a[2]) * TS, y = (a[1] + r() * a[3]) * TS; if (!bodySolid(x, y)) return [x, y]; } return null; };
     const grupo = (n, area, tipo) => { for (let i = 0; i < n; i++) { const p = ponto(area); if (p) npcs.push(passeante(randLook(r, tipo), area, 14 + r() * 14, p[0], p[1])); } };
     grupo(7, [48.5, 21.5, 19, 11], 'fancy');   // chegando no Club Palace
     grupo(4, [48.5, 21.5, 19, 11], 'city');
@@ -1172,6 +1189,7 @@
   updateNPC = function (n, dt) {
     if (n.craqueParado) { n.moving = false; return; }
     if (n.rota) {   // a caminho da festa: vai direto, sem desviar de nada
+      if (!n.rota.length) { n.moving = false; return; }   // já chegou: espera ser tirado da rua
       const alvo = n.rota[0], dx = alvo[0] - n.x, dy = alvo[1] - n.y, d = Math.hypot(dx, dy), passo = 46 * dt;
       if (d <= passo) { n.x = alvo[0]; n.y = alvo[1]; n.rota.shift(); if (!n.rota.length) n.foi = true; return; }
       n.x += (dx / d) * passo; n.y += (dy / d) * passo; n.moving = true; n.anim += passo;
