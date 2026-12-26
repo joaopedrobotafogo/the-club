@@ -867,6 +867,170 @@
     return S;
   };
 
+  // ---------------- THE NEIGHBORHOOD: portão no alto do mapa e a rua com o terreno de cada jogador real do elenco ----------------
+  // O site manda a lista (theclub:bairro); a ordem é a mesma pra todo mundo, então quem está online se vê no lugar certo.
+  const BR = '#9c4f3a', BV = '#1f4a3a', BO = '#ffd23f';
+  function logoCasa(g, cx, cy, r) {
+    disc(g, cx, cy, r, BO); disc(g, cx, cy, r - 1, BV); disc(g, cx, cy, r - 2, '#f6f1e4');
+    const w = Math.max(3, Math.round(r * .55)), t = cy - Math.round(r * .55);
+    for (let i = 0; i <= w; i++) rect(g, i % 3 === 2 ? '#a8382c' : '#c4483a', cx - i - 1, t + i, i * 2 + 3, 1);   // telhado
+    rect(g, '#e0b985', cx - w + 1, t + w + 1, w * 2 - 1, w); rect(g, '#6b4428', cx - 1, t + w + 2, 3, w - 1);
+    if (w > 5) { rect(g, '#5ec8ff', cx - w + 2, t + w + 2, 2, 2); rect(g, '#5ec8ff', cx + w - 3, t + w + 2, 2, 2); rect(g, '#8c5a44', cx + w - 3, t + 1, 2, 4); }
+  }
+  function fazPortaoBairro() {
+    return dayNight(184, 62, (g, lit, r) => {
+      for (const x of [30, 126]) {   // pilares de tijolo
+        wallTex(g, x, 24, 28, 38, BR, 'brick', r); rect(g, shade(BR, .25), x, 24, 2, 38); rect(g, shade(BR, -.35), x + 25, 24, 3, 38);
+        rect(g, '#e6e2d8', x - 2, 56, 32, 6); rect(g, '#b9b4a8', x - 2, 60, 32, 2); logoCasa(g, x + 14, 46, 8);
+      }
+      rect(g, '#e6e2d8', 18, 17, 148, 3); rect(g, BV, 20, 20, 144, 15); rect(g, shade(BV, .15), 20, 20, 144, 2); rect(g, BO, 20, 34, 144, 1); rect(g, '#e6e2d8', 18, 35, 148, 2);
+      letreiro(g, 'THE NEIGHBORHOOD', 92, 21, 134, lit ? '#fff2b0' : BO, '#0c1f18');
+      logoCasa(g, 92, 9, 9);
+      for (const x of [22, 160]) { rect(g, '#2a2f3a', x, 9, 2, 8); rect(g, lit ? '#fff6c8' : '#dfe7f2', x - 1, 5, 4, 5); }
+    });
+  }
+  const muroBairro = () => dayNight(48, 28, (g, lit, r) => {
+    wallTex(g, 0, 8, 48, 20, BR, 'brick', r); rect(g, '#e6e2d8', 0, 6, 48, 3);
+    for (let x = 3; x < 48; x += 9) { disc(g, x, 4, 4, '#2f7a34'); disc(g, x + 3, 3, 3, '#46a85a'); }
+  });
+  const BG = HOOD_GATE;
+  const antesDoBairro = buildWorld;
+  buildWorld = function () {
+    antesDoBairro();
+    const vao = dayNight(64, 34, (g) => { for (let i = 0; i < 34; i++) rect(g, `rgba(8,14,18,${(1 - i / 34).toFixed(2)})`, 0, i, 64, 1); }, 'rgba(0,0,0,0)');
+    placeSprite(vao, BG.x - 32, 34, {}).key = -1;   // a rua some pra dentro do bairro
+    const muro = muroBairro(); placeSprite(muro, BG.x - 112, 48); placeSprite(muro, BG.x + 64, 48);
+    placeSprite(fazPortaoBairro(), BG.x - 92, 62);
+  };
+  let bairroLivre = false;
+  function entrarNoBairro() {
+    if (player.inVeh) { const v = player.inVeh; v.x = BG.x + 104; v.y = 56; v.ang = 0; v.speed = 0; player.inVeh = null; }   // o carro fica na calçada, fora do trânsito
+    soltarControles(); bairroLivre = false;
+    enterInterior('bairro', { x: BG.x, y: 60 });
+  }
+  const antesDoPortaoBairro = updatePlayer;
+  updatePlayer = function (dt) {
+    antesDoPortaoBairro(dt);
+    if (INT || fading) return;
+    const naRua = Math.abs(player.x - BG.x) < 34;
+    if (!naRua || player.y > 56) bairroLivre = true;
+    else if (bairroLivre && player.y < (player.inVeh ? 44 : 34)) entrarNoBairro();
+  };
+
+  let bairro = { clube: '', lotes: [] }, bairroFeito = '';
+  const casaDoLote = (l) => {
+    if (D && l.id === D.me.id) return PROFILE.casa;
+    const tem = Object.keys(HOUSES).filter((w) => (l.itens || []).includes(toO(w)));
+    const quer = l.casa && toW(l.casa);
+    return tem.includes(quer) ? quer : tem.sort((a, b) => HOUSE_TIER.indexOf(b) - HOUSE_TIER.indexOf(a))[0] || null;
+  };
+  const lotesDoBairro = () => (bairro.lotes.length ? bairro.lotes : D ? [{ id: D.me.id, nome: D.me.nickname }] : [])
+    .map((l) => ({ id: l.id, nome: String(l.nome || 'Jogador').slice(0, 16), casa: casaDoLote(l), eu: !!D && l.id === D.me.id }));
+  // mudou alguém ou alguma casa: a rua é montada de novo (mesmo com você dentro dela)
+  function conferirBairro() {
+    const chave = JSON.stringify([bairro.clube, lotesDoBairro()]);
+    if (chave === bairroFeito) return;
+    bairroFeito = chave; const velha = intCache.bairro; delete intCache.bairro;
+    if (!velha || INT !== velha) return;
+    INT = getScene('bairro'); INT.ret = velha.ret;
+    if (isSolidPx(player.x, player.y)) player.x = INT.W / 2;
+  }
+  addEventListener('message', (e) => {
+    if (e.origin !== location.origin || !e.data || e.data.type !== 'theclub:bairro') return;
+    bairro = { clube: String(e.data.clube || ''), lotes: Array.isArray(e.data.lotes) ? e.data.lotes : [] };
+  });
+  setInterval(() => { try { if (!fading && !document.getElementById('loading')) conferirBairro(); } catch (_) {} }, 1000);
+
+  function placaDoLote(nome, temCasa) {   // plaquinha baixa, com a letra pequena do jogo
+    const t = norm(nome), w = Math.max(24, textW(t) + 9);
+    const [c, g] = cv(w, 18), m = temCasa ? '#7a4a2a' : '#8a6a48';
+    for (const x of [4, w - 6]) rect(g, '#5a3a22', x, 11, 2, 6);
+    rect(g, shade(m, -.3), 1, 1, w - 2, 11); rect(g, m, 1, 1, w - 2, 10); rect(g, shade(m, .2), 1, 1, w - 2, 1);
+    ptext(g, t, 5, 4, '#2a1a0e'); ptext(g, t, 5, 3, temCasa ? BO : '#fff4d8');
+    outline(c, '#1c1512'); return c;
+  }
+  const cercaViva = (w) => { const [c, g] = cv(w, 20); rect(g, '#245c22', 2, 7, w - 4, 11); for (let x = 5; x < w - 3; x += 7) { disc(g, x, 8, 5, '#2f7a34'); disc(g, x - 1, 6, 3, '#46a85a'); } outline(c, '#1c3512'); return c; };
+
+  SCENES.bairro = function () {
+    const lotes = lotesDoBairro(), linhas = Math.max(1, Math.ceil(lotes.length / 2)), P = 224, r = mulberry(777);
+    const S = mkRoom({ id: 'bairro' + (bairro.clube ? '-' + bairro.clube.slice(0, 8) : ''), name: 'The Neighborhood', sub: 'A rua dos jogadores do elenco', w: 40, h: 13 + linhas * 14, wallH: 1, floor: 'grass', f1: '#56a548', side: '#2e5a26', outdoor: 1, mat: '#41464f' });
+    const g = S.g, W = S.W, H = S.H, M = W / 2, casas = [];
+    rect(g, '#2e6a2a', 0, 0, W, 16); for (let x = -4; x < W + 8; x += 12) { disc(g, x, 12, 8, '#2f7a34'); disc(g, x + 5, 9, 5, '#3c8f3d'); }
+    // rua: asfalto, calçadas com meio-fio e o retorno no alto
+    const RY = 78, calc = '#c3c7cf';
+    const anel = (raio, cor) => { for (let y = -raio; y <= raio; y++) { const w = Math.sqrt(raio * raio - y * y) | 0; rect(g, cor, M - w, RY + y, w * 2, 1); } };
+    anel(62, '#9a9ea8'); anel(61, calc); rect(g, calc, M - 56, RY, 112, H - RY); rect(g, '#9a9ea8', M - 57, RY + 24, 1, H); rect(g, '#9a9ea8', M + 56, RY + 24, 1, H);
+    for (let y = RY + 30; y < H; y += 12) { rect(g, '#a7abb4', M - 56, y, 24, 1); rect(g, '#a7abb4', M + 32, y, 24, 1); }
+    anel(43, '#868a93'); anel(42, '#e3e6ea'); anel(40, '#41464f'); rect(g, '#e3e6ea', M - 34, RY + 30, 68, H); rect(g, '#868a93', M - 32, RY + 30, 64, H); rect(g, '#41464f', M - 31, RY + 24, 62, H);
+    for (let i = 0; i < H * 3; i++) { const x = M - 30 + (r() * 60 | 0), y = RY + 20 + (r() * (H - RY - 20) | 0); rect(g, r() < .5 ? '#3a3f49' : '#4a505a', x, y, 1, 1); }
+    for (let y = RY + 56; y < H - 10; y += 16) rect(g, '#e8c23c', M - 1, y, 2, 9);
+    anel(15, '#868a93'); anel(14, '#56a548'); S.put(makeTree(31, 'round'), M - 20, RY + 8, 8); S.block(M - 10, RY - 6, 20, 14);
+    // terrenos, do portão pra cima: esquerda, direita, esquerda...
+    for (let i = 0; i < linhas * 2; i++) {
+      const l = lotes[i], esq = i % 2 === 0, y1 = H - 96 - (i >> 1) * P, x0 = esq ? 14 : M + 58, x1 = esq ? M - 58 : W - 14, cx = (x0 + x1) >> 1, base = y1 - 56, beira = esq ? M - 57 : M + 57;
+      S.deco(cercaViva(x1 - x0 - 6), x0 + 3, y1 - P - 10, y1 - P + 8); S.block(x0 + (esq ? 4 : 12), y1 - P - 4, x1 - x0 - (esq ? 24 : 12), 8);
+      S.put(makeLampiao(), esq ? M - 58 : M + 32, y1 - 74, 6); S.light(esq ? M - 45 : M + 45, y1 - 112, 64, '#ffe3a0');
+      if (!l) {   // número ímpar de jogadores: vira uma pracinha
+        for (const [dx, dy, k] of [[-80, 60, 'round'], [30, 50, 'pine'], [-20, 100, 'round'], [70, 130, 'round']]) S.put(makeTree(dx * 7 + 900, k), cx + dx, y1 - P + dy + 20, 8);
+        S.put(makeBancoPraca(), cx - 16, y1 - 40, 6); continue;
+      }
+      const caminho = (x, y, w, h) => paintFloor(g, x, y, w, h, 'concrete', '#d9d2c3');
+      if (l.casa) {
+        const img = houseSprite(l.casa === 'ilha' ? 'praia' : l.casa), dia = img.day, noite = img.night || dia, alt = dia.height, larg = dia.width;
+        if (l.casa === 'ilha') {   // a ilha particular vem com a água em volta e uma ponte
+          for (let y = -84; y <= 84; y++) { const w = 118 * Math.sqrt(1 - (y / 84) ** 2) | 0; rect(g, Math.abs(y) > 80 ? '#a8e8fb' : (y + 200) % 9 < 1 ? '#4aa3d6' : '#2f8fcb', cx - w, base - 40 + y, w * 2, 1); }
+          for (let y = -56; y <= 56; y++) { const w = 88 * Math.sqrt(1 - (y / 56) ** 2) | 0; rect(g, '#e6cc92', cx - w, base - 34 + y, w * 2, 1); }
+          for (const dx of [-84, 48]) S.put(makeTree(40 + dx, 'palm'), cx + dx, base + 2, 8);
+        }
+        const o = { x: cx - (larg >> 1), y: base - alt, w: larg, h: alt, img: dia, key: base }; S.statics.push(o); casas.push({ o, dia, noite });
+        S.block(cx - (larg >> 1) + 4, base - alt + 26, larg - 8, alt - 30);
+        S.rects.push([cx - larg / 2 + 2, base - alt + 22, larg - 4, alt - 23]);
+        caminho(cx - 8, base, 16, 22); caminho(Math.min(cx - 8, beira), base + 8, Math.abs(beira - cx) + 8, 14);
+        if (larg < 200) for (const dx of [-larg / 2 - 16, larg / 2 - 8]) S.put(makeTree(7 + (i % 3) * 7, 'bush'), cx + dx, base + 4, 0);
+        if (larg < 140 && l.casa !== 'ilha') { const fora = esq ? x0 + 4 : x1 - 44; S.put(makeTree(31 * (1 + i % 6), 'round'), fora, base - 12, 8); S.put(makeTree(17 * (1 + i % 2), i % 3 ? 'pine' : 'round'), fora + (esq ? 6 : -4), base - 74, 8); }
+        for (let k = 0; k < 26; k++) { const x = x0 + 14 + (r() * (x1 - x0 - 28) | 0); if (Math.abs(x - cx) < 14) continue; rect(g, '#3f8f3a', x, base + 3, 1, 3); rect(g, ['#ff6b6b', '#ffd166', '#f4f4f4', '#c77dff'][r() * 4 | 0], x - 1, base + 1, 2, 2); }
+        S.light(cx, base - 8, 60, '#ffcf7a');
+        S.act(cx, base + 8, 'flavor', l.eu ? { title: '🏠 Sua casa', label: 'Entrar', morar: 1, r: 22 } : { title: '🏠 Casa de ' + semTag(l.nome), label: 'Ver', msg: `${l.nome} mora aqui: ${HOUSES[l.casa].nome}`, r: 22 });
+        if (l.eu) S.minhaCasa = { x: cx, y: base - alt };
+      } else {   // só o terreno: terra batida, estacas e mato
+        const tx = x0 + 26, ty = y1 - P + 44, tw = x1 - x0 - 52, th = P - 104;
+        rect(g, '#8f6a3e', tx, ty, tw, th); rect(g, '#a67f4e', tx + 2, ty + 2, tw - 4, th - 4);
+        for (let k = 0; k < 420; k++) rect(g, ['#b98f5b', '#96703f', '#c49c63'][k % 3], tx + 3 + (r() * (tw - 8) | 0), ty + 3 + (r() * (th - 6) | 0), 2, 1);
+        for (let k = 0; k < 34; k++) { const x = tx + (r() * tw | 0), y = ty + (r() * th | 0); rect(g, '#3f8a33', x, y, 1, 4); rect(g, '#6fbb55', x + 2, y + 1, 1, 3); }
+        for (const [x, y] of [[tx, ty], [tx + tw - 4, ty], [tx, ty + th - 2], [tx + tw - 4, ty + th - 2]]) { rect(g, '#5a3a22', x, y - 8, 4, 12); rect(g, '#f4f4f4', x, y - 8, 4, 3); }
+        for (const y of [ty - 3, ty + th - 5]) for (let x = tx + 4; x < tx + tw - 4; x += 4) rect(g, '#f2e6c8', x, y + (x % 8 ? 0 : 1), 3, 1);
+        caminho(Math.min(cx - 8, beira), base + 8, Math.abs(beira - cx) + 8, 14);
+      }
+      const pl = placaDoLote(l.nome, !!l.casa), px = esq ? M - 62 - pl.width : M + 62;
+      S.deco(pl, px, y1 - 32, y1 - 14); S.rects.push([px + 2, y1 - 20, pl.width - 4, 5]);
+      S.act(esq ? M - 54 : M + 54, y1 - 14, 'flavor', { title: '🪧 Terreno de ' + semTag(l.nome), label: 'Ler a placa', r: 26,
+        msg: l.casa ? `${l.nome}: ${HOUSES[l.casa].nome}` : l.eu ? 'Seu terreno ainda está vazio. Compre uma casa no app ClubHome do celular!' : `${l.nome} ainda não comprou uma casa` });
+    }
+    // muro da entrada, com a saída da largura da rua
+    const muro = muroBairro().day; for (let x = M - 104; x > -48; x -= 48) S.deco(muro, x, H - 28, H); for (let x = M + 56; x < W; x += 48) S.deco(muro, x, H - 28, H);
+    S.block(0, H - 28, M - 58, 28); S.block(M + 60, H - 28, M - 60, 28);
+    for (let x = 16; x < 24; x++) S.solid[(S.Ht - 1) * S.Wt + x] = 0;
+    for (const x of [M - 82, M + 56]) S.put(makeLampiao(), x, H - 34, 6); S.light(M - 69, H - 74, 64, '#ffe3a0'); S.light(M + 69, H - 74, 64, '#ffe3a0');
+    S.fx = () => { const noite = darknessAt(gameHour) > .22; for (const c of casas) c.o.img = noite ? c.noite : c.dia; };
+    S.fxTop = (ctx, cx, cy, t) => { const m = S.minhaCasa; if (m) ctx.drawImage(homeTag, Math.round(m.x - homeTag.width / 2 - cx), Math.round(m.y - 14 - cy + Math.sin(t / 300) * 1.5)); };
+    return S;
+  };
+  const semTag = (t) => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);   // o aviso da tela usa HTML
+  // entrou em casa pela rua do bairro: ao sair, volta pra porta (e não pra cidade)
+  const antesDaCasa = doInteract;
+  doInteract = function (it) {
+    if (it && it.morar) { enterInterior('casa_' + casaBase(), { x: BG.x, y: 60, bairro: { x: player.x, y: player.y, ret: INT.ret } }); return; }
+    if (it && it.carro && INT && INT.ret && INT.ret.bairro) INT.ret = { x: BG.x, y: 60 };   // saiu de carro: já sai na cidade, no portão
+    return antesDaCasa(it);
+  };
+  const antesDeSair = exitInterior;
+  exitInterior = function () {
+    const b = INT && INT.ret && INT.ret.bairro;
+    if (!b) return antesDeSair();
+    if (fading) return;
+    fade(() => { INT = getScene('bairro'); INT.ret = b.ret; player.x = b.x; player.y = b.y; player.dir = 0; player.moving = false; camX = player.x; camY = player.y; parts.length = 0; $('loc').textContent = INT.name; uiInterior(); });
+  };
+
   // ---------------- estacionamento VIP e a fila dos craques ----------------
   // As falas são inventadas pro jogo, só resenha.
   const CRAQUES = [
@@ -1394,6 +1558,25 @@
   updateBeach = function (dt) { if (cidadeNoite) { beach.ball.y = -999; return; } antesDaBola(dt); };   // sem vôlei de noite
   const antesDoTurno = updatePlayer;
   updatePlayer = function (dt) { turnoDaCidade(dt); antesDoTurno(dt); };
+
+  // ---------------- sala de troféus: botão que aparece dentro da sua casa ----------------
+  const bTrof = document.createElement('button');
+  bTrof.id = 'bTrof'; bTrof.type = 'button'; bTrof.className = 'btn gold hidden';
+  bTrof.innerHTML = '<i>🏆</i><span>Sala de troféus</span><kbd>T</kbd>';
+  $('topR').insertBefore(bTrof, $('bInv'));
+  const naMinhaCasa = () => !!(INT && INT.isHouse);
+  function abrirTrofeus() {
+    if (!naMinhaCasa() || fading) return;
+    closeAll(); keys.clear();
+    if (TOP) TOP.postMessage({ type: 'theclub:trofeus' }, location.origin); else toast('A sala de troféus abre dentro do The Club');
+  }
+  bTrof.onclick = () => { bTrof.blur(); abrirTrofeus(); };
+  const antesDosTrofeus = uiInterior;
+  uiInterior = function () { antesDosTrofeus(); bTrof.classList.toggle('hidden', !naMinhaCasa()); };
+  addEventListener('keydown', (e) => {
+    if (e.code !== 'KeyT' || e.repeat || MG || menuOpen() || PH.open || /^(INPUT|TEXTAREA)$/.test(e.target.tagName || '')) return;
+    abrirTrofeus();
+  });
 
   // ---------------- relógio em tempo real: começa às 08h quando o dia passa e para às 23h59 ----------------
   // Quem já fez a coisa do dia vai pras 18h numa transição de 5 s, só pra si. Sem o banco vale o relógio antigo.

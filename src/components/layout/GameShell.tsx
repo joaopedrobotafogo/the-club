@@ -14,6 +14,7 @@ import { xpToNext } from "@/lib/game/attributes";
 import { GameCalendar } from "@/components/game/GameCalendar";
 import { DayNews } from "@/components/game/DayNews";
 import { TrophyWatcher } from "@/components/game/TrophyCutscene";
+import { PremioWatcher } from "@/components/game/PremioCutscene";
 
 export const NAV = [
   { href: "/jogo", label: "Início", icon: Home },
@@ -44,6 +45,7 @@ export function GameShell({ children }: { children: React.ReactNode }) {
   const { loading, user, me, club, division, kits, world } = useGame();
   const path = usePathname();
   const router = useRouter();
+  const [campeao, setCampeao] = useState(false);   // cena de campeão aberta: a premiação espera
   const [more, setMore] = useState(false);
   // prédio do CT aberto por cima do mapa: só a página, sem menu
   const embed = useSyncExternalStore(noSub, inFrame, () => false);
@@ -144,7 +146,8 @@ export function GameShell({ children }: { children: React.ReactNode }) {
         <div className="shell-top baixa-some sticky top-[57px] z-20 border-b border-line bg-[#131c2f]/90 px-4 py-2 backdrop-blur md:hidden"><GameCalendar compact /></div>
         <main key={world?.game_date ?? "x"} className="mx-auto max-w-6xl px-4 pb-28 pt-6 lg:px-8 lg:pb-10">{children}</main>
         <DayNews />
-        <TrophyWatcher />
+        <TrophyWatcher onCena={setCampeao} />
+        <PremioWatcher espera={campeao} />
       </div>
 
       {/* Barra inferior (celular) */}

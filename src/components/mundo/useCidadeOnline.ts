@@ -6,22 +6,37 @@ import type { RealtimeChannel } from "@supabase/supabase-js";
 import { useLive } from "@/components/layout/GameProvider";
 import { supabase } from "@/lib/supabase/client";
 
-type Humano = { id: string; nickname: string; appearance: Record<string, unknown> | null; clubs: { colors: { primary?: string; secondary?: string } | null } | null };
+type Humano = { id: string; nickname: string; club_id: string | null; wardrobe: Record<string, string> | null; appearance: Record<string, unknown> | null; clubs: { colors: { primary?: string; secondary?: string } | null } | null };
+
+// humanos do save + os vizinhos do bairro: humanos do seu clube (sem clube, só você), na mesma ordem pra todo mundo
+async function buscarGente(worldId: string, meId: string) {
+  const sb = supabase();
+  const { data } = await sb.from("players").select("id,nickname,club_id,wardrobe,appearance,clubs(colors)").eq("world_id", worldId).not("user_id", "is", null).order("created_at").order("id");
+  if (!data) return null;
+  const todos = data as unknown as Humano[];
+  const gente = todos.filter((p) => p.id !== meId).map((p) => ({ id: p.id, nome: p.nickname, ap: p.appearance ?? {}, cores: p.clubs?.colors ?? null }));
+  const clube = todos.find((p) => p.id === meId)?.club_id ?? "";
+  const elenco = todos.filter((p) => p.id === meId || (!!clube && p.club_id === clube));
+  const { data: itens } = await sb.from("player_items").select("player_id,item_id").in("player_id", elenco.map((p) => p.id));
+  const lotes = elenco.map((p) => ({ id: p.id, nome: p.nickname, casa: p.wardrobe?.casa ?? null, itens: (itens ?? []).filter((i) => i.player_id === p.id).map((i) => i.item_id as string) }));
+  return { gente, bairro: itens ? { clube, lotes } : null };
+}
 
 export function useCidadeOnline(frame: RefObject<HTMLIFrameElement | null>, worldId: string | undefined, meId: string | undefined) {
   const live = useLive("jogadores");
   const gente = useRef<unknown[]>([]);
+  const bairro = useRef<{ clube: string; lotes: unknown[] }>({ clube: "", lotes: [] });   // The Neighborhood: um terreno por jogador real do elenco
   const online = useRef<string[]>([]);
   const canal = useRef<RealtimeChannel | null>(null);
   const send = useCallback((msg: unknown) => frame.current?.contentWindow?.postMessage(msg, location.origin), [frame]);
-  const mandarGente = useCallback(() => { send({ type: "theclub:gente", gente: gente.current }); send({ type: "theclub:online", ids: online.current }); }, [send]);
+  const mandarGente = useCallback(() => { send({ type: "theclub:gente", gente: gente.current }); send({ type: "theclub:bairro", clube: bairro.current.clube, lotes: bairro.current.lotes }); send({ type: "theclub:online", ids: online.current }); }, [send]);
 
   useEffect(() => {   // quem são os humanos do save
     if (!worldId || !meId) return;
     let vivo = true;
-    void supabase().from("players").select("id,nickname,appearance,clubs(colors)").eq("world_id", worldId).not("user_id", "is", null).neq("id", meId).then(({ data }) => {
-      if (!vivo) return;
-      gente.current = ((data ?? []) as unknown as Humano[]).map((p) => ({ id: p.id, nome: p.nickname, ap: p.appearance ?? {}, cores: p.clubs?.colors ?? null }));
+    void buscarGente(worldId, meId).then((r) => {
+      if (!vivo || !r) return;
+      gente.current = r.gente; if (r.bairro) bairro.current = r.bairro;
       mandarGente();
     });
     return () => { vivo = false; };

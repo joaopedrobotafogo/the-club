@@ -2,7 +2,7 @@
 // As cenas usam coordenadas "lógicas" (ex.: 320 x 180); o canvas real tem RES vezes isso, então
 // meio pixel (0,5) é o detalhe mais fino: contornos, texturas e o boneco HD usam essa grade.
 import { ehNatal } from "@/lib/natal";
-import { DEFAULT_KIT, SKINS, HAIR_COLORS, type Appearance, type KitDesign, type Pixel } from "@/lib/game/pixel";
+import { DEFAULT_KIT, OUTFITS, SKINS, HAIR_COLORS, type Appearance, type KitDesign, type Pixel } from "@/lib/game/pixel";
 import { buildSpriteHD, HD_W, HD_H } from "@/lib/game/pixelHD";
 
 export type Ctx = CanvasRenderingContext2D;
@@ -147,6 +147,13 @@ export function spriteOf(p: Person) {
   return s;
 }
 export const SPRITE_W = HD_W / 2, SPRITE_H = (HD_H - 1) / 2;   // tamanho do boneco em pixels lógicos (16 x 24)
+/** cor da manga comprida da roupa (null = braço de fora) */
+export function mangaDe(p: Person): { cor: string; punho: string } | null {
+  const o = p.outfit && !p.gk ? OUTFITS[p.outfit] : null;
+  if (!o || o.sleeves !== "longa" || !o.top) return null;
+  const kit = p.kit ?? DEFAULT_KIT, cor = (v: string) => (v === "kit" ? kit.primary : v === "kit2" ? kit.secondary : v);
+  return { cor: cor(o.top), punho: cor(o.collar ?? o.top) };
+}
 /** desenha a pessoa (boneco HD) com o pé em (x, y). pose: bob (sobe 1px), flip (olha pra esquerda), scale, braços pra cima */
 export type Pose = "kick" | "run" | "back" | "slide";
 /** pose: kick (perna direita chutando), run (pernas alternando pelo frame), back (de costas, com número), slide (de joelhos deslizando). rot gira o boneco (goleiro voando) */
@@ -244,11 +251,12 @@ function personCells(c: Ctx, p: Person, left: number, top: number, s: number, o:
     [...n].forEach((ch, i) => { const g = G2[ch]; for (let k = 0; k < 15; k++) if (g[k] === "1") cell(16 - Math.ceil(w / 2) + i * 4 + (k % 3), 27 + Math.floor(k / 3), nc); });
   }
   if (up) {
-    const line = "#241626";
+    const line = "#241626", manga = mangaDe(p);
     for (const [a, b] of [[4, 8], [23, 27]]) {
       for (let yy = 10; yy <= 26; yy++) for (let xx = a; xx <= b; xx++) {
         const edge = xx === a || xx === b || yy === 10;
-        cell(xx, yy, edge ? line : yy <= 13 ? shade(sk, 0.12) : xx === a + 1 ? shade(sk, 0.15) : xx === b - 1 ? shade(sk, -0.18) : sk);
+        const pele = !manga || yy <= 13, tom = pele ? sk : manga.cor;
+        cell(xx, yy, edge ? line : manga && yy === 14 ? manga.punho : pele && yy <= 13 ? shade(sk, 0.12) : xx === a + 1 ? shade(tom, 0.15) : xx === b - 1 ? shade(tom, -0.18) : tom);
       }
     }
     for (let yy = 25; yy <= 34; yy++) { cell(8, yy, line); cell(23, yy, line); }
