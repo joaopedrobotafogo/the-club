@@ -11,7 +11,7 @@ import { useGameMaybe, useLive } from "@/components/layout/GameProvider";
 import { Toast } from "@/components/ui/bits";
 import { Crest } from "@/components/club/Crest";
 import { MatchCalendar } from "@/components/game/MatchCalendar";
-import { useVotacao } from "@/components/game/useVotacao";
+import { DIA_DE_JOGO, useVotacao, type Voto } from "@/components/game/useVotacao";
 import { errMsg, supabase } from "@/lib/supabase/client";
 import { abaEscondida, buscarCalendario } from "@/lib/game/leveBanco";
 import { compStyle, gameDateLabel, loadClubs, MATCH_COLS, STAGE_NAME, type ClubLite, type MatchRow } from "@/lib/game/match";
@@ -91,7 +91,7 @@ export function GameCalendar({ compact = false, demo }: { compact?: boolean; /**
     }
   }
 
-  async function voto(n: 0 | 1 | 3) {
+  async function voto(n: 0 | Voto) {
     setBusy(true);
     const aviso = await votar(n);
     setBusy(false);
@@ -121,7 +121,6 @@ export function GameCalendar({ compact = false, demo }: { compact?: boolean; /**
   const nx = cal.next;
   const cs = nx ? compStyle({ name: nx.comp, short: nx.comp, kind: nx.kind }) : null;
   const when = nx ? (nx.days <= 0 ? "hoje" : nx.days === 1 ? "amanhã" : `em ${nx.days} dias`) : "";
-  const jump = nx && nx.days > 0 ? Math.min(nx.days, 14) : 3;
 
   const page = (
     <button onClick={() => setOpen(true)} title="Abrir o calendário do mês" aria-label={`Hoje, ${DOW[cal.dow]} ${dd}. Abrir calendário`}
@@ -166,10 +165,10 @@ export function GameCalendar({ compact = false, demo }: { compact?: boolean; /**
     // 2 ou mais jogadores: o dia passa quando todos que estão online votam
     <div className="flex shrink-0 items-center gap-1.5" title={`Online: ${v.nomes.join(", ")}`}>
       <span className="text-[11px] leading-tight text-muted">{v.online < 2 ? <>Só você<br />online</> : <>Passar o dia<br />{v.votos}/{v.online} votos</>}</span>
-      {([1, 3] as const).map((n) => (
+      {([1, DIA_DE_JOGO] as const).map((n) => (
         <button key={n} disabled={busy || v.online < 2} aria-pressed={v.meu === n} onClick={() => voto(v.meu === n ? 0 : n)}
-          className={`btn !min-h-9 !px-2 text-xs ${v.meu === n ? "btn-gold" : "btn-ghost"}`} aria-label={`Votar pra passar ${n} ${n === 1 ? "dia" : "dias"}`}>
-          {n === 1 ? <ChevronRight size={15} /> : <FastForward size={15} />}{n}{compact ? "" : n === 1 ? " dia" : " dias"}
+          className={`btn !min-h-9 !px-2 text-xs ${v.meu === n ? "btn-gold" : "btn-ghost"}`} aria-label={n === 1 ? "Votar pra passar 1 dia" : "Votar pra ir até o dia de jogo"}>
+          {n === 1 ? <><ChevronRight size={15} />{compact ? "1" : "1 dia"}</> : <><FastForward size={15} />{compact ? "Jogo" : "Dia de Jogo"}</>}
         </button>
       ))}
     </div>
@@ -191,9 +190,9 @@ export function GameCalendar({ compact = false, demo }: { compact?: boolean; /**
   ) : (
     <div className="flex shrink-0 gap-1.5">
       <button disabled={busy} onClick={() => run("advance_days", { p_days: 1 })} className="btn btn-ghost !min-h-9 !px-2 text-xs" title="Passar 1 dia" aria-label="Passar 1 dia"><ChevronRight size={15} />{compact ? "1" : " 1 dia"}</button>
-      <button disabled={busy} onClick={() => run("advance_days", { p_days: jump })} className="btn btn-green !min-h-9 !px-2 text-xs"
-        title={nx ? "Passa os dias até o próximo jogo (os jogos dos outros acontecem no caminho)" : "Passar 3 dias"}>
-        <FastForward size={15} />{compact ? (nx && nx.days > 0 && nx.days <= 14 ? " Jogo" : ` ${jump}d`) : nx && nx.days > 0 && nx.days <= 14 ? " Ir pro jogo" : ` ${jump} dias`}
+      <button disabled={busy || !nx} onClick={() => run("advance_days", { p_days: DIA_DE_JOGO })} className="btn btn-green !min-h-9 !px-2 text-xs"
+        title={nx ? "Passa os dias até o próximo jogo (os jogos dos outros acontecem no caminho)" : "Você ainda não tem jogo marcado"}>
+        <FastForward size={15} />{compact ? "Jogo" : "Dia de Jogo"}
       </button>
     </div>
   );
