@@ -260,8 +260,8 @@ export function drawPraia(o: { me?: Person | null; partner?: Appearance; tod?: T
     person(c, { app: o.partner ?? { skin: 2, hair: "cacheado" }, outfit: "regata" }, 128, 146, { bob: 1 - b });
     person(c, { app: ROMARIO, outfit: "sunga" }, 196, 150, { flip: true, bob: b });
     person(c, { app: RENATO, outfit: "regata" }, 232, 162, { flip: true, bob: 1 - b });
-    textOutline(c, "ROMARIO", 196, 118, "#ffd166", "#1a1424", 1, "center");
-    textOutline(c, "RENATO", 232, 130, "#ffd166", "#1a1424", 1, "center");
+    textOutline(c, "ROMARIO", 196, 115, "#ffd166", "#1a1424", 1, "center");
+    textOutline(c, "RENATO", 232, 127, "#ffd166", "#1a1424", 1, "center");
     // bola em arco de um lado pro outro
     const ph = (t * 0.6) % 2, k = ph < 1 ? ph : 2 - ph;
     const bx = 100 + k * 130, by = 140 - Math.sin(k * Math.PI) * 48;
@@ -802,20 +802,10 @@ export function drawCampeao(o: { kind: TrophyKind; me?: Person | null; mates: Pe
     });
     // capitão (você) no meio
     const meHop = party ? Math.max(0, Math.sin(t * 7)) * 3 : 0;
-    if (o.me) person(c, o.me, 160, 151, { bob: meHop, arms: lift > 0.2 ? "up" : null, scale: 2 });
+    if (o.me) person(c, o.me, 160, 151, { bob: meHop, arms: lift > 0.7 ? "taca" : lift > 0.2 ? "up" : null, scale: 2 });
     // a taça: do peito até acima da cabeça
     const ty = 122 - lift * 43 - meHop, tx = 160 + (party ? Math.sin(t * 5) * 2 : 0);
     if (lift > 0.6) glow(c, tx, ty, 46 + Math.sin(t * 6) * 4, "#ffd166", 0.25 + lift * 0.15);
-    // braços esticados segurando a taça (do ombro até a base da taça)
-    if (o.me && lift > 0.2) {
-      const sk = SKIN_TONES[o.me.app?.skin ?? 1] ?? SKIN_TONES[1];
-      const handY = 113 - meHop, cupY = ty + 16;
-      for (const [hx, cx2] of [[160 - 10, tx - 5], [160 + 10, tx + 5]] as const) {
-        const n = 24;
-        for (let i = 0; i <= n; i++) { const k = i / n, x = hx + (cx2 - hx) * k, y = handY + (cupY - handY) * k; rect(c, x - 2, y - 0.5, 4, 1.5, "#241626"); }
-        for (let i = 0; i <= n; i++) { const k = i / n, x = hx + (cx2 - hx) * k, y = handY + (cupY - handY) * k; rect(c, x - 1.5, y, 3, 1, i < 3 ? shade(sk, -0.15) : sk); }
-      }
-    }
     c.save(); c.translate(tx - 20.4, ty - 18.7); c.scale(0.85, 0.85);
     c.beginPath(); c.rect(0, 0, 48, 44); c.clip();
     trophy(c, t, 0);

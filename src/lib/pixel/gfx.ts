@@ -1,9 +1,9 @@
 // Motor de pixel art: tudo desenhado em código, num canvas pequeno ampliado sem suavização.
 // As cenas usam coordenadas "lógicas" (ex.: 320 x 180); o canvas real tem RES vezes isso, então
-// meio pixel (0,5) é o detalhe mais fino: contornos, texturas e o boneco HD usam essa grade.
+// meio pixel (0,5) é o detalhe mais fino: contornos, texturas e o boneco usam essa grade.
 import { ehNatal } from "@/lib/natal";
-import { DEFAULT_KIT, OUTFITS, SKINS, HAIR_COLORS, type Appearance, type KitDesign, type Pixel } from "@/lib/game/pixel";
-import { buildSpriteHD, HD_W, HD_H } from "@/lib/game/pixelHD";
+import { DEFAULT_KIT, OUTFITS, type Appearance, type KitDesign, type Pixel } from "@/lib/game/pixel";
+import { buildSpriteNovo, NOVO_W, type VistaNovo } from "@/lib/game/pixelNovo";
 
 export type Ctx = CanvasRenderingContext2D;
 export type DrawFn = (c: Ctx, t: number, frame: number) => void;
@@ -140,13 +140,15 @@ export function textOutline(c: Ctx, s: string, x: number, y: number, col: string
 const spriteCache = new Map<string, Pixel[]>();
 export type Person = { app?: Appearance | null; kit?: KitDesign | null; outfit?: string | null; gk?: boolean };
 const spriteKey = (p: Person) => JSON.stringify([p.app ?? {}, p.kit ?? null, p.outfit ?? null, !!p.gk]);
-export function spriteOf(p: Person) {
-  const key = spriteKey(p);
+export function spriteOf(p: Person, v: VistaNovo = {}) {
+  const key = `${spriteKey(p)}|${v.vista ?? "f"}|${v.passo ?? 0}|${v.bracos ?? ""}|${v.num ?? ""}`;
   let s = spriteCache.get(key);
-  if (!s) { s = buildSpriteHD(p.app ?? {}, p.kit ?? DEFAULT_KIT, { goalkeeper: p.gk, outfit: p.outfit }); spriteCache.set(key, s); }
+  if (!s) { s = buildSpriteNovo(p.app ?? {}, p.kit ?? DEFAULT_KIT, { goalkeeper: p.gk, outfit: p.outfit, ...v }); if (spriteCache.size > 900) spriteCache.clear(); spriteCache.set(key, s); }
   return s;
 }
-export const SPRITE_W = HD_W / 2, SPRITE_H = (HD_H - 1) / 2;   // tamanho do boneco em pixels lógicos (16 x 24)
+const PE = 31;   // linha do chão no desenho do boneco (os pés acabam aqui)
+/** tamanho de cada quadradinho do boneco numa escala: sempre múltiplo de meio pixel, pra não entortar o desenho */
+export const pontoDe = (scale = 1) => Math.max(HP, Math.round(scale * 0.88 * 2) / 2);
 /** cor da manga comprida da roupa (null = braço de fora) */
 export function mangaDe(p: Person): { cor: string; punho: string } | null {
   const o = p.outfit && !p.gk ? OUTFITS[p.outfit] : null;
@@ -154,10 +156,10 @@ export function mangaDe(p: Person): { cor: string; punho: string } | null {
   const kit = p.kit ?? DEFAULT_KIT, cor = (v: string) => (v === "kit" ? kit.primary : v === "kit2" ? kit.secondary : v);
   return { cor: cor(o.top), punho: cor(o.collar ?? o.top) };
 }
-/** desenha a pessoa (boneco HD) com o pé em (x, y). pose: bob (sobe 1px), flip (olha pra esquerda), scale, braços pra cima */
+/** desenha a pessoa (o boneco da cidade) com o pé em (x, y). pose: bob (sobe 1px), flip (olha pra esquerda), scale, braços pra cima */
 export type Pose = "kick" | "run" | "back" | "slide";
-/** pose: kick (perna direita chutando), run (pernas alternando pelo frame), back (de costas, com número), slide (de joelhos deslizando). rot gira o boneco (goleiro voando) */
-export function person(c: Ctx, p: Person, x: number, y: number, o: { flip?: boolean; bob?: number; scale?: number; shadow?: boolean; arms?: "up" | null; pose?: Pose; frame?: number; num?: number; rot?: number; kickT?: number; back?: boolean } = {}) {
+/** pose: kick (chutando) e run (passos pelo frame) são de lado, ou de costas com back; back (de costas, com número), slide (de joelhos deslizando). rot gira o boneco (goleiro voando) */
+export function person(c: Ctx, p: Person, x: number, y: number, o: { flip?: boolean; bob?: number; scale?: number; shadow?: boolean; arms?: "up" | "taca" | null; pose?: Pose; frame?: number; num?: number; rot?: number; kickT?: number; back?: boolean } = {}) {
   if (o.rot) {
     c.save(); c.translate(x, y - 6 * (o.scale ?? 1)); c.rotate(o.rot); c.translate(-x, -(y - 6 * (o.scale ?? 1)));
     personBody(c, p, x, y, { ...o, shadow: false });
@@ -165,9 +167,9 @@ export function person(c: Ctx, p: Person, x: number, y: number, o: { flip?: bool
   }
   personBody(c, p, x, y, o);
 }
-function personBody(c: Ctx, p: Person, x: number, y: number, o: { flip?: boolean; bob?: number; scale?: number; shadow?: boolean; arms?: "up" | null; pose?: Pose; frame?: number; num?: number; kickT?: number; back?: boolean }) {
-  const S = o.scale ?? 1, s = S / 2;                       // cada pixel do boneco HD = meio pixel lógico
-  const left = q(x - (HD_W * s) / 2), top = q(y - (HD_H - 1) * s - (o.bob ?? 0) + (o.pose === "slide" ? 7 * s : 0));
+function personBody(c: Ctx, p: Person, x: number, y: number, o: { flip?: boolean; bob?: number; scale?: number; shadow?: boolean; arms?: "up" | "taca" | null; pose?: Pose; frame?: number; num?: number; kickT?: number; back?: boolean }) {
+  const S = o.scale ?? 1, s = pontoDe(S), v = vistaDe(o);
+  const left = q(x - (NOVO_W * s) / 2), top = q(y - (v.passo === "joelho" ? PE - 2 : PE) * s - (o.bob ?? 0));
   if (o.shadow !== false) {
     c.save(); c.fillStyle = "#000";
     c.globalAlpha = 0.16; c.fillRect(q(x - 6 * S), q(y - 1), q(12 * S), HP * 2);
@@ -176,90 +178,40 @@ function personBody(c: Ctx, p: Person, x: number, y: number, o: { flip?: boolean
   }
   // boneco pronto: o corpo é desenhado uma vez numa imagem escondida e depois só colado.
   // left/top já caem na grade do meio pixel, então a imagem colada é idêntica ponto a ponto.
-  // (correndo e chutando a perna muda todo quadro: esses seguem desenhados ponto a ponto)
-  if (o.pose !== "run" && o.pose !== "kick" && plainGrid(c) && typeof document !== "undefined") {
-    const key = `${spriteKey(p)}|${S}|${o.flip ? 1 : 0}|${o.arms === "up" ? 1 : 0}|${o.pose ?? ""}|${o.back ? 1 : 0}|${o.num ?? ""}`;
+  if (plainGrid(c) && typeof document !== "undefined") {
+    const key = `${spriteKey(p)}|${s}|${o.flip ? 1 : 0}|${v.vista}|${v.passo}|${v.bracos ?? ""}|${v.num ?? ""}`;
     let cv = bodyCache.get(key);
     if (!cv) {
       cv = document.createElement("canvas");
-      cv.width = Math.ceil((HD_W * s + BODY_PAD * 2) * RES); cv.height = Math.ceil((HD_H * s + BODY_PAD * 2) * RES);
+      cv.width = Math.ceil((NOVO_W * s + BODY_PAD * 2) * RES); cv.height = Math.ceil(((PE + 1) * s + BODY_PAD * 2) * RES);
       const cc = cv.getContext("2d");
-      if (!cc) return personCells(c, p, left, top, s, o);
+      if (!cc) return personCells(c, p, left, top, s, v, o.flip);
       cc.imageSmoothingEnabled = false;
       cc.setTransform(RES, 0, 0, RES, BODY_PAD * RES, BODY_PAD * RES);
-      personCells(cc, p, 0, 0, s, o);
+      personCells(cc, p, 0, 0, s, v, o.flip);
       bodyCache.set(key, cv);
       if (bodyCache.size > 600) bodyCache.delete(bodyCache.keys().next().value!);
     } else { bodyCache.delete(key); bodyCache.set(key, cv); }
     c.drawImage(cv, left - BODY_PAD, top - BODY_PAD, cv.width / RES, cv.height / RES);
     return;
   }
-  personCells(c, p, left, top, s, o);
+  personCells(c, p, left, top, s, v, o.flip);
 }
 const BODY_PAD = 12;
 const bodyCache = new Map<string, HTMLCanvasElement>();
-function personCells(c: Ctx, p: Person, left: number, top: number, s: number, o: { flip?: boolean; arms?: "up" | null; pose?: Pose; frame?: number; num?: number; kickT?: number; back?: boolean }) {
-  const up = o.arms === "up";
-  const sk = SKINS[p.app?.skin ?? 1] ?? SKINS[1];
-  const X = (hx: number) => (o.flip ? HD_W - 1 - hx : hx);
-  const cell = (hx: number, hy: number, col: string) => {
-    const xx = X(hx);
-    const x0 = q(left + xx * s), y0 = q(top + hy * s);
-    c.fillStyle = col; c.fillRect(x0, y0, Math.max(HP, q(left + (xx + 1) * s) - x0), Math.max(HP, q(top + (hy + 1) * s) - y0));
-  };
-  const pose = o.pose;
-  const cellF = (fx: number, fy: number, col: string) => {     // célula em posição quebrada (perna girada): um pouco maior p/ não abrir buraco
-    const xx = o.flip ? HD_W - 1 - fx : fx;
-    c.fillStyle = col; c.fillRect(left + xx * s - s * 0.2, top + fy * s - s * 0.2, Math.max(HP, s * 1.4), Math.max(HP, s * 1.4));
-  };
-  const pts = spriteOf(p);
-  // de costas: o rosto vira cabelo (ou careca) e a camisa ganha número
-  let backFill: ((x: number, y: number) => string | null) | null = null;
-  if (pose === "back" || o.back) {
-    const hairC = HAIR_COLORS[p.app?.hairColor ?? 0] ?? HAIR_COLORS[0];
-    const bald = ["careca", "raspado"].includes(p.app?.hair ?? "curto");
-    const rows = new Map<number, [number, number]>();
-    for (const pt of pts) if (pt.y >= 3 && pt.y <= 20) { const r = rows.get(pt.y); rows.set(pt.y, r ? [Math.min(r[0], pt.x), Math.max(r[1], pt.x)] : [pt.x, pt.x]); }
-    backFill = (hx, hy) => {
-      const r = rows.get(hy); if (!r || hx <= r[0] || hx >= r[1]) return null;
-      if (bald || hy >= 17) return shade(sk, hy >= 17 ? -0.12 : (hx - r[0]) / (r[1] - r[0]) < 0.3 ? 0.1 : -0.05);
-      return shade(hairC, (hx + hy) % 5 === 0 ? 0.15 : (hx - r[0]) / (r[1] - r[0]) > 0.7 ? -0.18 : 0);
-    };
-  }
-  const swing = pose === "run" ? Math.sin((o.frame ?? 0) * 1.6) : 0;
-  const kickA = pose === "kick" ? -0.2 + (o.kickT ?? 1) * 1.45 : 0;
-  for (const pt of pts) {
-    if (up && (pt.x <= 8 || pt.x >= 23) && pt.y >= 25 && pt.y <= 37) continue;   // some com os braços de baixo
-    let col = pt.c;
-    if (backFill && pt.y >= 3 && pt.y <= 20) col = backFill(pt.x, pt.y) ?? col;
-    if (pose === "run" && pt.y >= 38) {
-      const dir = pt.x <= 15 ? 1 : -1, k = (pt.y - 37) / 10;
-      cellF(pt.x + dir * swing * 3 * k, pt.y - (dir * swing > 0 ? 1.2 * k : 0), col); continue;
-    }
-    if (pose === "kick" && pt.y >= 37 && pt.x >= 16) {
-      const dx = pt.x - 18, dy = pt.y - 37, ca = Math.cos(kickA), sa = Math.sin(kickA);
-      cellF(18 + dx * ca + dy * sa, 37 - dx * sa + dy * ca, col); continue;
-    }
-    if (pose === "slide" && pt.y >= 38) {
-      const k = pt.y - 38; cellF(pt.x - k * 1.1, 38 + k * 0.3, col); continue;
-    }
-    cell(pt.x, pt.y, col);
-  }
-  if ((pose === "back" || o.back) && o.num != null) {
-    const n = String(o.num), nc = p.kit?.secondary ?? "#ffffff", w = n.length * 4 - 1;
-    const G2: Record<string, string> = { "0": "111101101101111", "1": "010110010010111", "2": "111001111100111", "3": "111001111001111", "4": "101101111001001", "5": "111100111001111", "6": "111100111101111", "7": "111001001001001", "8": "111101111101111", "9": "111101111001111" };
-    [...n].forEach((ch, i) => { const g = G2[ch]; for (let k = 0; k < 15; k++) if (g[k] === "1") cell(16 - Math.ceil(w / 2) + i * 4 + (k % 3), 27 + Math.floor(k / 3), nc); });
-  }
-  if (up) {
-    const line = "#241626", manga = mangaDe(p);
-    for (const [a, b] of [[4, 8], [23, 27]]) {
-      for (let yy = 10; yy <= 26; yy++) for (let xx = a; xx <= b; xx++) {
-        const edge = xx === a || xx === b || yy === 10;
-        const pele = !manga || yy <= 13, tom = pele ? sk : manga.cor;
-        cell(xx, yy, edge ? line : manga && yy === 14 ? manga.punho : pele && yy <= 13 ? shade(sk, 0.12) : xx === a + 1 ? shade(tom, 0.15) : xx === b - 1 ? shade(tom, -0.18) : tom);
-      }
-    }
-    for (let yy = 25; yy <= 34; yy++) { cell(8, yy, line); cell(23, yy, line); }
+/** traduz a pose da cena na vista do boneco (de braço erguido ele fica sempre de frente ou de costas) */
+function vistaDe(o: { arms?: "up" | "taca" | null; pose?: Pose; frame?: number; num?: number; kickT?: number; back?: boolean }): VistaNovo {
+  const costas = o.back || o.pose === "back", bracos = o.arms ?? null, mexe = o.pose === "run" || o.pose === "kick";
+  const vista = costas ? "b" as const : mexe && !bracos ? "s" as const : "f" as const;
+  const andar = ([0, 1, 0, 3] as const)[(((Math.floor(((o.frame ?? 0) * 1.6) / (Math.PI / 2))) % 4) + 4) % 4];
+  const passo = o.pose === "slide" ? "joelho" as const : o.pose === "run" ? andar : o.pose === "kick" ? ((o.kickT ?? 1) < 0.4 ? 3 as const : vista === "s" ? "chute" as const : 1 as const) : 0 as const;
+  return { vista, passo, bracos, num: costas ? o.num : undefined };
+}
+function personCells(c: Ctx, p: Person, left: number, top: number, s: number, v: VistaNovo, flip?: boolean) {
+  const vira = v.vista === "s" ? !flip : !!flip;      // o molde de lado olha pra esquerda
+  for (const pt of spriteOf(p, v)) {
+    const x0 = q(left + (vira ? NOVO_W - 1 - pt.x : pt.x) * s), y0 = q(top + pt.y * s);
+    c.fillStyle = pt.c; c.fillRect(x0, y0, s, s);
   }
 }
 

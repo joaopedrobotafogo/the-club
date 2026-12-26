@@ -151,7 +151,7 @@ export function Lance({ situation, options, attrs, appearance, kit, goalkeeper, 
           <div className="pitch absolute inset-0 flex items-end justify-center">
             <div className="absolute inset-x-6 top-4 h-px bg-white/40" />
             <div className="absolute left-1/2 top-4 h-10 w-24 -translate-x-1/2 border-2 border-t-0 border-white/50" />
-            <div className={phase === "result" && res?.success ? "animate-bounce" : ""}><PixelPlayer appearance={appearance} kit={kit} goalkeeper={goalkeeper} size={72} idle={phase !== "result"} /></div>
+            <div className={phase === "result" && res?.success ? "animate-bounce" : ""}><PixelPlayer estilo="novo" appearance={appearance} kit={kit} goalkeeper={goalkeeper} size={72} idle={phase !== "result"} /></div>
           </div>
         )}
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/85 to-transparent" />
