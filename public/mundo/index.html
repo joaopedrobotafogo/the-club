@@ -273,7 +273,7 @@ const casaBase=()=>{const h=HOUSES[PROFILE.casa];return h?h.como||PROFILE.casa:n
 const PLACES={
  praia:{nome:'Futevôlei na praia',per:'Manhã',desc:'Minijogo: acerte o tempo da bola 3 vezes.',tags:[[1,'Moral'],[1,'Popularidade'],[0,'Condição']],verb:'Jogar futevôlei'},
  treino:{nome:'Chegar cedo no treino',per:'Manhã',desc:'Treino extra. Se o técnico vir, a relação melhora (não é garantido).',tags:[[1,'XP'],[1,'Técnico'],[0,'Condição']],verb:'Treinar'},
- churrasco:{nome:'Churrasco',per:'Noite',desc:'Resenha com a galera, piscina e carne.',tags:[[1,'Elenco'],[1,'Moral']],verb:'Entrar'},
+ autoclub:{nome:'AutoClub',per:'Sempre aberta',desc:'Concessionária: veja os carros de perto e compre o seu.',tags:[[1,'Moral'],[1,'Popularidade']],verb:'Entrar'},
  pagode:{nome:'Pagode do Tio Zé',per:'Noite',desc:'Roda de samba até tarde.',tags:[[1,'Moral'],[0,'Condição']],verb:'Entrar'},
  balada:{nome:'The Club Nights',per:'Noite',desc:'Pista, DJ e luz pra todo lado.',tags:[[1,'Popularidade'],[0,'Condição']],verb:'Entrar'},
  vip:{nome:'Club Palace',per:'Noite',desc:'Palácio, famosos e paparazzi.',tags:[[1,'Popularidade'],[0,'Diretoria']],verb:'Entrar'},
@@ -990,10 +990,6 @@ function pisoPraca(g){const CX=25*TS+8,CY=21*TS+8,RX=136,RY=104,r=mulberry(91);
  // grama da praça: tufos, folhas caídas e margaridas
  for(let i=0;i<260;i++){const X=(8+r()*35)*TS|0,Y=(9+r()*24)*TS|0;if(ground[(Y>>4)*MW+(X>>4)]!==T_.GRASS||!(Math.hypot((X-CX)/RX,(Y-CY)/RY)>1.34)||Math.hypot((X-13.5*TS)/62,(Y-29*TS)/34)<1)continue;if(i%3){rect(g,'#3c8a34',X,Y,1,3);rect(g,'#6fbb55',X+1,Y-1,1,3)}else{rect(g,'#fff',X-1,Y,3,1);rect(g,'#fff',X,Y-1,1,3);rect(g,'#ffd166',X,Y,1,1)}}
 }
-function makeGrill(){return dayNight(128,64,(g,lit,r)=>{roofTiles(g,0,0,128,20,'#b4473a');for(const x of[4,60,118]){rect(g,'#7a4a2a',x,20,6,44);rect(g,'#5a341c',x+4,20,2,44)}
- rect(g,'#a8774b',10,58,108,6);wallTex(g,72,24,44,40,'#b5553c','brick',r);rect(g,'#2a2a2a',78,38,32,8);rect(g,lit?'#ff8a3a':'#d0502a',80,42,28,3);for(let x=80;x<108;x+=4)rect(g,'#777',x,40,1,6);
- rect(g,'#8a3f2c',96,0,10,26);rect(g,'#5a2a1c',96,0,10,2);
- rect(g,'#8a5a32',18,40,36,6);rect(g,'#6b4428',20,46,3,12);rect(g,'#6b4428',49,46,3,12);rect(g,'#f4f4f4',24,38,6,2);rect(g,'#c0392b',36,38,4,2)})}
 function makeCanopy(){return dayNight(208,70,(g,lit,r)=>{for(const x of[24,100,176])rect(g,'#c9ccd2',x,20,6,50);rect(g,'#f4f4f4',0,0,208,18);rect(g,'#e23b3b',0,12,208,6);rect(g,'#b52a26',0,17,208,2);rect(g,'#ffffff',4,2,60,8);ptext(g,'POSTO',8,4,'#e23b3b');if(lit){rect(g,'#fff6c8',10,18,188,2)}
  for(const x of[50,140]){rect(g,'#e23b3b',x,44,14,24);rect(g,'#2a2a2a',x+3,48,8,5);rect(g,'#f4f4f4',x+3,56,8,1)}},'#20180f')}
 function makeSign(t,bg,fg){const W=textW(t)+10;const[c,g]=cv(W,28);rect(g,'#6b4428',(W>>1)-1,12,3,16);rect(g,bg,0,0,W,13);rect(g,shade(bg,-.3),0,12,W,1);ptext(g,t,5,4,fg);outline(c,'#20180f');return c}
@@ -1063,19 +1059,8 @@ function buildWorld(){
  placeSprite(makeRope(),vp.door.x-36,23*TS,{});placeSprite(makeRope(),vp.door.x+6,23*TS,{});
  trees.push([68,11,'pine'],[78,11,'pine'],[78,28,'bush']);
 
- // ===== Quadra 3: Churrasco + Pagode =====
- zone('Chácara do Churrasco',7,38,20,22,'Resenha com a galera, piscina e carne');
- reserve(8,39,19,20);
- fences.push([8,39,19,'h'],[8,58,8,'h'],[19,58,8,'h'],[8,39,20,'v'],[26,39,20,'v']);
- fillG(18,40,8,8,T_.DECK);fillG(19,41,6,5,T_.POOL);setSolid(19,41,6,5);
- fillG(16,48,3,10,T_.PAVER);
- addBuilding(makeGrill(),10,41,8,4,{path:false});setSolid(10,41,8,4,0);setSolid(14,42,3,3);setSolid(10,41,8,1);
- lights.push({x:20*TS,y:44*TS,r:56,col:'#ffb35a'});
- smokeSpots.push([16*TS+4,41*TS-14]);
- placeSprite(makeSign('CHURRASCO','#8a3f2c','#ffe7b0'),12*TS,59*TS+4,{});
- addInteract({x:17.5*TS,y:58*TS+8,r:26,kind:'place',id:'churrasco'});
- for(const[x,y]of[[10,55],[24,55],[10,51],[24,51]])trees.push([x,y,'round']);
- umbrellaSpots.push([20,50,'#e23b3b',1],[23,52,'#2f6fd6',1]);
+ // ===== Quadra 3: AutoClub + Pagode =====
+ montarAutoClub(); // concessionária (autoclub.js)
  zone('Pagode do Tio Zé',27,38,17,22,'Roda de samba até tarde');
  reserve(28,39,15,20);
  const pg=addBuilding(makePagode(),29,41,12,5,{path:false,glow:60,glowCol:'#ffb35a'});
@@ -1154,7 +1139,7 @@ function buildWorld(){
 
  // ---------- objetos ----------
  for(const f of fences){const[x,y,n,o]=f;if(o==='h')setSolid(x,y,n,1);else setSolid(x,y,1,n)}
- setSolid(16,58,3,1,0);setSolid(13,32,2,1,0);
+ setSolid(13,32,2,1,0);
  // abre espaço pra quadra da praça (tira árvores, banco e canteiro de dentro dela)
  {const fora=a=>{for(let i=a.length-1;i>=0;i--){const[x,y]=a[i];if(x>=8&&x<=20&&y>=9&&y<=19)a.splice(i,1)}};fora(trees);fora(benches);fora(flowerBeds);reserve(9,10,11,9)}
  for(const[x,y]of benches){setSolid(x,y,1,1);reserve(x,y,1,1)}
@@ -1377,11 +1362,10 @@ function spawnNPCs(){
  for(let k=0;k<9;k++)npcs.push({kind:'line',a:[3*TS,(LH+4)*TS+12+(k%3)*13],b:[(MW-4)*TS,(LH+4)*TS+12+(k%3)*13],t:r(),dirS:r()<.5?1:-1,spd:20+r()*12,look:randLook(r,r()<.5?'beach':'city'),x:0,y:0,dir:0,anim:0,moving:true,hop:0,emote:0,pause:0});
  const stand0=(x,y,dir,kind)=>npcs.push({kind:'stand',x:x*TS,y:y*TS,dir,look:randLook(r,kind),anim:0,moving:false,hop:0,emote:0,turnT:1e9,baseDir:dir});
  const wander=(n,rx,kind)=>{for(let k=0;k<n;k++){let x=0,y=0;for(let t=0;t<30;t++){x=(rx[0]+r()*rx[2])*TS;y=(rx[1]+r()*rx[3])*TS;if(!bodySolid(x,y))break}npcs.push({kind:'wander',area:rx,x,y,tx:x,ty:y,wait:r()*3,spd:18+r()*10,look:randLook(r,kind),dir:0,anim:0,moving:false,hop:0,emote:0})}};
- wander(9,[3,B+.5,MW-7,4.5],'beach');wander(5,[10,48,15,8],'beach');wander(4,[48.5,46.3,30,2.5],'fancy');wander(10,[9,10,33,22],'city');
+ wander(9,[3,B+.5,MW-7,4.5],'beach');wander(4,[48.5,46.3,30,2.5],'fancy');wander(10,[9,10,33,22],'city');
  stand0(31,24.7,0,'city');
  for(let i=0;i<8;i++){const ar=i<4?[19,17.6,13,1.8]:[19,23.4,13,2.2];const x=(ar[0]+r()*ar[2])*TS,y=(ar[1]+r()*ar[3])*TS;ducks.push({x,y,tx:x,ty:y,t:r()*3,dir:1,area:ar})}
  const stand=(x,y,dir,kind)=>npcs.push({kind:'stand',x:x*TS,y:y*TS,dir,look:randLook(r,kind),anim:0,moving:false,hop:0,emote:0,turnT:2+r()*5,baseDir:dir});
- for(const[x,y,d]of[[18.4,43.5,2],[25.6,44,1],[22,46.6,3],[20,46.6,3],[13,46.5,3],[15.5,46.5,3]])stand(x,y,d,'beach');
  for(const[x,y,d]of[[32.6,48.7,2],[29.6,47.2,0],[37.4,48.7,1],[39.4,47.2,0],[34.5,50.2,3],[33,46.8,0]])stand(x,y,d,'city');
  for(let i=0;i<4;i++)stand(72+(i&1)*.6,47.2+i*.9,3,'city');stand(73.6,46.4,0,'fancy');stand(56,46.6,0,'fancy');
  for(const[x,y,d]of[[70.5,23.5,2],[70.5,25,2],[76.5,23.5,1],[76.5,25,1]])stand(x,y,d,'city');
@@ -1705,8 +1689,8 @@ function updateSpeedo(){const v=player.inVeh;const e=$('speedo');if(!v){e.classL
 let waypoint=null;const big=$('big'),bg2=big.getContext('2d');
 function toggleMap(){const el=$('bigmap');if(el.classList.contains('hidden')){openMap()}else el.classList.add('hidden')}
 const MAPK=.5;let mapArt=null,mapZoom=1,mapFit=1,mapTimer=0,mapPan={x:0,y:0},mapSel=null;
-const PICON={praia:'🏐',treino:'⚽',churrasco:'🍖',pagode:'🎶',balada:'🪩',vip:'🥂',cassino:'🎰'};
-const PSHORT={praia:'Futevôlei',treino:'CT / Treino',churrasco:'Churrasco',pagode:'Pagode',balada:'The Club Nights',vip:'Club Palace',cassino:'Cassino'};
+const PICON={praia:'🏐',treino:'⚽',autoclub:'🚗',pagode:'🎶',balada:'🪩',vip:'🥂',cassino:'🎰'};
+const PSHORT={praia:'Futevôlei',treino:'CT / Treino',autoclub:'AutoClub',pagode:'Pagode',balada:'The Club Nights',vip:'Club Palace',cassino:'Cassino'};
 const STREETS={h:['Rua das Palmeiras','Avenida Central','Avenida Beira-Mar'],v:['Rua do Mirante','Rua do Clube','Rua da Orla']};
 function buildMapArt(){const W=Math.round(WW*MAPK),H=Math.round(WH*MAPK);const[c,g]=cv(W,H);g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
  g.drawImage(groundCanvas,0,0,W,H);const sf=seaFrames[0];g.drawImage(sf,0,seaTop*MAPK,sf.width*MAPK,sf.height*MAPK);
@@ -1893,7 +1877,6 @@ const lockers=n=>F(n*12+4,42,g=>{for(let i=0;i<n;i++){const x=2+i*12;rect(g,i%2?
 const weightRack=()=>F(40,26,g=>{rect(g,'#333',3,4,2,18);rect(g,'#333',35,4,2,18);rect(g,'#555',3,8,34,2);rect(g,'#555',3,16,34,2);for(let i=0;i<5;i++){rect(g,'#111',6+i*6,5,4,7);rect(g,i%2?'#c0392b':'#2f6fd6',6+i*6,13,4,7)}});
 const treadmill=()=>F(22,38,g=>{rect(g,'#222',4,2,14,8);rect(g,'#4ff2ff',7,4,8,3);rect(g,'#555',3,8,2,10);rect(g,'#555',17,8,2,10);rect(g,'#2a2a2a',2,16,18,18);rect(g,'#3c3c3c',4,17,14,15);for(let y=19;y<32;y+=3)rect(g,'#333',4,y,14,1);rect(g,'#c0392b',2,32,18,2)});
 const benchPress=()=>F(36,24,g=>{rect(g,'#999',2,4,32,2);rect(g,'#111',2,1,4,8);rect(g,'#111',30,1,4,8);rect(g,'#555',8,6,2,10);rect(g,'#555',26,6,2,10);rect(g,'#1d1d1d',12,8,12,12);rect(g,'#2f2f2f',12,8,12,2);rect(g,'#444',16,20,4,2)});
-const grillBig=()=>F(46,48,g=>{rect(g,'#8a3f2c',32,1,10,16);rect(g,'#5a2a1c',32,1,10,2);rect(g,'#b5553c',2,16,42,28);for(let y=19;y<44;y+=4){rect(g,'#8a3f2c',2,y,42,1);for(let x=2+((y>>2)&1)*5;x<44;x+=10)rect(g,'#8a3f2c',x,y-3,1,3)}rect(g,'#2a2a2a',5,12,36,7);rect(g,'#ff8a3a',7,16,32,2);for(let x=7;x<39;x+=4)rect(g,'#777',x,13,1,5);rect(g,'#8a2a1a',10,13,6,3);rect(g,'#a0522d',20,13,7,3);rect(g,'#c0392b',30,13,5,3);rect(g,'#5a2a1c',2,44,42,2)});
 const sunbed=(col='#2f9fd0')=>F(18,34,g=>{rect(g,'#f4f4f4',2,2,14,28);for(let y=4;y<28;y+=4)rect(g,col,3,y,12,2);rect(g,'#ddd',2,10,14,1);rect(g,'#bbb',3,30,2,2);rect(g,'#bbb',13,30,2,2)});
 const trophyCase=()=>F(38,48,g=>{rect(g,'#5a341c',1,1,36,44);rect(g,'#bfe2f8',4,4,30,38);rect(g,'#5a341c',4,16,30,2);rect(g,'#5a341c',4,30,30,2);for(const[x,y]of[[8,6],[18,4],[28,6],[10,19],[24,19],[16,33]]){rect(g,'#f2c94c',x,y+2,6,5);rect(g,'#d9a531',x+2,y+7,2,3);rect(g,'#f2c94c',x+1,y+9,4,1);rect(g,'#fff4b0',x+1,y+2,1,2)}rect(g,'rgba(255,255,255,.5)',6,5,2,30)});
 const hammock=()=>F(48,26,g=>{rect(g,'#7a4a2a',2,2,3,20);rect(g,'#7a4a2a',43,2,3,20);for(let x=5;x<43;x++){const y=6+Math.round(Math.sin((x-5)/38*Math.PI)*8);rect(g,((x>>2)&1)?'#e23b3b':'#f2c230',x,y,1,5)}});
@@ -2117,22 +2100,6 @@ S.elev={x:56,y:wh+10};S.act(56,wh+10,'elevador',{r:26,to:'vip',title:'🛗 Eleva
   warmGlow(S,[[px+pw/2,py+ph/2,150,.35],[W/2,wh,200,.3],[W-64,wh+40,90,.5],[136,wh+30,80,.45],[28,wh,60,.5],...TO.map(([x,y])=>[x,y+4,60,.7])]);
   const fx0=(c,cx,cy,t)=>poolShimmer(c,cx,cy,t,P);
   S.fx=fx0;const wt=S.fxTop;S.fxTop=(c,cx,cy,t)=>{for(let i=0;i<TO.length;i++){const[x,y]=TO[i],f=Math.sin(t/90+i*2)>0;const X=Math.round(x-cx),Y=Math.round(y-cy),o=f?1:0;c.fillStyle='#d8431a';c.fillRect(X-4,Y-4,8,5);c.fillStyle='#ff7a1a';c.fillRect(X-3,Y-8,6,6);c.fillRect(X-2+o,Y-11,3,3);c.fillStyle='#ffd34d';c.fillRect(X-2,Y-7,4,6);c.fillRect(X-1+o,Y-9,2,2);c.fillStyle='#fff6c0';c.fillRect(X-1,Y-4,2,3)}wt(c,cx,cy,t)};
-  return S},
- churrasco(){const r=mulberry(305);const S=mkRoom({id:'churrasco',name:'Churrasco',sub:'Resenha com a galera, piscina e carne',w:26,h:16,floor:'grass',f1:'#4f9a3e',side:'#4a3220',outdoor:1,mat:'#a8774b'});const g=S.g,W=S.W;
-  rect(g,'#9fd8f5',0,0,W,22);rect(g,'#c4e8fa',0,14,W,8);for(const[x,y]of[[40,6],[200,4],[330,8]])ellipse(g,x,y,10,3,'#fff');
-  for(let x=-6;x<W+10;x+=14){disc(g,x,22+((x*7)%5),9,'#2f7a34');disc(g,x+4,20+((x*3)%4),6,'#3c8f3d')}
-  for(let x=0;x<W;x+=6){rect(g,'#a8774b',x,28,5,20);rect(g,'#8a5a32',x+4,28,1,20)}rect(g,'#7a4a2a',0,34,W,2);rect(g,'#7a4a2a',0,42,W,2);rect(g,'rgba(0,0,0,.2)',0,48,W,3);
-  for(let i=0;i<36;i++){const x=6+i*11,y=56+Math.round(Math.sin(i/35*Math.PI)*6);rect(g,'#333',x,y-1,1,1);rect(g,['#ffd34d','#ff6fae','#5dd3ff','#7dff7a'][i%4],x,y,2,2)}
-  const P=[232,100,150,80];poolBg(g,...P,true);S.block(P[0]-2,P[1]-2,P[2]+4,P[3]+4);
-  S.swim.push({x:272,y:140,ph:0,look:randLook(r,'beach')},{x:332,y:160,ph:1,look:randLook(r,'beach')},{x:352,y:124,ph:3,look:randLook(r,'beach')});
-  for(let i=0;i<3;i++)S.put(sunbed(['#e23b3b','#f2c230','#2f9fd0'][i]),252+i*40,232,10);
-  S.put(grillBig(),18,100,14);S.smoke.push([55,54]);S.npc(42,64,0,'stand',randLook(r,'city'),{turnT:1e9});
-  S.put(foodTable(),86,150,10);S.put(cooler(),160,124,0);S.put(speaker(),190,92,10);
-  S.put(makeTree(31,'round'),8,244,8);S.put(makeTree(93,'round'),186,240,8);
-  for(const[x,y,d]of[[76,118,2],[118,118,1],[96,166,3],[124,166,3],[60,182,2],[150,182,1],[214,200,2]])S.npc(x,y,d,'stand',randLook(r,'beach'));
-  for(let i=0;i<3;i++)S.npc(80+r()*110,192+r()*26,0,'wander',randLook(r,'beach'));
-  S.light(42,72,64,'#ffb35a');for(let x=40;x<W;x+=90)S.light(x,64,50,'#ffe3a0');S.light(P[0]+P[2]/2,P[1]+P[3]/2,80,'#7fd8ff');
-  S.fx=(c,cx,cy,t)=>poolShimmer(c,cx,cy,t,P);
   return S},
  treino(){const r=mulberry(306);const S=mkRoom({id:'treino',name:'CT The Club',sub:'Treino extra antes de todo mundo',w:24,h:14,floor:'rubber',f1:'#3a3d44',f2:'#5a5e66',wall:'#2c7a4a',wallTex:'plain',side:'#16301f',mat:'#2fa35a'});const g=S.g,W=S.W;
   rect(g,'#f4f4f4',6,22,W-12,2);rect(g,'#f2c94c',6,25,W-12,1);wCrest(g,W/2-40,4);wNeon(g,'THE CLUB',W/2-14,10,'#ffffff',2);
@@ -2979,6 +2946,7 @@ addEventListener('DOMContentLoaded',()=>setTimeout(init,30));
 <link rel="stylesheet" href="theclub.css">
 <script src="/leve.js"></script>
 <script src="/natal.js"></script>
+<script src="autoclub.js"></script>
 <script src="theclub.js"></script>
 <script src="poker-amigos.js"></script>
 <script src="natal.js"></script>
