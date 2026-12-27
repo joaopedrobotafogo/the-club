@@ -9,6 +9,8 @@ import { buildFutTeam, futBench, futConfig, futForm, futLook, type FutTeam, type
 import { Crest } from "@/components/club/Crest";
 import { TeamTactics } from "@/components/match/TeamTactics";
 import { useTelaCheia } from "@/components/match/useTelaCheia";
+import { VireCelular } from "@/components/ui/VireCelular";
+import { ouvirToques, sairTela, voltarTela } from "@/lib/telaJogo";
 import type { ClubLite } from "@/lib/game/match";
 import type { Player } from "@/lib/game/types";
 import type { KitDesign } from "@/lib/game/pixel";
@@ -280,9 +282,12 @@ export function ActionMatch(props: {
 
   useEffect(() => { toGame({ t: "sound", on: sound }); }, [sound, toGame]);
 
-  const { abrir: full, cobrir, sair, classe } = useTelaCheia(frame);
-  // celular/tablet: o jogo já abre cobrindo a tela, sem procurar o botão
-  useEffect(() => { if (myPid && matchMedia("(pointer: coarse)").matches) cobrir(); }, [myPid, cobrir]);
+  const { cobrir, descobrir, cheia, classe } = useTelaCheia(frame);
+  // quem está no jogo (ou treina um dos times) já entra com ele ocupando a tela toda, no PC e no celular
+  const participo = !!myPid || !!coachClub;
+  useEffect(() => { if (participo) cobrir(); }, [participo, cobrir]);
+  const encher = () => { cobrir(); voltarTela(); frame.current?.focus(); };
+  const largar = () => { descobrir(); setBoard(false); sairTela(); };
   const friendNames = friends.map((p) => players[p]?.nickname).filter(Boolean);
 
   if (!teams) return <div className="grid aspect-[16/9] place-items-center bg-ink text-sm text-muted">Montando os times…</div>;
@@ -290,9 +295,16 @@ export function ActionMatch(props: {
     <div className="relative bg-ink">
       {role ? (
         <iframe key={gen} ref={frame} src="/pixel-fut/index.html?online=1" title="Partida jogada" className={classe}
-          allow="fullscreen; gamepad; autoplay" onLoad={() => frame.current?.focus()} />
+          allow="fullscreen; gamepad; autoplay" onLoad={() => { const w = frame.current?.contentWindow; if (w) ouvirToques(w); frame.current?.focus(); }} />
       ) : <div className="grid aspect-[16/9] place-items-center text-sm text-muted">Entrando em campo…</div>}
-      {sair}
+      {cheia && (
+        // à esquerda, entre o placar e o direcional: não cobre nenhum botão do jogo
+        <div className="fixed z-[81] flex flex-col items-start gap-2 opacity-80" style={{ top: "30%", left: "calc(8px + env(safe-area-inset-left))" }}>
+          <button type="button" data-sair-tela onClick={largar} aria-label="Sair da tela cheia" className="btn btn-ghost !min-h-10 !px-3 text-xs">✕ Sair</button>
+          {coachClub && <button type="button" onClick={() => setBoard((v) => !v)} aria-expanded={board} aria-label="Prancheta" className={`btn !min-h-10 !px-3 text-xs ${board ? "btn-gold" : "btn-ghost"}`}><ClipboardList size={14} /></button>}
+        </div>
+      )}
+      {cheia && <VireCelular texto="A partida só funciona com a tela deitada." onSair={largar} z="z-[83]" />}
       <div className="flex flex-wrap items-center gap-2 border-t-2 border-ink bg-panel2 px-3 py-2 text-xs">
         <span className="flex items-center gap-1 font-bold">
           <Gamepad2 size={14} className="text-gold" />
@@ -314,7 +326,7 @@ export function ActionMatch(props: {
           <button className="btn btn-ghost !min-h-8 !px-2 text-xs" onClick={() => setSound((v) => !v)} aria-label={sound ? "Desligar som" : "Ligar som"}>
             {sound ? <Volume2 size={14} /> : <VolumeX size={14} />}
           </button>
-          <button className="btn btn-ghost !min-h-8 !px-2 text-xs" onClick={full} aria-label="Tela cheia"><Maximize2 size={14} /> Tela cheia</button>
+          <button className="btn btn-ghost !min-h-8 !px-2 text-xs" onClick={encher} aria-label="Tela cheia"><Maximize2 size={14} /> Tela cheia</button>
         </span>
         {myPid && <p className="w-full text-[11px] text-muted">Clique no campo para jogar. WASD ou setas movem; Shift corre; botão esquerdo chuta (2x colocado) e rouba a bola; botão direito passa e marca; E enfia; Q lança; Espaço dribla. Sem a bola, o passe pede a bola. No celular, os botões aparecem na tela.</p>}
         {err && <p className="w-full text-red">{err}</p>}
@@ -323,7 +335,9 @@ export function ActionMatch(props: {
         const l = lineups.find((x) => x.club_id === coachClub);
         if (!l) return null;
         const style = fut ? (coachClub === home.id ? fut.style.home : fut.style.away) : "eq";
-        return <div className="border-t-2 border-ink bg-panel p-2"><TeamTactics matchId={matchId} lineup={l} players={players} kits={kits} style={style} phase="live" onChanged={onLineupChanged} /></div>;
+        return <div className={cheia ? "fixed inset-y-2 right-2 z-[82] w-[min(640px,calc(100vw-110px))] overflow-y-auto border-2 border-gold bg-panel p-2" : "border-t-2 border-ink bg-panel p-2"}>
+          {cheia && <button type="button" onClick={() => { setBoard(false); frame.current?.focus(); }} className="btn btn-gold mb-2 !min-h-9 !px-3 text-xs">✕ Fechar prancheta</button>}
+          <TeamTactics matchId={matchId} lineup={l} players={players} kits={kits} style={style} phase="live" onChanged={onLineupChanged} /></div>;
       })()}
       <div ref={crestBox} className="hidden" aria-hidden><Crest club={home} size={64} /><Crest club={away} size={64} /></div>
     </div>

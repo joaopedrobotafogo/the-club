@@ -1,7 +1,7 @@
 "use client";
 // Calendário do jogo (fora do tempo real): o tempo só anda pelos botões. Folhinha com o dia de hoje,
 // o próximo jogo (campeonato, adversário, dia e hora) e os botões +1 dia / Ir pro jogo.
-// Tocar na folhinha abre o calendário do mês. No dia do jogo aparece "Começar rodada".
+// Tocar na folhinha abre o calendário do mês. No dia do jogo aparece "Jogar".
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -175,7 +175,7 @@ export function GameCalendar({ compact = false, demo }: { compact?: boolean; /**
       <ClipboardList size={14} className="shrink-0 text-gold" /> {matchDay ? `Esperando ${coachTxt} começar` : `Quem passa os dias é ${coachTxt}`}
     </span>
   ) : matchDay ? (
-    <button disabled={busy} onClick={() => run("start_round")} className="btn btn-gold !min-h-9 !px-3 text-sm"><Play size={15} /> Começar rodada</button>
+    <button disabled={busy} onClick={() => run("start_round")} className="btn btn-gold !min-h-9 !px-3 text-sm"><Play size={15} /> Jogar</button>
   ) : (
     <div className="flex shrink-0 gap-1.5">
       <button disabled={busy} onClick={() => run("advance_days", { p_days: 1 })} className="btn btn-ghost !min-h-9 !px-2 text-xs" title="Passar 1 dia" aria-label="Passar 1 dia"><ChevronRight size={15} />{compact ? "1" : " 1 dia"}</button>

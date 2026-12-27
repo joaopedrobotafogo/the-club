@@ -130,7 +130,7 @@ export default function Vestiario() {
       {tab === "resenha" ? <LockerChat /> : !view || !data ? <p className="text-muted">Carregando escalação…</p> : (
         <LineupBoard view={view} byId={byId} players={players} kits={kits} meId={me.id} next={next}
           coachName={coach?.name ?? "—"} coachIsAi={!!coach?.is_ai}
-          isPresident={myRoles.includes("presidente")}
+          isPresident={myRoles.includes("presidente")} isDirector={myRoles.includes("diretor") && !myRoles.includes("treinador")}
           onSaved={(v, msg) => { setView(v); setToast({ t: "ok", m: msg }); }}
           onError={(m) => setToast({ t: "erro", m })}
           onBecameCoach={async () => { await Promise.all([refresh(), reload()]); await loadView(); setToast({ t: "ok", m: "Agora você é o treinador!" }); }}
@@ -176,9 +176,9 @@ function slotsAuto(form: string, st: string[], byId: Record<string, Player>) {
   });
 }
 
-function LineupBoard({ view, byId, players, kits, meId, next, coachName, coachIsAi, isPresident, onSaved, onError, onBecameCoach, clubId, reloadView }: {
+function LineupBoard({ view, byId, players, kits, meId, next, coachName, coachIsAi, isPresident, isDirector, onSaved, onError, onBecameCoach, clubId, reloadView }: {
   view: View; byId: Record<string, Player>; players: Player[]; kits: Kit[]; meId: string;
-  next: { m: MatchRow; clubs: Record<string, ClubLite> } | null; coachName: string; coachIsAi: boolean; isPresident: boolean;
+  next: { m: MatchRow; clubs: Record<string, ClubLite> } | null; coachName: string; coachIsAi: boolean; isPresident: boolean; isDirector: boolean;
   onSaved: (v: View, msg: string) => void; onError: (m: string) => void; onBecameCoach: () => void; clubId: string; reloadView: () => void;
 }) {
   const [edit, setEdit] = useState(false);
@@ -349,7 +349,7 @@ function LineupBoard({ view, byId, players, kits, meId, next, coachName, coachIs
       <section className="panel p-4">
         {!view.can_edit ? (
           <div className="space-y-3">
-            <p className="flex items-center gap-2 font-pixel text-lg"><Lock size={16} /> Só o treinador mexe aqui</p>
+            <p className="flex items-center gap-2 font-pixel text-lg"><Lock size={16} /> Só o treinador, o diretor ou o presidente mexem aqui</p>
             <p className="text-sm text-muted">
               {coachIsAi ? `O técnico ${coachName} (IA) escala o time sozinho antes de cada jogo, sempre colocando os jogadores da turma entre os titulares.`
                 : `${coachName} é o treinador e decide quem joga. Você pode ver a escalação e cobrar no chat!`}
@@ -370,7 +370,7 @@ function LineupBoard({ view, byId, players, kits, meId, next, coachName, coachIs
           </div>
         ) : !edit ? (
           <div className="space-y-3">
-            <p className="font-pixel text-lg">{isPresident ? "Você é o presidente: pode mexer em tudo" : "Você é o treinador"}</p>
+            <p className="font-pixel text-lg">{isPresident ? "Você é o presidente: pode mexer em tudo" : isDirector ? "Você é o diretor de futebol: pode escalar o time" : "Você é o treinador"}</p>
             <p className="text-sm text-muted">A escalação salva vale para os próximos jogos até você mudar. Se um titular se machucar ou sair, o jogo completa sozinho.</p>
             <div className="flex flex-wrap gap-2">
               <button className="btn btn-gold" onClick={startEdit}><ClipboardList size={16} /> Mudar escalação</button>
