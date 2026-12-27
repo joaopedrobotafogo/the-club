@@ -1,4 +1,5 @@
 "use client";
+import { Relacoes } from "@/components/jogador/Relacoes";
 import { Patrocinios } from "@/components/jogador/Patrocinios";
 import { useEffect, useMemo, useState } from "react";
 import { Plus, Minus } from "lucide-react";
@@ -132,6 +133,8 @@ export default function MeuJogador() {
               </div>
             ))}
           </div>
+
+          <Relacoes />
 
           {me.career !== "treinador" && <Patrocinios onChange={() => void refresh()} />}
 

@@ -3,11 +3,12 @@
 // A cidade pede as coisas por postMessage (theclub:req) e esta tela confere as regras no banco:
 // manhã e noite do dia, compras, cassino com o dinheiro de verdade, treino de finalização e o que você está usando.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AlertTriangle, Maximize2, Play, Sun, Moon, Users, Briefcase, Megaphone, Newspaper, Whistle, X, Wallet, ArrowLeft } from "lucide-react";
+import { AlertTriangle, Maximize2, Play, Sun, Moon, RotateCcwSquare, X, Wallet, ArrowLeft } from "lucide-react";
 import { useGame, useLive } from "@/components/layout/GameProvider";
 import { useCidadeOnline } from "@/components/mundo/useCidadeOnline";
 import { useRelogio } from "@/components/mundo/useRelogio";
-import { useVotacao, type Voto } from "@/components/game/useVotacao";
+import { useRouter } from "next/navigation";
+import { DIA_DE_JOGO, puxarPraSala, useVotacao, type Voto } from "@/components/game/useVotacao";
 import { PixelCanvas } from "@/components/pixel/PixelCanvas";
 import { Toast } from "@/components/ui/bits";
 import { TimingBar } from "@/components/vida/TimingBar";
@@ -42,12 +43,6 @@ const PLACES: Record<string, { name: string; slot: "manha" | "noite"; desc: stri
 };
 const SLOT_NAME: Record<string, string> = { futevolei: "Futevôlei", treino_cedo: "Treino cedo", pagode: "Pagode", balada: "The Club Nights", vip: "Club Palace", cassino: "Cassino", nada: "Descanso" };
 const slotLabel = (s: Slot) => (s ? SLOT_NAME[s.action === "festa" ? s.data.place ?? "" : s.action] ?? "Feito" : "Livre");
-const REL: { k: string; label: string; icon: typeof Users }[] = [
-  { k: "tecnico", label: "Técnico", icon: Whistle }, { k: "diretoria", label: "Diretoria", icon: Briefcase }, { k: "elenco", label: "Elenco", icon: Users },
-  { k: "torcida", label: "Torcida", icon: Megaphone }, { k: "imprensa", label: "Imprensa", icon: Newspaper },
-];
-const REL_NAME: Record<string, string> = Object.fromEntries(REL.map((r) => [r.k, r.label]));
-
 // prédios do CT: a cidade manda theclub:ct e a página do prédio abre por cima
 const CT_PAGES: Record<string, string> = {
   "/jogo/ct/treino": "Academia · força e alongamento", "/jogo/ct/vestiario": "Vestiário", "/jogo/ct/gestao": "Diretoria",
@@ -68,7 +63,9 @@ export function Cidade({ inicio }: { inicio?: "ct" }) {
   const [quadra, setQuadra] = useState<{ id: string; nome: string; areia: boolean } | null>(null);
   const [trofeus, setTrofeus] = useState(false);   // sala de troféus de casa
   const fecharTrofeus = useCallback(() => { setTrofeus(false); frame.current?.focus(); }, []);
+  const router = useRouter();
   const live = useLive("jogadores", "dia");
+  const [jogo, setJogo] = useState<string | null>(null);   // partida aberta por cima da cidade, na mesma tela cheia
   const frame = useRef<HTMLIFrameElement>(null);
   const [st, setSt] = useState<MundoStatus | null>(null);
   const stRef = useRef<MundoStatus | null>(null);
@@ -81,7 +78,17 @@ export function Cidade({ inicio }: { inicio?: "ct" }) {
   const box = useRef<HTMLDivElement>(null);
   // celular/tablet: a cidade abre por cima do site, na tela toda (dentro da página não dá pra jogar)
   const [mobile, setMobile] = useState(false);
-  const [play, setPlay] = useState(false);
+  // Vida é sempre na tela toda (PC e celular); o CT continua dentro da página, com o botão de entrar
+  const vida = !inicio;
+  const [play, setPlay] = useState(vida);
+  // celular em pé: não dá pra jogar, pede pra virar
+  const [emPe, setEmPe] = useState(false);
+  useEffect(() => {
+    const mq = matchMedia("(orientation: portrait) and (pointer: coarse)");
+    const on = () => setEmPe(mq.matches);
+    on(); mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
   useEffect(() => {
     const mq = matchMedia("(max-width: 1023px), (pointer: coarse)");
     const on = () => setMobile(mq.matches);
@@ -91,16 +98,31 @@ export function Cidade({ inicio }: { inicio?: "ct" }) {
   const fullscreen = useCallback(() => {
     const el = box.current as (HTMLDivElement & { webkitRequestFullscreen?: () => void }) | null;
     if (!el) return;
-    if (el.requestFullscreen) el.requestFullscreen().catch(() => {}).finally(() => frame.current?.focus());
+    if (el.requestFullscreen) el.requestFullscreen().then(() => {
+      // Android: já vira pra deitado sozinho. Onde não dá (iPhone, PC), aparece o aviso ou não muda nada
+      const o = screen.orientation as ScreenOrientation & { lock?: (t: string) => Promise<void> };
+      if (matchMedia("(pointer: coarse)").matches) void o?.lock?.("landscape").catch(() => {});
+    }).catch(() => {}).finally(() => frame.current?.focus());
     else el.webkitRequestFullscreen?.();
   }, []);
   const enter = useCallback(() => { setPlay(true); fullscreen(); setTimeout(() => frame.current?.focus(), 50); }, [fullscreen]);
-  const leave = useCallback(() => { setPlay(false); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); }, []);
+  const leave = useCallback(() => {
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    if (vida) router.push("/jogo"); else setPlay(false);
+  }, [vida, router]);
+  // Vida: o toque no menu já vale como pedido de tela cheia; se o navegador não deixar (link direto), vai no primeiro toque.
+  // No PC, quem sair com Esc não é jogado de volta; no celular o próximo toque volta pra tela cheia.
+  const jaEncheu = useRef(false);
+  const encher = useCallback(() => {
+    if (!vida || document.fullscreenElement || (jaEncheu.current && !matchMedia("(pointer: coarse)").matches)) return;
+    fullscreen();
+  }, [vida, fullscreen]);
+  useEffect(() => { encher(); }, [encher]);
   useEffect(() => {   // saiu da tela cheia pelo botão do aparelho: volta pro site
-    const on = () => { if (!document.fullscreenElement && mobile) setPlay(false); };
+    const on = () => { if (document.fullscreenElement) jaEncheu.current = true; else if (mobile && !vida) setPlay(false); };
     document.addEventListener("fullscreenchange", on);
     return () => document.removeEventListener("fullscreenchange", on);
-  }, [mobile]);
+  }, [mobile, vida]);
   useEffect(() => {   // sem rolar a página por baixo enquanto joga
     if (!play) return;
     const o = document.body.style.overflow; document.body.style.overflow = "hidden";
@@ -121,6 +143,16 @@ export function Cidade({ inicio }: { inicio?: "ct" }) {
   const relogio = useRelogio(frame, me?.id);
   const { v: votacao, votar } = useVotacao();   // passar o dia por votação
   useEffect(() => { if (votacao) frame.current?.contentWindow?.postMessage({ type: "theclub:votacao", v: votacao }, location.origin); }, [votacao]);
+  // a sala abriu: o jogo entra no lugar da cidade, sem sair da tela cheia nem virar o celular
+  const abrirJogo = useCallback((id: string) => {
+    if (mobile && !play) { router.push(`/jogo/partidas/${id}`); return; }
+    ready.current = false;   // a cidade sai da memória durante o jogo e volta depois
+    setCtPage(null); setQuadra(null); setTrofeus(false); setRally(null); setAsk(null);
+    setJogo(id);
+  }, [mobile, play, router]);
+  const salaId = votacao?.entrar ? votacao.jogo : null;
+  useEffect(() => { if (salaId && puxarPraSala(salaId)) void Promise.resolve().then(() => abrirJogo(salaId)); }, [salaId, abrirJogo]);
+  useEffect(() => { if (jogo && mobile && !play) router.push(`/jogo/partidas/${jogo}`); }, [jogo, mobile, play, router]);   // saiu da tela cheia no meio do jogo
   // o portão do CT na cidade mostra o escudo do seu clube
   const escudo = clubCrestSrc(club, 128);
   const escudoRef = useRef(escudo);
@@ -135,7 +167,7 @@ export function Cidade({ inicio }: { inicio?: "ct" }) {
     if (ready.current) send({ type: "theclub:dados", d: comEscudo(d) });
     return d;
   }, [send]);
-  useEffect(() => { void Promise.resolve().then(load); }, [load, live]);
+  useEffect(() => { void Promise.resolve().then(load); }, [load, live, world?.game_date]);
 
   // ---- pedidos da cidade ----
   const handle = useCallback(async ({ op, args }: Req): Promise<unknown> => {
@@ -155,6 +187,18 @@ export function Cidade({ inicio }: { inicio?: "ct" }) {
       send({ type: "theclub:soltar" });   // janela por cima: a cidade solta o joystick
       return new Promise((resolve) => setAsk({ place, resolve: resolve as Ask["resolve"] }));
     }
+    if (op === "votar" && votacao && votacao.humanos < 2) {   // sozinho no save: não tem votação, passa na hora
+      const dias = Number(args.dias);
+      if (!dias) return null;
+      let abrir = !!votacao.hoje;
+      if (!abrir) {
+        const c = await rpc<{ parcial?: boolean; next?: { days: number } | null }>("advance_days", { p_days: dias });
+        abrir = dias === DIA_DE_JOGO && !c.parcial && !!c.next && c.next.days <= 0;
+      }
+      if (abrir) await rpc("start_round");
+      await votar(null); await refresh(); void relogio();
+      return null;
+    }
     if (op === "votar") { const aviso = await votar(args.dias as 0 | Voto); if (aviso) throw new Error(aviso); void relogio(); return null; }
     if (op === "nada") { await rpc("mundo_nada", { p_slot: args.slot }); await load(); void relogio(); return null; }
     if (op === "cassino") {
@@ -171,7 +215,7 @@ export function Cidade({ inicio }: { inicio?: "ct" }) {
       return true;
     }
     throw new Error("Pedido desconhecido");
-  }, [load, refresh, send]);
+  }, [load, refresh, send, votacao, votar, relogio]);
 
   useEffect(() => {
     const on = (e: MessageEvent) => {
@@ -181,12 +225,15 @@ export function Cidade({ inicio }: { inicio?: "ct" }) {
       if (m.type === "theclub:pronto" && e.source === frame.current?.contentWindow) {
         ready.current = true;
         if (stRef.current) send({ type: "theclub:dados", d: comEscudo(stRef.current) });
+        void relogio();
       } else if (m.type === "theclub:req" && e.source === frame.current?.contentWindow) {
         const r = m as Req;
         handle(r).then((data) => send({ type: "theclub:res", id: r.id, ok: true, data }))
           .catch((err: Error) => send({ type: "theclub:res", id: r.id, ok: false, msg: err.message }));
       } else if (m.type === "theclub:sair" && e.source === frame.current?.contentWindow) {
         leave();
+      } else if (m.type === "theclub:cheia" && e.source === frame.current?.contentWindow) {
+        if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else fullscreen();
       } else if (m.type === "theclub:trofeus" && e.source === frame.current?.contentWindow) {
         send({ type: "theclub:soltar" }); setTrofeus(true);
       } else if (m.type === "theclub:quadra" && e.source === frame.current?.contentWindow) {
@@ -196,14 +243,14 @@ export function Cidade({ inicio }: { inicio?: "ct" }) {
         const href = String((m as { href?: string }).href ?? "");
         if (ctTitulo(href)) { send({ type: "theclub:soltar" }); setCtPage(href); }
       } else if (m.type === "theclub:fechar-ct") {
-        setCtPage(null); refresh(); load(); frame.current?.focus();
+        setCtPage(null); setJogo(null); refresh(); load(); frame.current?.focus();
       } else if (m.type === "theclub:atualizar") {   // apps do celular (Clubgram, ClubBank, AutoClub) mudaram algo
         refresh(); load();
       }
     };
     addEventListener("message", on);
     return () => removeEventListener("message", on);
-  }, [handle, load, refresh, send, leave]);
+  }, [handle, load, refresh, send, leave, relogio, comEscudo, fullscreen]);
 
   // ---- responder a pergunta do lugar ----
   function answer(entrar: boolean) { ask?.resolve({ entrar }); setAsk(null); setRally(null); frame.current?.focus(); }
@@ -257,20 +304,43 @@ export function Cidade({ inicio }: { inicio?: "ct" }) {
 
       {/* a cidade */}
       <div ref={box} className={`cidade-box ${play ? "fixed inset-0 z-[55] bg-[#111a2c]" : "panel relative overflow-hidden p-0"}`}>
-        <iframe ref={frame} src={inicio === "ct" ? "/mundo/index.html?inicio=ct" : "/mundo/index.html"} title="Mundo aberto do The Club" allow="fullscreen; gamepad; autoplay"
+        {jogo ? (
+          <iframe key={jogo} src={`/jogo/partidas/${jogo}`} title="Partida" allow="fullscreen; gamepad; autoplay"
+            className={play ? "block h-[100dvh] w-full border-0 bg-[#0b1120]" : "block h-[calc(100dvh-190px)] min-h-[420px] w-full border-0 bg-[#0b1120]"} />
+        ) : <iframe ref={frame} src={inicio === "ct" ? "/mundo/index.html?inicio=ct" : "/mundo/index.html"} title="Mundo aberto do The Club" allow="fullscreen; gamepad; autoplay"
           className={play ? "block h-[100dvh] w-full border-0 bg-[#111a2c]"
             : mobile ? "pointer-events-none block h-[46dvh] min-h-[260px] w-full border-0 bg-[#111a2c]"
             : "block h-[calc(100dvh-190px)] min-h-[420px] w-full border-0 bg-[#111a2c]"}
-          onLoad={() => { if (stRef.current) { ready.current = true; send({ type: "theclub:dados", d: comEscudo(stRef.current) }); } if (!mobile) frame.current?.focus(); }} />
+          onLoad={() => {
+            const w = frame.current?.contentWindow;
+            w?.addEventListener("pointerup", encher); w?.addEventListener("keydown", (e) => { if (e.key !== "Escape") encher(); });
+            if (stRef.current) { ready.current = true; send({ type: "theclub:dados", d: comEscudo(stRef.current) }); } if (!mobile) frame.current?.focus(); }} />}
+        {!jogo && votacao?.jogo && (play || !mobile) && (
+          <button onClick={() => abrirJogo(votacao.jogo!)} className="btn btn-gold absolute bottom-3 left-1/2 z-[6] -translate-x-1/2 px-4 py-2 text-sm"><Play size={16} /> {votacao.sala ? "Entrar no jogo" : "Voltar pro jogo"}</button>
+        )}
 
         {/* avisos ficam dentro da caixa: na tela cheia só ela aparece */}
         <Toast msg={toast} onClose={() => setToast(null)} />
+
+        {vida && noDb && <p className="absolute inset-x-3 top-3 z-[7] rounded-xl border border-gold/50 bg-[#111a2c] px-3 py-2 text-sm">Não deu para carregar a Vida. <span className="text-xs text-muted">{noDb}</span></p>}
+
+        {/* celular em pé: só joga deitado */}
+        {play && emPe && (
+          <div className="fixed inset-0 z-30 grid h-dvh place-items-center bg-[#0b1120] p-6 text-center" role="alert">
+            <div className="space-y-4">
+              <RotateCcwSquare size={72} className="mx-auto text-gold" />
+              <p className="title-caps text-2xl">Vire o celular</p>
+              <p className="text-sm text-muted">A cidade só funciona com a tela deitada.<br />Se não virar, desligue o bloqueio de rotação do aparelho.</p>
+              <button onClick={leave} className="btn btn-ghost"><ArrowLeft size={16} /> Sair</button>
+            </div>
+          </div>
+        )}
 
         {/* celular: capa com o botão de entrar (a cidade só dá pra jogar na tela toda) */}
         {mobile && !play && (
           <button onClick={enter} className="absolute inset-0 z-[5] grid place-items-center bg-black/45">
             <span className="btn btn-gold flex items-center gap-2 px-6 py-3 text-base"><Play size={18} /> {inicio === "ct" ? "Entrar no CT" : "Entrar na cidade"}</span>
-            <span className="absolute bottom-3 text-xs text-white/80">Abre na tela toda • dá pra jogar em pé ou deitado</span>
+            <span className="absolute bottom-3 text-xs text-white/80">Abre na tela toda • jogue com o celular deitado</span>
           </button>
         )}
 
@@ -337,44 +407,6 @@ export function Cidade({ inicio }: { inicio?: "ct" }) {
       </div>
       <p className="text-xs text-muted">{mobile ? "No celular: arraste no lado esquerdo pra andar, E entra nos lugares e prédios, ✕ Sair volta pro site." : <>WASD ou setas andam • E entra nos lugares • P abre o celular • Tab abre roupas, garagem e casa • M mapa.</>}</p>
 
-      {/* relações + diário */}
-      {st && inicio !== "ct" && (
-        <section className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
-          <div className="panel p-4">
-            <h2 className="title-caps mb-3 text-lg">Relações</h2>
-            <ul className="space-y-2.5">
-              {REL.map(({ k, label, icon: I }) => {
-                const v = st.relations[k] ?? 0;
-                return (
-                  <li key={k} className="grid grid-cols-[28px_84px_1fr_44px] items-center gap-2">
-                    <span className="grid h-7 w-7 place-items-center bg-white/5 text-muted"><I size={15} /></span>
-                    <span className="text-sm font-semibold">{label}</span>
-                    <div className="relative h-2 bg-white/10">
-                      <span className="absolute inset-y-[-3px] left-1/2 w-px bg-white/30" />
-                      <span className="absolute inset-y-0" style={{ left: v >= 0 ? "50%" : `${50 + v / 2}%`, width: `${Math.abs(v) / 2}%`, background: v >= 0 ? "var(--grass)" : "var(--red)" }} />
-                    </div>
-                    <span className={`text-right text-sm font-extrabold ${v > 0 ? "text-grass" : v < 0 ? "text-red" : "text-muted"}`}>{v > 0 ? "+" : ""}{v}</span>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-          <div className="panel p-4">
-            <h2 className="title-caps mb-3 text-lg">Diário</h2>
-            {st.log.length === 0 ? <p className="text-sm text-muted">Nada por aqui ainda. O que você fizer na cidade aparece aqui.</p> : (
-              <ol className="max-h-72 space-y-2 overflow-y-auto pr-1">
-                {st.log.map((l) => (
-                  <li key={l.id} className="flex items-start gap-3 bg-white/[.03] px-3 py-2">
-                    <span className={`mt-1.5 h-2 w-2 shrink-0 ${l.delta > 0 ? "bg-grass" : "bg-red"}`} />
-                    <div className="min-w-0 flex-1"><p className="text-sm font-semibold">{l.reason}</p><p className="text-[11px] text-muted">{REL_NAME[l.kind] ?? l.kind}</p></div>
-                    <span className={`shrink-0 text-xs font-bold ${l.delta > 0 ? "text-grass" : "text-red"}`}>{l.delta > 0 ? "+" : ""}{l.delta}</span>
-                  </li>
-                ))}
-              </ol>
-            )}
-          </div>
-        </section>
-      )}
     </div>
   );
 }

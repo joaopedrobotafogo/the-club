@@ -9,7 +9,14 @@ import { errMsg, supabase } from "@/lib/supabase/client";
 export const DIA_DE_JOGO = 14;
 export type Voto = 1 | typeof DIA_DE_JOGO;
 
-export type Votacao = { humanos: number; online: number; votos: number; meu: number | null; nomes: string[]; passou: number; aviso: string | null; rodada_votos?: number; rodada_meu?: boolean };
+export type Votacao = { humanos: number; online: number; votos: number; meu: number | null; nomes: string[]; passou: number; aviso: string | null; /** hoje tem jogo de alguém do save */ hoje?: boolean;
+  /** meu jogo no ar agora; sala = antes do apito; entrar = acabou de abrir, dá pra levar todo mundo direto */ jogo?: string | null; sala?: boolean; entrar?: boolean };
+
+/** cada jogo puxa a pessoa pra dentro uma vez só: quem sair não é puxado de volta */
+export function puxarPraSala(id: string) {
+  try { if (sessionStorage.getItem("sala_jogo") === id) return false; sessionStorage.setItem("sala_jogo", id); } catch { /* sem armazenamento */ }
+  return true;
+}
 
 const SOZINHO = 60000;   // save de um jogador só: não tem votação
 const CALMO = 20000;     // o banco considera online quem apareceu nos últimos 40 s
@@ -44,7 +51,7 @@ export function useVotacao() {
     ouvintes.add(setV);
     void Promise.resolve().then(() => votar(null));
     const t = setInterval(() => {
-      const espera = ultimo && (ultimo.votos > 0 || (ultimo.rodada_votos ?? 0) > 0) ? VOTANDO : ultimo && ultimo.humanos < 2 ? SOZINHO : CALMO;
+      const espera = ultimo && ultimo.votos > 0 ? VOTANDO : ultimo && ultimo.humanos < 2 ? SOZINHO : CALMO;
       if (Date.now() - ultima >= espera - 500) void votar(null);
     }, VOTANDO);
     return () => { ouvintes.delete(setV); clearInterval(t); };
