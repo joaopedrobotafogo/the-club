@@ -1,7 +1,7 @@
 "use client";
 import { pickMatchKits, type KitRow } from "@/lib/game/uniformes";
 import Link from "next/link";
-import { use, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { use, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { ArrowLeft, Hourglass, Trophy, Volume2, VolumeX, Users, Flag, FastForward } from "lucide-react";
 import { useGame, useLive } from "@/components/layout/GameProvider";
 import { Crest } from "@/components/club/Crest";
@@ -30,8 +30,12 @@ type Lineup = { club_id: string; formation: string; starters: string[]; bench: s
 type Stat = { player_id: string; club_id: string; goals: number; assists: number; shots: number; tackles: number; saves: number; key_passes: number; rating: number; xp_gained: number;
   passes?: number | null; passes_ok?: number | null; heat?: string | null; fatigue?: number | null; fut_rating?: number | null };
 
+const semAviso = () => () => {};
+const dentroDaCidade = () => { try { return window.self !== window.top; } catch { return true; } };
+
 export default function PartidaAoVivo({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
+  const naCidade = useSyncExternalStore(semAviso, dentroDaCidade, () => false);
   const { user, me, kits: myKits, refresh, myRoles, coach } = useGame();
   // tempo real: substituição/instrução do técnico aparece pra todo mundo
   const lineupPulse = useLive("escalacao");
@@ -332,7 +336,8 @@ export default function PartidaAoVivo({ params }: { params: Promise<{ id: string
 
   return (
     <div className="mx-auto max-w-5xl space-y-4">
-      <Link href="/jogo/partidas" className="inline-flex items-center gap-1 text-sm text-muted hover:text-chalk"><ArrowLeft size={14} /> Partidas</Link>
+      {/* aberta por cima da cidade: o link fecha o jogo e volta pra ela (GameShell cuida disso) */}
+      <Link href={naCidade ? "/jogo/vida" : "/jogo/partidas"} className={naCidade ? "btn btn-ghost !min-h-9 !px-3 text-xs" : "inline-flex items-center gap-1 text-sm text-muted hover:text-chalk"}><ArrowLeft size={14} /> {naCidade ? "Voltar pra cidade" : "Partidas"}</Link>
 
       {/* jogo fora: o avião pousa no estado do rival antes do apito (uma vez por jogo) */}
       {lobby && me && myClubId === away.id && lineups.some((l) => l.club_id === away.id && l.starters.length > 0 && l.starters.every((pid) => players[pid])) && (
@@ -340,8 +345,8 @@ export default function PartidaAoVivo({ params }: { params: Promise<{ id: string
           squad={(lineups.find((l) => l.club_id === away.id)?.starters ?? []).map((pid) => players[pid]).filter(Boolean)} />
       )}
 
-      {/* placar */}
-      <section className="panel overflow-hidden">
+      {/* placar (na sala, com o celular deitado, some pra sobrar espaço) */}
+      <section className={`panel overflow-hidden ${lobby ? "baixa-some" : ""}`}>
         <div className="flex items-center gap-3 p-4 sm:gap-6 sm:p-5">
           <div className="flex min-w-0 flex-1 flex-col items-center gap-1 text-center">
             <Crest club={home} size={64} />
@@ -531,7 +536,7 @@ export default function PartidaAoVivo({ params }: { params: Promise<{ id: string
         {/* narração */}
         <section className="panel flex max-h-[460px] flex-col p-4">
           <h2 className="font-pixel mb-2 text-lg">Lance a lance</h2>
-          {status === "agendada" && <p className="text-sm text-muted">Jogo marcado para {kickoffLabel(m.scheduled_at)}. No dia do jogo, aperte <b className="text-gold">Começar rodada</b> no topo da tela e a partida começa ao vivo aqui.</p>}
+          {status === "agendada" && <p className="text-sm text-muted">Jogo marcado para {kickoffLabel(m.scheduled_at)}. No dia do jogo, aperte <b className="text-gold">Jogar</b> no topo da tela e a partida começa ao vivo aqui.</p>}
           <ol className="flex-1 space-y-1.5 overflow-y-auto pr-1">
             {[...events].reverse().map((e) => {
               const sty = EVENT_STYLE[e.kind] ?? EVENT_STYLE.jogada;

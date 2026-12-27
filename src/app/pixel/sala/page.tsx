@@ -19,7 +19,7 @@ const players: Record<string, Player> = Object.fromEntries(NAMES.map(([n, pos], 
   appearance: { skin: i % 6, hair: HAIRS[i % HAIRS.length], hairColor: i % 4 } as Appearance,
 } as unknown as Player]));
 const lobby: MatchLobbyState = {
-  since: new Date(Date.now() - 25000).toISOString(), wait: 90, ready: ["u2"],
+  since: new Date(Date.now() - 25000).toISOString(), wait: 90, starts_at: new Date(Date.now() + 30000).toISOString(), ready: ["u2"],
   humans: [{ user: "u1", player: "p3", name: "Joãozinho", club: "h", coach: true }, { user: "u2", player: "x", name: "Rafa", club: "a", coach: false }],
 };
 

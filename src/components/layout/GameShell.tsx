@@ -12,6 +12,7 @@ import { supabase } from "@/lib/supabase/client";
 import { mudaLeve, useLeve } from "@/lib/leve";
 import { xpToNext } from "@/lib/game/attributes";
 import { GameCalendar } from "@/components/game/GameCalendar";
+import { SalaWatcher } from "@/components/game/SalaWatcher";
 import { DayNews } from "@/components/game/DayNews";
 import { TrophyWatcher } from "@/components/game/TrophyCutscene";
 import { PremioWatcher } from "@/components/game/PremioCutscene";
@@ -79,6 +80,7 @@ export function GameShell({ children }: { children: React.ReactNode }) {
 
   const active = (h: string) => (h === "/jogo" ? path === "/jogo" : path === h || path.startsWith(h + "/") || (h === "/jogo/competicoes" && path.startsWith("/jogo/clubes/")));
   const kit = homeKit(kits);
+  const semRemontar = path === "/jogo/vida" || path === "/jogo/ct" || path.startsWith("/jogo/partidas/");
 
   async function logout() {
     await supabase().auth.signOut();
@@ -144,8 +146,10 @@ export function GameShell({ children }: { children: React.ReactNode }) {
         </header>
 
         <div className="shell-top baixa-some sticky top-[57px] z-20 border-b border-line bg-[#131c2f]/90 px-4 py-2 backdrop-blur md:hidden"><GameCalendar compact /></div>
-        <main key={world?.game_date ?? "x"} className="mx-auto max-w-6xl px-4 pb-28 pt-6 lg:px-8 lg:pb-10">{children}</main>
-        <DayNews />
+        {/* o dia virou: as telas recarregam, menos a cidade e a partida (remontar derrubava a tela cheia do celular) */}
+        <main key={semRemontar ? "fixo" : world?.game_date ?? "x"} className="mx-auto max-w-6xl px-4 pb-28 pt-6 lg:px-8 lg:pb-10">{children}</main>
+        <SalaWatcher />
+        {!path.startsWith("/jogo/partidas/") && <DayNews />}
         <TrophyWatcher onCena={setCampeao} />
         <PremioWatcher espera={campeao} />
       </div>

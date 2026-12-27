@@ -15,6 +15,7 @@ export function useTelaCheia(frame: RefObject<HTMLIFrameElement | null>) {
     else setCheia(true);
     el.focus();
   }, [frame]);
+  const cobrir = useCallback(() => setCheia(true), []);   // cobre a página sem pedir a tela cheia do navegador
   useEffect(() => {   // a página não rola por baixo
     if (!cheia) return;
     const o = document.body.style.overflow; document.body.style.overflow = "hidden";
@@ -25,5 +26,5 @@ export function useTelaCheia(frame: RefObject<HTMLIFrameElement | null>) {
     <button type="button" onClick={() => { setCheia(false); frame.current?.focus(); }} aria-label="Sair da tela cheia"
       className="btn btn-ghost fixed z-[81] !min-h-10 !px-3 text-xs opacity-80" style={{ top: "30%", left: "calc(8px + env(safe-area-inset-left))" }}>✕ Sair</button>
   ) : null;
-  return { abrir, sair, classe: cheia ? "fixed inset-0 z-[80] block h-dvh w-full border-0 bg-ink" : "block aspect-[16/9] w-full border-0 bg-ink" };
+  return { abrir, cobrir, sair, classe: cheia ? "fixed inset-0 z-[80] block h-dvh w-full border-0 bg-ink" : "block aspect-[16/9] w-full border-0 bg-ink" };
 }

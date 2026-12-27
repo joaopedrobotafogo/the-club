@@ -280,7 +280,9 @@ export function ActionMatch(props: {
 
   useEffect(() => { toGame({ t: "sound", on: sound }); }, [sound, toGame]);
 
-  const { abrir: full, sair, classe } = useTelaCheia(frame);
+  const { abrir: full, cobrir, sair, classe } = useTelaCheia(frame);
+  // celular/tablet: o jogo já abre cobrindo a tela, sem procurar o botão
+  useEffect(() => { if (myPid && matchMedia("(pointer: coarse)").matches) cobrir(); }, [myPid, cobrir]);
   const friendNames = friends.map((p) => players[p]?.nickname).filter(Boolean);
 
   if (!teams) return <div className="grid aspect-[16/9] place-items-center bg-ink text-sm text-muted">Montando os times…</div>;

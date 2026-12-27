@@ -1634,8 +1634,8 @@
     const mostrar = D && relogio && telaCheia;
     turnos.classList.toggle('hidden', !mostrar);
     if (!mostrar) return;
-    const noite = horaCerta() >= 18, v = votacao && votacao.humanos >= 2 ? votacao : null;
-    const chave = [perguntando, D.manha && D.manha.action, D.noite && D.noite.action, noite, v && [v.online, v.votos, v.meu].join()].join('|');
+    const noite = horaCerta() >= 18, v = votacao || null, so = v && v.humanos < 2, trava = v && !so && v.online < 2;   // sozinho no save: passa sem votar
+    const chave = [perguntando, D.manha && D.manha.action, D.noite && D.noite.action, noite, v && [v.humanos, v.online, v.votos, v.meu, v.hoje].join()].join('|');
     if (chave !== turnosAntes) {
       turnosAntes = chave; turnos.innerHTML = '';
       const botao = (classe, html, acao) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ' + classe; b.innerHTML = html; b.disabled = !acao; if (acao) b.onclick = () => { b.blur(); acao(); }; turnos.appendChild(b); };
@@ -1648,10 +1648,12 @@
         } else botao('', `${ic} ${nome}<small>${feito || 'Livre'}</small>`, feito ? null : () => { perguntando = slot; });
       }
       if (v) {
-        if (perguntando === 'dia') {
-          for (const [n, nome] of [[1, 'Votar 1 dia'], [14, 'Dia de Jogo']]) botao(v.meu === n ? 'gold' : '', nome, () => { perguntando = ''; pedir('votar', { dias: v.meu === n ? 0 : n }); });
+        if (v.hoje) {   // dia de jogo: um toque só
+          botao('gold', `⚽ ${v.meu ? 'Votou' : 'Jogar'}<small>${so ? 'Dia de jogo' : trava ? 'Precisa de 2 online' : `${v.votos}/${v.online} votos`}</small>`, trava ? null : () => { perguntando = ''; pedir('votar', { dias: v.meu ? 0 : 14 }); });
+        } else if (perguntando === 'dia') {
+          for (const [n, nome] of [[1, so ? 'Passar 1 dia' : 'Votar 1 dia'], [14, '⚽ Jogar']]) botao(v.meu === n ? 'gold' : '', nome, () => { perguntando = ''; pedir('votar', { dias: v.meu === n ? 0 : n }); });
           botao('', 'Cancelar', () => { perguntando = ''; });
-        } else botao(v.meu ? 'gold' : '', `⏭️ Passar o dia<small>${v.online < 2 ? 'Precisa de 2 online' : `${v.votos}/${v.online} votos`}</small>`, v.online < 2 ? null : () => { perguntando = 'dia'; });
+        } else botao(v.meu ? 'gold' : '', `⏭️ Passar o dia<small>${so ? 'Livre' : trava ? 'Precisa de 2 online' : `${v.votos}/${v.online} votos`}</small>`, trava ? null : () => { perguntando = 'dia'; });
       }
     }
     const mapa = $('miniWrap').getBoundingClientRect();
@@ -1686,11 +1688,14 @@
   Object.assign(TC, { bg: '#111a2c', bg2: '#151f33', panel: '#18223a', line: '#2a3853', blue: '#4a78c4', inner: '#1f2b45', mut: '#94a1ba', txt: '#eef2f8', gold: '#ffd23f', goldH: '#ffe36e', ink: '#0b1120', green: '#47e584', red: '#ff4f7b' });
 
   // ---------------- celular/tablet: botão de sair da cidade (a tela Vida abre a cidade por cima do site) ----------------
-  if (TOP && document.body.classList.contains('touch') || TOP && /[?&]touch=1/.test(location.search) || TOP && matchMedia('(pointer:coarse)').matches) {
+  if (TOP) {
     const out = document.createElement('button'); out.id = 'bSair'; out.className = 'btn'; out.type = 'button';
     out.innerHTML = '<i>✕</i><span>Sair</span>'; out.setAttribute('aria-label', 'Sair da cidade');
     out.onclick = (e) => { e.currentTarget.blur(); closeAll(); TOP.postMessage({ type: 'theclub:sair' }, location.origin); };
     $('topR').prepend(out);
+    const verSair = () => out.classList.toggle('hidden', !telaCheia);   // no PC dentro da página não precisa
+    verSair(); addEventListener('message', (e) => { if (e.origin === location.origin && e.data && e.data.type === 'theclub:tela') verSair(); });
+    const cheiaB = $('bFull'); if (cheiaB) cheiaB.classList.remove('touchonly'); if (cheiaB) cheiaB.onclick = () => { cheiaB.blur(); TOP.postMessage({ type: 'theclub:cheia' }, location.origin); };   // quem fica em tela cheia é a página: o jogo abre nela sem sair
   }
   addEventListener('orientationchange', () => setTimeout(placeMini, 300));
 

@@ -74,7 +74,7 @@ export type TickState = {
   lobby?: MatchLobbyState | null;
 };
 export type LobbyHuman = { user: string; player: string; name: string; club: string; coach: boolean };
-export type MatchLobbyState = { since: string; wait: number; /** fim do relógio de 15 s (2 ou mais prontos) */ starts_at?: string | null; ready: string[]; humans: LobbyHuman[] };
+export type MatchLobbyState = { since: string; wait: number; /** quando a partida começa sozinha */ starts_at?: string | null; ready: string[]; humans: LobbyHuman[] };
 
 export const CLUB_LITE = "id,name,short_name,tag,colors,crest_path,crest_url,crest_version,crest_design,kind,division_id,city,state,country";
 

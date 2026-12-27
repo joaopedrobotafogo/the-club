@@ -11,7 +11,7 @@ import { useGameMaybe, useLive } from "@/components/layout/GameProvider";
 import { Toast } from "@/components/ui/bits";
 import { Crest } from "@/components/club/Crest";
 import { MatchCalendar } from "@/components/game/MatchCalendar";
-import { DIA_DE_JOGO, useVotacao, type Voto } from "@/components/game/useVotacao";
+import { DIA_DE_JOGO, puxarPraSala, useVotacao, type Voto } from "@/components/game/useVotacao";
 import { errMsg, supabase } from "@/lib/supabase/client";
 import { abaEscondida, buscarCalendario } from "@/lib/game/leveBanco";
 import { compStyle, gameDateLabel, loadClubs, MATCH_COLS, STAGE_NAME, type ClubLite, type MatchRow } from "@/lib/game/match";
@@ -80,9 +80,12 @@ export function GameCalendar({ compact = false, demo }: { compact?: boolean; /**
     const c = data as Calendar & { started?: number; simulated?: number; parcial?: boolean };
     setCal(c);
     if (fn === "start_round") {
-      setToast({ t: "ok", m: c.my_live ? "Rodada começou! Abrindo a sala do jogo: a bola rola quando todos clicarem em Pronto." : `Rodada jogada: ${c.simulated ?? 0} jogo(s) simulados.` });
+      setToast({ t: "ok", m: c.my_live ? "Rodada começou! Abrindo a sala do jogo: começa sozinho em 30 segundos." : `Rodada jogada: ${c.simulated ?? 0} jogo(s) simulados.` });
       await refresh();
-      if (c.my_live) router.push(`/jogo/partidas/${c.my_live}`);
+      if (c.my_live) { puxarPraSala(c.my_live); router.push(`/jogo/partidas/${c.my_live}`); }
+    } else if (args?.p_days === DIA_DE_JOGO && !c.parcial && c.next && c.next.days <= 0 && c.can_run !== false) {
+      setCal(c);
+      await run("start_round");   // "Jogar" já abre a sala, sem outro botão
     } else {
       const today = c.round_today > 0;
       const sims = c.simulated ? ` ${c.simulated} jogo(s) dos outros clubes aconteceram no caminho.` : "";
@@ -96,20 +99,6 @@ export function GameCalendar({ compact = false, demo }: { compact?: boolean; /**
     const aviso = await votar(n);
     setBusy(false);
     if (aviso) setToast({ t: "erro", m: aviso });
-  }
-
-  async function votoRodada() {
-    if (demo) return setToast({ t: "ok", m: "Prévia: voto pra começar a rodada" });
-    setBusy(true);
-    const { data, error } = await supabase().rpc("rodada_votar", { p_voto: !v?.rodada_meu });
-    setBusy(false);
-    if (error) return setToast({ t: "erro", m: errMsg(error) });
-    const c = data as Calendar & { started?: number };
-    if (c.started) {
-      setCal(c);
-      await refresh();
-      if (c.my_live) router.push(`/jogo/partidas/${c.my_live}`);
-    } else await votar(null);
   }
 
   if (!cal?.date) return null;
@@ -167,17 +156,17 @@ export function GameCalendar({ compact = false, demo }: { compact?: boolean; /**
       <span className="text-[11px] leading-tight text-muted">{v.online < 2 ? <>Só você<br />online</> : <>Passar o dia<br />{v.votos}/{v.online} votos</>}</span>
       {([1, DIA_DE_JOGO] as const).map((n) => (
         <button key={n} disabled={busy || v.online < 2} aria-pressed={v.meu === n} onClick={() => voto(v.meu === n ? 0 : n)}
-          className={`btn !min-h-9 !px-2 text-xs ${v.meu === n ? "btn-gold" : "btn-ghost"}`} aria-label={n === 1 ? "Votar pra passar 1 dia" : "Votar pra ir até o dia de jogo"}>
-          {n === 1 ? <><ChevronRight size={15} />{compact ? "1" : "1 dia"}</> : <><FastForward size={15} />{compact ? "Jogo" : "Dia de Jogo"}</>}
+          className={`btn !min-h-9 !px-2 text-xs ${v.meu === n ? "btn-gold" : "btn-ghost"}`} aria-label={n === 1 ? "Votar pra passar 1 dia" : "Votar pra ir direto pro próximo jogo"}>
+          {n === 1 ? <><ChevronRight size={15} />{compact ? "1" : "1 dia"}</> : <><FastForward size={15} />Jogar</>}
         </button>
       ))}
     </div>
   ) : matchDay && v && v.humanos >= 2 && v.online >= 2 ? (
     // dia de jogo com 2 ou mais online: todos votam pra começar a rodada (o técnico também pode começar direto)
     <div className="flex shrink-0 items-center gap-1.5" title={`Online: ${v.nomes.join(", ")}`}>
-      <span className="text-[11px] leading-tight text-muted">Começar rodada<br />{v.rodada_votos ?? 0}/{v.online} votos</span>
-      <button disabled={busy} aria-pressed={!!v.rodada_meu} onClick={votoRodada} className={`btn !min-h-9 !px-3 text-sm ${v.rodada_meu ? "btn-gold" : "btn-ghost"}`}>
-        <Play size={15} /> {v.rodada_meu ? "Votou" : "Votar"}
+      <span className="text-[11px] leading-tight text-muted">Dia de jogo<br />{v.votos}/{v.online} votos</span>
+      <button disabled={busy} aria-pressed={!!v.meu} onClick={() => voto(v.meu ? 0 : DIA_DE_JOGO)} className={`btn !min-h-9 !px-3 text-sm ${v.meu ? "btn-gold" : "btn-ghost"}`}>
+        <Play size={15} /> {v.meu ? "Votou" : "Jogar"}
       </button>
       {canRun && <button disabled={busy} onClick={() => run("start_round")} className="btn btn-gold !min-h-9 !px-2 text-xs" title="Como técnico, começar já"><Play size={15} />{compact ? "" : " Já"}</button>}
     </div>
@@ -191,8 +180,8 @@ export function GameCalendar({ compact = false, demo }: { compact?: boolean; /**
     <div className="flex shrink-0 gap-1.5">
       <button disabled={busy} onClick={() => run("advance_days", { p_days: 1 })} className="btn btn-ghost !min-h-9 !px-2 text-xs" title="Passar 1 dia" aria-label="Passar 1 dia"><ChevronRight size={15} />{compact ? "1" : " 1 dia"}</button>
       <button disabled={busy || !nx} onClick={() => run("advance_days", { p_days: DIA_DE_JOGO })} className="btn btn-green !min-h-9 !px-2 text-xs"
-        title={nx ? "Passa os dias até o próximo jogo (os jogos dos outros acontecem no caminho)" : "Você ainda não tem jogo marcado"}>
-        <FastForward size={15} />{compact ? "Jogo" : "Dia de Jogo"}
+        title={nx ? "Vai até o próximo jogo e já abre a sala (os jogos dos outros acontecem no caminho)" : "Você ainda não tem jogo marcado"}>
+        <FastForward size={15} />Jogar
       </button>
     </div>
   );
