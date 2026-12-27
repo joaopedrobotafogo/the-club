@@ -18,6 +18,7 @@ import { drawPartidaAoVivo, type LiveState, type MPlayer, type MSide, type Scene
 import { SceneView, GoalCutscene, HalftimeLocker } from "@/components/match/MatchScenes";
 import { CoachPanel } from "@/components/match/CoachPanel";
 import { ActionMatch, type GameClock } from "@/components/match/ActionMatch";
+import { ligarTelaJogo } from "@/lib/telaJogo";
 import { MatchLobby } from "@/components/match/MatchLobby";
 import { ViagemDoJogo } from "@/components/match/ViagemCutscene";
 import { HeatMap } from "@/components/match/HeatMap";
@@ -286,6 +287,10 @@ export default function PartidaAoVivo({ params }: { params: Promise<{ id: string
   // treinador (humano) de um dos times: vê o painel com estatísticas e notas ao vivo
   const myClubId = m && me?.club_id && [m.home_club_id, m.away_club_id].includes(me.club_id) ? me.club_id : null;
   const iCoach = !!myClubId && (myRoles.includes("treinador") || (!!coach && !coach.is_ai && coach.player_id === me?.id));
+  // minha partida (sala e jogo): tela cheia sozinha; acabou, volta ao normal pra ver o resultado
+  const minhaPartida = (st?.status ?? m?.status) === "ao_vivo" && st?.mode === "acao"
+    && (iCoach || (!!me && lineups.some((l) => l.starters.includes(me.id) || l.bench.includes(me.id) || (l.tactic?.out ?? []).includes(me.id))));
+  useEffect(() => (minhaPartida ? ligarTelaJogo() : undefined), [minhaPartida]);
   const mySide = ht && user ? (ht.home_coach === user.id ? "home" : ht.away_coach === user.id ? "away" : null) : null;
   const needTalk = !!ht && !ht.done && !!mySide && !ht[mySide] && !talked;
   useEffect(() => { if ((ht || htEv.length) && !talks) supabase().rpc("talk_pool").then(({ data }) => setTalks(data as Record<string, Talk>)); }, [ht, htEv.length, talks]);

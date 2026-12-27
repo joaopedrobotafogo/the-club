@@ -3,7 +3,7 @@
 // A cidade pede as coisas por postMessage (theclub:req) e esta tela confere as regras no banco:
 // manhã e noite do dia, compras, cassino com o dinheiro de verdade, treino de finalização e o que você está usando.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AlertTriangle, Maximize2, Play, Sun, Moon, RotateCcwSquare, X, Wallet, ArrowLeft } from "lucide-react";
+import { AlertTriangle, Maximize2, Play, Sun, Moon, X, Wallet, ArrowLeft } from "lucide-react";
 import { useGame, useLive } from "@/components/layout/GameProvider";
 import { useCidadeOnline } from "@/components/mundo/useCidadeOnline";
 import { useRelogio } from "@/components/mundo/useRelogio";
@@ -11,6 +11,7 @@ import { useRouter } from "next/navigation";
 import { DIA_DE_JOGO, puxarPraSala, useVotacao, type Voto } from "@/components/game/useVotacao";
 import { PixelCanvas } from "@/components/pixel/PixelCanvas";
 import { Toast } from "@/components/ui/bits";
+import { VireCelular } from "@/components/ui/VireCelular";
 import { TimingBar } from "@/components/vida/TimingBar";
 import { Quadra } from "@/components/mundo/Quadra";
 import { SalaTrofeus } from "@/components/mundo/SalaTrofeus";
@@ -81,14 +82,6 @@ export function Cidade({ inicio }: { inicio?: "ct" }) {
   // Vida é sempre na tela toda (PC e celular); o CT continua dentro da página, com o botão de entrar
   const vida = !inicio;
   const [play, setPlay] = useState(vida);
-  // celular em pé: não dá pra jogar, pede pra virar
-  const [emPe, setEmPe] = useState(false);
-  useEffect(() => {
-    const mq = matchMedia("(orientation: portrait) and (pointer: coarse)");
-    const on = () => setEmPe(mq.matches);
-    on(); mq.addEventListener("change", on);
-    return () => mq.removeEventListener("change", on);
-  }, []);
   useEffect(() => {
     const mq = matchMedia("(max-width: 1023px), (pointer: coarse)");
     const on = () => setMobile(mq.matches);
@@ -325,16 +318,7 @@ export function Cidade({ inicio }: { inicio?: "ct" }) {
         {vida && noDb && <p className="absolute inset-x-3 top-3 z-[7] rounded-xl border border-gold/50 bg-[#111a2c] px-3 py-2 text-sm">Não deu para carregar a Vida. <span className="text-xs text-muted">{noDb}</span></p>}
 
         {/* celular em pé: só joga deitado */}
-        {play && emPe && (
-          <div className="fixed inset-0 z-30 grid h-dvh place-items-center bg-[#0b1120] p-6 text-center" role="alert">
-            <div className="space-y-4">
-              <RotateCcwSquare size={72} className="mx-auto text-gold" />
-              <p className="title-caps text-2xl">Vire o celular</p>
-              <p className="text-sm text-muted">A cidade só funciona com a tela deitada.<br />Se não virar, desligue o bloqueio de rotação do aparelho.</p>
-              <button onClick={leave} className="btn btn-ghost"><ArrowLeft size={16} /> Sair</button>
-            </div>
-          </div>
-        )}
+        {play && <VireCelular texto={jogo ? "A partida só funciona com a tela deitada." : "A cidade só funciona com a tela deitada."} onSair={leave} />}
 
         {/* celular: capa com o botão de entrar (a cidade só dá pra jogar na tela toda) */}
         {mobile && !play && (

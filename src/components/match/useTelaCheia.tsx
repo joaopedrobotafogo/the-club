@@ -26,5 +26,6 @@ export function useTelaCheia(frame: RefObject<HTMLIFrameElement | null>) {
     <button type="button" onClick={() => { setCheia(false); frame.current?.focus(); }} aria-label="Sair da tela cheia"
       className="btn btn-ghost fixed z-[81] !min-h-10 !px-3 text-xs opacity-80" style={{ top: "30%", left: "calc(8px + env(safe-area-inset-left))" }}>✕ Sair</button>
   ) : null;
-  return { abrir, cobrir, sair, classe: cheia ? "fixed inset-0 z-[80] block h-dvh w-full border-0 bg-ink" : "block aspect-[16/9] w-full border-0 bg-ink" };
+  const descobrir = useCallback(() => setCheia(false), []);
+  return { abrir, cobrir, descobrir, cheia, sair, classe: cheia ? "fixed inset-0 z-[80] block h-dvh w-full border-0 bg-ink" : "block aspect-[16/9] w-full border-0 bg-ink" };
 }

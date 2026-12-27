@@ -92,7 +92,7 @@ export default function Partidas() {
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="title-caps flex items-center gap-2 text-lg"><CalendarClock size={18} className="text-gold" /> Calendário</h2>
-              <p className="text-sm text-muted">O tempo do jogo só anda pelos botões. Passe os dias, treine, descanse e curta a vida. Os jogos dos outros clubes acontecem sozinhos no caminho. No dia do jogo, aperte <b className="text-gold">Começar rodada</b>.</p>
+              <p className="text-sm text-muted">O tempo do jogo só anda pelos botões. Passe os dias, treine, descanse e curta a vida. Os jogos dos outros clubes acontecem sozinhos no caminho. No dia do jogo, aperte <b className="text-gold">Jogar</b>.</p>
             </div>
             <GameCalendar />
           </div>
