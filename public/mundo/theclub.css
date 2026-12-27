@@ -117,7 +117,7 @@ html.tc body.touch #tcHud .tcDay span{font-size:9px;padding:2px 4px}
 html.tc body.touch #tcHud .tcDay span b{font-size:11px}
 html.tc body.touch #topR{right:12px;top:12px;gap:9px}
 html.tc body.touch #topR .btn{min-height:42px;min-width:42px;justify-content:center;padding:6px 9px}
-html.tc body.touch #topR #bSair{background:var(--red);color:#2a0010}
+html.tc #topR #bSair{background:var(--red);color:#2a0010}
 html.tc body.touch #miniWrap{left:12px}
 @media (orientation:portrait){html.tc body.touch #topR{flex-direction:column;align-items:flex-end}}
 /* placa do lugar: no celular fica embaixo à esquerda, sem tapar o boneco (centro) nem os botões (direita) */
