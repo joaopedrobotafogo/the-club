@@ -555,7 +555,7 @@ function contest() {
     const rv = hyp(p.vx - o.vx, p.vz - o.vz), side = Math.abs(p.vz * Math.cos(o.yaw) - p.vx * Math.sin(o.yaw));   // passar de lado e em velocidade dificulta o bote
     const ch = (.2 + (p.sprint ? .06 : 0) - clamp(side - 2, 0, 5) * (.07 - mu * .025) - clamp(rv - 8, 0, 6) * .02 + Math.max(0, ex - .6) * .5 + (o.def - p.ctl) * .6 + (o.lunge > 0 ? .2 : 0) - (shield ? .26 : 0) + mu * .12 + (firme(o, p) && FOLGA.bote + mu * 0.06) - (rival(o) ? corpo(p, o) * (shield ? .5 : .2) : 0)) * LV(o).steal;
     o.tcd = isHuman(o) ? .55 : firme(o, p) ? 1.6 : .85;
-    if (Math.random() < clamp(ch, .04, .95)) { steal(o, p, ex > 1 || o.lunge > 0); return; }
+    if (Math.random() < (!isHuman(o) && largado(p) ? .8 : clamp(ch, .04, .95))) { steal(o, p, ex > 1 || o.lunge > 0); return; }
     if (o.lunge > 0) { o.stun = .42 - mu * .14; anim(o, 'stumble'); }
   }
 }
@@ -856,7 +856,20 @@ function carrinhoRival(p, o, d, db, dt) {
   if (r > 0 && Math.random() > .2 + q * .15) { p.slT = (M.clockT || 0) + 4; return false; }    // decide uma vez por jogada: ou vai, ou continua correndo atrás
   p.slT = (M.clockT || 0) + 8; (M.slT || (M.slT = []))[p.team] = (M.clockT || 0) + 20; slide(p); return true;      // no máximo um carrinho do time a cada 20 s
 }
+// JOGADOR LARGADO: gente com a bola no pé e sem mandar nenhum comando. Passado esse tempo o rival para de cercar, contorna o corpo e toma a bola
+const LARGOU = 1.5, largado = o => !MG && isHuman(o) && ball.owner === o && !(o.hold > 0) && (M.semCmd || 0) > LARGOU;
+function contaLargado(dt) {
+  const o = ball.owner, quieto = o && isHuman(o) && hyp(o.wx, o.wz) < .3 && !o.skill && !o.arm && !(M.charge >= 0 && M.ctrl === o) && !(o.hu && o.hu.s.charge >= 0);
+  M.semCmd = quieto && M.semP === o ? (M.semCmd || 0) + dt : 0; M.semP = o;
+}
+function tomaLargado(p, o) {
+  const f = Math.atan2(ball.z - o.z, ball.x - o.x), g = angD(f, Math.atan2(p.z - o.z, p.x - o.x)), volta = Math.abs(g) > .9;
+  // do outro lado do corpo: dá a volta por fora; do lado da bola: vai nela
+  const b = volta ? f + g - sgn(g) * .8 : f + g * .3, R = volta ? 1.25 : .95; goTo(p, o.x + Math.cos(b) * R, o.z + Math.sin(b) * R, dist(p, o) > 3, .05);
+  if (dist(p, o) < 4) p.face = Math.atan2(ball.z - p.z, ball.x - p.x);
+}
 function aiPress(p, o, d, dt) {
+  if (!isHuman(p) && largado(o)) return tomaLargado(p, o);
   const mu = muro(p, o), l0 = LV(p), l = mu ? { ...l0, rest: l0.rest * (1 - mu * .25), wait: l0.wait * (firme(p, o) ? 0.95 - mu * 0.05 : 1), steal: l0.steal * (1 + mu * .2) } : l0;   // zagueiro bom reage antes, mas não encosta cedo (senão é ultrapassado)
   const gx = -HX * d, a = Math.atan2(-o.z, gx - o.x), D = dist(p, o), db = dist(p, ball); p.think -= dt; const riv = rival(p);
   if (riv && carrinhoRival(p, o, d, db, dt)) return;
@@ -1175,7 +1188,7 @@ function liveStep(dt) {
   if (M.state === 'goal') { celebrate(dt); for (const p of P) body(p, dt); stepB(ball, dt); lines(); return; }
   if (M.state !== 'play') return;
   if (M.kv) kvPlay(dt); else if (HU) { for (const h of HU) if (h.p && P.includes(h.p)) asHuman(h, () => h.p.gk ? charge(dt) : human(dt)); } else human(dt);
-  teamAI(dt); if (M.state !== 'play') return;
+  contaLargado(dt); teamAI(dt); if (M.state !== 'play') return;
   for (const p of P) body(p, dt); bodies(); ombro(dt);
   const o = ball.owner; if (o) carry(o, dt);
   if (!(ball.owner && ball.owner.hold > 0)) { ball.kt = (ball.kt || 0) + dt; const bn = stepB(ball, dt); if (bn > 1.2) ev('bounce', { x: ball.x, z: ball.z, v: bn }); }
