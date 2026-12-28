@@ -4,8 +4,18 @@ import { GameCalendar, type Calendar } from "@/components/game/GameCalendar";
 import { MatchCalendar } from "@/components/game/MatchCalendar";
 import type { ClubLite, MatchRow } from "@/lib/game/match";
 
+// os mesmos escudos oficiais que estão no banco (clubs.crest_url); os estrangeiros ainda não têm imagem lá
+const COMMONS = "https://thumb.wikimedia.org/wikipedia/commons/thumb/";
+const ESCUDOS: Record<string, string> = {
+  pal: "6/68/Sociedade_Esportiva_Palmeiras_logo_%281_red_star%29.svg/330px-Sociedade_Esportiva_Palmeiras_logo_%281_red_star%29.svg.png",
+  fla: "9/96/Clube_de_Regatas_do_Flamengo_logo.svg/330px-Clube_de_Regatas_do_Flamengo_logo.svg.png",
+  cru: "9/90/Cruzeiro_Esporte_Clube_%28logo%29.svg/330px-Cruzeiro_Esporte_Clube_%28logo%29.svg.png",
+  bot: "5/52/Botafogo_de_Futebol_e_Regatas_logo.svg/330px-Botafogo_de_Futebol_e_Regatas_logo.svg.png",
+  spa: "f/f4/S%C3%A3o_Paulo_Futebol_Clube_logo_%282022%29.svg/330px-S%C3%A3o_Paulo_Futebol_Clube_logo_%282022%29.svg.png",
+  for: "3/3d/Fortaleza_Esporte_Clube_logo.svg/330px-Fortaleza_Esporte_Clube_logo.svg.png",
+};
 const club = (id: string, name: string, tag: string, p: string, s: string): ClubLite =>
-  ({ id, name, short_name: name, tag, colors: { primary: p, secondary: s }, crest_path: null, crest_url: null, crest_version: 0, crest_design: null, kind: "real", division_id: null });
+  ({ id, name, short_name: name, tag, colors: { primary: p, secondary: s }, crest_path: null, crest_url: ESCUDOS[id] ? COMMONS + ESCUDOS[id] : null, crest_version: 0, crest_design: null, kind: "real", division_id: null });
 const CLUBS: Record<string, ClubLite> = Object.fromEntries([
   club("me", "Amigos FC", "AMI", "#c8102e", "#ffffff"), club("pal", "Palmeiras", "PAL", "#006437", "#ffffff"), club("fla", "Flamengo", "FLA", "#c8102e", "#000000"),
   club("boc", "Boca Juniors", "BOC", "#0033a0", "#ffd100"), club("cru", "Cruzeiro", "CRU", "#0033a0", "#ffffff"), club("pen", "Peñarol", "PEN", "#ffd100", "#000000"),
