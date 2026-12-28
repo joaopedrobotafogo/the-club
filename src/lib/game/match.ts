@@ -45,6 +45,7 @@ export type ClubLite = {
   id: string; name: string; short_name: string; tag: string; colors: { primary?: string; secondary?: string } | null;
   crest_path: string | null; crest_url: string | null; crest_version: number; crest_design: CrestDesign | null; kind: string; division_id: string | null;
   city?: string | null; state?: string | null; country?: string | null;
+  stadium_style?: import("./types").StadiumStyle;
 };
 
 export type MatchEvent = {
@@ -76,7 +77,7 @@ export type TickState = {
 export type LobbyHuman = { user: string; player: string; name: string; club: string; coach: boolean };
 export type MatchLobbyState = { since: string; wait: number; /** quando a partida começa sozinha */ starts_at?: string | null; ready: string[]; humans: LobbyHuman[] };
 
-export const CLUB_LITE = "id,name,short_name,tag,colors,crest_path,crest_url,crest_version,crest_design,kind,division_id,city,state,country";
+export const CLUB_LITE = "id,name,short_name,tag,colors,crest_path,crest_url,crest_version,crest_design,kind,division_id,city,state,country,stadium_style";
 
 export async function loadClubs(ids: string[]) {
   const uniq = [...new Set(ids)].filter(Boolean);

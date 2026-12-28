@@ -6,6 +6,9 @@ export type World = { id: string; name: string; settings: Record<string, number>
 export type Season = { id: string; number: number; year: number; status: "pre" | "andamento" | "encerrada" };
 export type Division = { id: string; code: "A" | "B" | "C" | "D"; tier: number; name: string; base_budget: number };
 
+/** estilo do estádio na partida jogada (vale o do time da casa) */
+export type StadiumStyle = "padrao" | "olimpico" | "argentino";
+
 export type Club = {
   id: string; world_id: string; division_id: string | null; status: string; kind: "real" | "usuario";
   name: string; short_name: string; tag: string; city: string | null; state: string | null; country: string;
@@ -15,7 +18,7 @@ export type Club = {
   crest_design: CrestDesign | null; budget: number; fans: number; reputation: number; morale: number;
   formation: string; play_style: string; created_by: string | null; created_at: string;
   match_roles?: Record<string, unknown> | null; season_goal?: { pos: number; label: string } | null;
-  sponsor?: { name: string; per_round: number; color?: string } | null; hype?: number; cheap_tickets?: boolean;
+  sponsor?: { name: string; per_round: number; color?: string } | null; hype?: number; cheap_tickets?: boolean; stadium_style?: StadiumStyle;
 };
 
 export type Player = {

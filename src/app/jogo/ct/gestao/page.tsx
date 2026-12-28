@@ -1,9 +1,10 @@
 "use client";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Check, X, Inbox, Users, Landmark, BarChart3, Trophy, Flag, ClipboardList, DoorOpen, Lock, Hammer, Shirt, Banknote } from "lucide-react";
+import { Check, X, Inbox, Users, Landmark, BarChart3, Trophy, Flag, ClipboardList, DoorOpen, Lock, Hammer, Shirt, Banknote, Goal } from "lucide-react";
 import { Obras, ElencoTreinador, Meta } from "@/components/ct/BoardPanels";
 import { Pagamentos } from "@/components/ct/Pagamentos";
+import { Estadio } from "@/components/ct/Estadio";
 import { useGame, useLive } from "@/components/layout/GameProvider";
 import { useClub } from "@/components/club/ClubView";
 import { Crest } from "@/components/club/Crest";
@@ -19,7 +20,7 @@ import { brl, ROLE_LABEL } from "@/lib/game/attributes";
 import type { Player } from "@/lib/game/types";
 
 type Req = { id: string; player_id: string; message: string | null; created_at: string; players: Player };
-type Sec = "pedidos" | "cargos" | "cofre" | "desempenho" | "trofeus" | "identidade" | "tatica" | "obras" | "elenco" | "pagamentos";
+type Sec = "pedidos" | "cargos" | "cofre" | "desempenho" | "trofeus" | "identidade" | "tatica" | "obras" | "elenco" | "pagamentos" | "estadio";
 const SPOTS: { id: Sec | "sair"; label: string; icon: React.ElementType; box: [number, number, number, number]; pin?: "top" | "bottom" | "center" }[] = [
   { id: "tatica", label: "Tática", icon: ClipboardList, box: [1.9, 26, 11.8, 27.5] },
   { id: "trofeus", label: "Troféus", icon: Trophy, box: [18.2, 26.5, 11.2, 32.4] },
@@ -36,7 +37,7 @@ const TITLE: Record<Sec, string> = {
   pedidos: "Mesa do presidente • pedidos para entrar", cargos: "Mural • cargos do clube", cofre: "Cofre • finanças",
   desempenho: "Telão • desempenho na temporada", trofeus: "Sala de troféus", identidade: "Identidade do clube", tatica: "Quadro tático",
   obras: "Janela • obras do CT", elenco: "Cadeira do treinador • salários, craque, capitão e batedores",
-  pagamentos: "Pagamentos • salários do elenco",
+  pagamentos: "Pagamentos • salários do elenco", estadio: "Estádio do clube",
 };
 
 export default function Gestao() {
@@ -118,7 +119,7 @@ export default function Gestao() {
 
       {/* atalhos (no celular os objetos ficam pequenos) */}
       <div className="flex flex-wrap gap-2">
-        {[...SPOTS.filter((s) => s.id !== "sair"), { id: "pagamentos" as const, label: "Pagamentos", icon: Banknote }].map((s) => {
+        {[...SPOTS.filter((s) => s.id !== "sair"), { id: "pagamentos" as const, label: "Pagamentos", icon: Banknote }, { id: "estadio" as const, label: "Estádio", icon: Goal }].map((s) => {
           const Icon = s.icon;
           return (
             <button key={s.id} onClick={() => setSec(s.id as Sec)} className={`flex items-center gap-1.5 rounded-md border-2 px-2.5 py-1.5 text-sm ${sec === s.id ? "border-ink bg-gold text-ink" : "border-line bg-bg2 hover:border-muted"}`}>
@@ -163,6 +164,8 @@ export default function Gestao() {
         )}
 
         {sec === "pagamentos" && <Pagamentos msg={(t, m) => setToast({ t, m })} onDone={() => Promise.all([refresh(), reload()])} />}
+        {sec === "estadio" && <Estadio atual={club.stadium_style ?? "padrao"} nome={club.stadium} canEdit={isBoard}
+          onEscolhe={(id, nome) => rpc("set_stadium_style", { p_club: club.id, p_style: id }, `Estádio ${nome} escolhido. Vale nos jogos em casa.`)} />}
         {sec === "obras" && <Obras club={club} levels={levels} canEdit={isBoard} onDone={async () => { reloadLevels(); await refresh(); }} msg={(t, m) => setToast({ t, m })} />}
         {sec === "elenco" && <ElencoTreinador club={club} players={data.players} captainId={captain?.id ?? null} isCoach={isCoach} msg={(t, m) => setToast({ t, m })}
           onCaptain={(pid) => pid && rpc("assign_role", { p_club: club.id, p_role: "capitao", p_player: pid }, "Novo capitão escolhido (+2 de overall).")} />}
