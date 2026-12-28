@@ -391,11 +391,25 @@ function applySnap(s) { [ball.x, ball.y, ball.z, ball.inNet, ball.vx, ball.vz] =
 
 // ---------- QUADRO ----------
 const MGCAM = { cabeceio: () => [HX - 17, (MG.s || 1) * 8], lancamento: () => [ball.x + 12, ball.z * .75] };      // minigames com a câmera de longe
+// escanteio: a câmera mostra a área e a bandeirinha, e acompanha a bolinha
+function camEsc() {
+  if (M.state !== 'set' || !M.set || M.set.type !== 'corner' || !M.taker || MG) return null; const d = dirOf(M.taker.team), c = M.cn || { x: (HX - 7) * d, z: 0 };
+  return [clamp((HX - 11) * d, c.x - (VW / 2 - 40) / PX, c.x + (VW / 2 - 40) / PX), clamp(ball.z * (ball.z < 0 ? .28 : .33) + c.z * .4, c.z - (VH * .46 - 34) / PZ, c.z + (VH * .54 - 56) / PZ)];
+}
+let miraV = null;
+function drawMira() {
+  const c = M.cn, t = M.taker; if (!c || M.state !== 'set' || !t || rep || !M.ctrl || M.ctrl.team !== t.team) { miraV = null; return; }      // só o time que bate vê
+  if (!miraV || hyp(miraV.x - c.x, miraV.z - c.z) > 6) miraV = { x: c.x, z: c.z }; miraV.x = lerp(miraV.x, c.x, .45); miraV.z = lerp(miraV.z, c.z, .45);
+  const x = wx(miraV.x), y = wy(miraV.z), u = (time * 1.6) % 1, h = Math.round(Math.abs(Math.sin(time * 5)) * 3); ell(x, y, 9, 5, OUT); ell(x, y - 1, 9, 5, '#ffd23f'); C.globalAlpha = 1 - u; ell(x, y - 1, 9 + Math.round(u * 8), 5 + Math.round(u * 4), '#ffd23f'); C.globalAlpha = 1;
+  ell(x, y - 5 - h, 4, 4, OUT, true); ell(x, y - 5 - h, 3, 3, '#ffd23f', true); R(x - 1, y - 7 - h, 2, 1, '#fff6c8');
+  if (t !== M.ctrl) return; const w = 130, bx = VW - w >> 1, by = VH - 22, f = Math.round(w * MIRA.folga * cnIdeal(c)), i = Math.round(w * Math.min(1, cnIdeal(c)));      // barra de força: o verde anda com a distância
+  R(bx - 2, by - 2, w + 4, 12, OUT); R(bx, by, w, 8, '#3a4358'); R(bx + i - f, by, f * 2 + 1, 8, '#47e584'); if (c.ck >= 0) { const g = Math.round(w * Math.min(1, c.ck)); R(bx, by + 2, g, 4, c.ck > cnIdeal(c) * (1 + MIRA.folga) ? '#ff3d2e' : '#ffd23f'); R(bx + g - 1, by - 1, 2, 10, '#fff'); }
+}
 function camera(dt, snapTo) {
   let b = ball; const me = HU && !rep && M.state !== 'goal' && M.state !== 'walk' && M.ctrl; if (me) { const f = (v, w, r) => v + clamp(Math.max(0, Math.abs(w - v) - r * .62) * sgn(w - v), -r * .55, r * .55); b = { ...ball, x: f(ball.x, me.x, VW / PX / 2), z: f(ball.z, me.z, VH / PZ / 2) }; }       // o meu jogador fica na tela quando dá
   if (M.state === 'walk' && !rep && P.length) { let z = 0; for (const p of P) z += p.z; b = { x: 0, z: INTRO && M.t < .4 ? -999 : M.t < 2.8 ? -HZ - 13 - tunLonge() : Math.max(z / P.length, -HZ * .6), vx: 0, vz: 0, owner: null }; }       // entrada em campo: primeiro o túnel e a torcida, depois a câmera acompanha a fila
   const mc = MG && !M.kv && (MG.id === 'passes' ? [0, 0] : MG.id === 'dribles' ? [ball.x + 9, ball.z * .4] : MG.id === 'finalizacao' ? [ball.x + 10, ball.z * .7] : MG.id === 'defesa' ? [ball.x - 7, ball.z * .8] : MGCAM[MG.id] && MGCAM[MG.id]()), lx = mc ? mc[0] : M.state === 'goal' && M.t > 1 && !rep ? M.scorer.x : b.x + clamp(b.vx * .28, -6, 6) + (b.owner && !rep ? dirOf(b.owner.team) * 2.5 : 0), lz = mc ? mc[1] : M.state === 'goal' && M.t > 1 && !rep ? M.scorer.z : b.z + clamp(b.vz * .12, -2, 2);
-  const oc = !rep && offCam(), tx = clamp(OX + (oc ? oc[0] : lx) * PX - VW / 2, 0, Math.max(0, bg.width - VW)), ty = clamp(OY + (oc ? oc[1] : lz) * PZ - VH * .54, M.state === 'walk' ? 0 : TOP - 118, Math.max(0, bg.height - VH)), k = snapTo ? 1 : 1 - Math.exp(-dt * (INTRO && M.state === 'walk' ? 2 : 4.2));
+  const oc = !rep && (offCam() || camEsc()), tx = clamp(OX + (oc ? oc[0] : lx) * PX - VW / 2, 0, Math.max(0, bg.width - VW)), ty = clamp(OY + (oc ? oc[1] : lz) * PZ - VH * .54, M.state === 'walk' ? 0 : TOP - 118, Math.max(0, bg.height - VH)), k = snapTo ? 1 : 1 - Math.exp(-dt * (INTRO && M.state === 'walk' ? 2 : 4.2));
   cam.x += ((FUNDO ? clamp(tx, 46, Math.max(46, bg.width - VW - 46)) : tx) - cam.x) * k; cam.y += (ty - cam.y) * k; if (bg.width < VW) cam.x = (bg.width - VW) / 2; if (bg.height < VH) cam.y = (bg.height - VH) / 2;
   const s = cam.sh > 0 ? cam.sh * 9 : 0; cam.rx = Math.round(cam.x + rnd(-s, s)); cam.ry = Math.round(cam.y + rnd(-s, s));
 }
@@ -479,9 +493,9 @@ function hud() {
   if (ONL) ONL.hud(); if (M.kv) return;
   if (offL || tvIntro()) return;       // bandeira em pé ou abertura da TV: sem o radar na frente
   // radar
-  radar(a, b);
+  if (!mirando()) radar(a, b);      // no escanteio, a barra de força entra no lugar do radar
   const p = M.ctrl; if (p && !CFG.watch && !document.body.classList.contains('touch')) { R(8, VH - 27, 96, 19, OUT); R(9, VH - 26, 94, 17, '#18223a'); R(9, VH - 26, 3, 17, '#47e584'); yellowTag(p, 16 + str(p.num + ' ' + p.name, 16, VH - 23, '#fff', 1, 'l', C, false) + 4, VH - 24); R(16, VH - 14, 80, 3, '#0b1120'); R(16, VH - 14, Math.round(80 * p.stam), 3, p.stam > .5 ? '#47e584' : p.stam > .25 ? '#ffd23f' : '#ff4f7b'); }
-  if (M.state === 'set' || M.state === 'kickoff') { if (!CFG.watch && M.taker === M.ctrl) str(hint(), VW / 2, 34, '#ffd23f', 1, 'c'); }
+  drawMira(); if (M.state === 'set' || M.state === 'kickoff') { if (!CFG.watch && M.taker === M.ctrl) str(hint(), VW / 2, mirando() ? VH - 34 : 34, '#ffd23f', 1, 'c'); }
 }
 // radar no estilo dos jogos de futebol atuais: campo escuro translúcido com as linhas, bolinhas nas cores dos times,
 // o seu jogador com anel branco e setinha pra onde ele olha, e a bola branca por cima
@@ -529,7 +543,7 @@ const KM = { KeyC: 'J', KeyF: 'K', KeyE: 'L', KeyR: 'L', KeyQ: 'I', Space: 'SP' 
 const tch = { run: 0 }; let dev = matchMedia('(pointer:coarse)').matches ? 'touch' : 'kb', padId = '';
 const isX = () => /xbox|xinput|045e|microsoft/i.test(padId);
 const NM = () => dev === 'touch' ? ['PASSE', 'CHUTE', 'ENFIADA P/ CIMA'] : dev === 'pad' ? isX() ? ['A', 'X', 'B'] : ['X', 'QUADRADO', 'BOLA'] : ['BOTAO DIREITO', 'CLIQUE', 'Q'];
-function hint() { const [a, k, i] = NM(), v = CFG.assist ? 'aperte' : 'segure', f = CFG.assist ? '' : ' e solte', t = M.set && M.set.type; return M.state === 'kickoff' ? `${v} ${a}${f}` : t === 'throw' ? `mire, ${v} ${a}${f}` : t === 'pen' ? `mire, ${v} ${k}${f}` : `mire e ${v}: ${a} passe  ${i} cruza  ${k} chuta`; }
+function hint() { const [a, k, i] = NM(), v = CFG.assist ? 'aperte' : 'segure', f = CFG.assist ? '' : ' e solte', t = M.set && M.set.type; if (mirando()) return `leve a bolinha, segure ${k} e solte no verde`; return M.state === 'kickoff' ? `${v} ${a}${f}` : t === 'throw' ? `mire, ${v} ${a}${f}` : t === 'pen' ? `mire, ${v} ${k}${f}` : `mire e ${v}: ${a} passe  ${i} cruza  ${k} chuta`; }
 // controle: X passa, quadrado chuta (R1 + quadrado = colocado), triângulo enfia, bola lança, R2 corre, R3 pedalada, L1 lambreta. Sem a bola: L2 marca, R2 + quadrado carrinho
 // eixo travado (controle virtual, drift ou volante parado num valor) não pode andar sozinho nem tirar o teclado:
 // o repouso de cada eixo é o primeiro valor lido; só conta quando sai dele, e volta a 0 quando o analógico centraliza
@@ -590,10 +604,11 @@ for (const id in TB) {
     if (a !== att && !a) { o.done = 1; return; }                 // ia marcar e a bola acabou de chegar: não solta passe sem querer
     if (id === 'p') { o.k = 'J'; press('J'); return; }
     if (id === 'c' && !a) { o.done = 1; press('SL'); release('SL'); return; }
+    if (mirando()) { o.k = 'K'; o.mira = 1; press('K', { np: 1 }); return; }      // escanteio: segura para dar força
     if (!CFG.assist) { o.k = id === 'c' ? 'K' : 'L'; press(o.k, { np: 1 }); }
   };
   b.onpointermove = e => {
-    if (!o) return; const dx = e.clientX - o.x, dy = e.clientY - o.y, m = hyp(dx, dy), q = Math.min(1, 18 / (m || 1)); b.style.transform = `translate(${dx * q}px,${dy * q}px)`; if (o.done) return;
+    if (!o) return; const dx = e.clientX - o.x, dy = e.clientY - o.y, m = hyp(dx, dy), q = Math.min(1, 18 / (m || 1)); b.style.transform = `translate(${dx * q}px,${dy * q}px)`; if (o.done || o.mira) return;
     if (id === 'r' && m > 24) { o.done = 1; runT = -9e9; press('PEN', { x: dx / m, z: dy / m }); release('PEN'); }
     if (id === 'c' && !(M && M.kv) && dx > 24 && dx > Math.abs(dy)) { o.done = 1; o.k = null; if (M) M.charge = -1; press('K', { now: 1, np: 1, fen: 1 }); release('K'); return; }      // arrastou para a direita: fenomenal
     if (id === 'c' && (M && M.kv ? dy : Math.abs(dy) > Math.abs(dx) ? Math.abs(dy) : 0) > 24) { o.done = 1; const z = sgn(dy); if (o.k) { M.curl = 1; o.z = z; } else { press('K', M && M.kv ? { now: 1, curl: 1 } : { now: 1, curl: 1, z }); release('K'); } }      // arrastou: colocado no canto de cima ou no de baixo

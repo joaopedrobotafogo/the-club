@@ -502,7 +502,7 @@ function kick(p, vx, vy, vz, o = {}) {
   anim(p, o.anim || (b.kind === 'shot' ? 'kick' : b.kind === 'lob' ? 'kick' : 'pass'));
   M.shot = null; M.buf = null;
   M.off = OFS() && !o.noOff && !MG ? T[p.team].filter(q => q !== p && offside(q)) : []; M.offC = M.off.length ? { lx: lastLine(p.team) * dirOf(p.team), at: M.off.map(q => [q.x, q.z]), snap: P.map(q => [q, q.x, q.z, q.yaw]), b: [ball.x, ball.z] } : null;
-  if (M.state === 'kickoff' || M.state === 'set') { M.state = 'play'; M.set = null; M.off = []; }
+  M.cn = null; if (M.state === 'kickoff' || M.state === 'set') { M.state = 'play'; M.set = null; M.off = []; }
   predict();
   ev('kick', { p, kind: b.kind, v: hyp(vx, vy, vz), x: b.x, y: b.y, z: b.z, tx: o.tx, tz: o.tz, q: o.q });
 }
@@ -1106,6 +1106,7 @@ function press(k, o = {}) {
   if (M && M.kv && !CFG.watch) return kvPress(k, o);
   if (!M || CFG.watch) return; IN.held[k] = 1; const p = M.ctrl; if (!p) return;
   if ((k === 'J' || k === 'L' || k === 'I') && !MG && M.clockT - (M.ultP ?? -9) < .35) return;       // aperto repetido do mesmo passe: não vira outro passe de quem recebe
+  if (mirando()) { if (k === 'J') { if (M.t > .3) { M.cn = null; IN.x = IN.z = 0; act('J', p); } } else if ((k === 'K' || k === 'L' || k === 'I') && !o.fen && M.cn.ck < 0 && M.t > .3) { M.cn.ck = 0; M.cn.k = k; } return; }
   const can = mine() && (M.state === 'play' || ((M.state === 'set' || M.state === 'kickoff') && M.taker === p)), thr = M.set && M.set.type === 'throw' && M.state === 'set';
   if (can && (p.stun <= 0 || k === 'J' || k === 'L' || k === 'I')) {       // trombando com a bola no pé ainda dá para passar
     if (k === 'SL') return; if (SKILL_KEY[k]) return M.state === 'play' ? dribble(p, k, o) : undefined;
@@ -1141,7 +1142,7 @@ function dribble(p, k, o) {
 function release(k, o = {}) {
   if (ONL && !M.ctx) return ONL.cmd('r', k, o);
   if (M && M.kv) return kvRelease(k);
-  IN.held[k] = 0; if (CFG.assist || !M || k !== M.ck || M.charge < 0) return; const pw = clamp(M.charge, k === 'K' ? .05 : 0, 1), p = M.ctrl, curl = M.curl; M.charge = -1;
+  IN.held[k] = 0; if (mirando()) { if (M.cn.ck >= 0 && k === M.cn.k) cnBate(clamp(M.cn.ck, .05, 1)); return; } if (CFG.assist || !M || k !== M.ck || M.charge < 0) return; const pw = clamp(M.charge, k === 'K' ? .05 : 0, 1), p = M.ctrl, curl = M.curl; M.charge = -1;
   if (mine() && (p.stun <= 0 || k !== 'K')) {
     if (k === 'K' && !curl && !o.np && pw < .24 && M.state === 'play') { M.pend = { t: .25, pw }; return; }       // toque curto: espera para ver se vem o segundo
     M.curl = curl; act(k, p, pw, o.z); M.curl = 0;
@@ -1217,7 +1218,7 @@ function dead(type, team, x, z, sub = '', ex) {
 }
 function placeSet() {
   if (M.gone && M.gone.length) { P = P.filter(p => !M.gone.includes(p)); T = T.map(t => t.filter(p => !M.gone.includes(p))); M.gone = []; } clearH(); M.call = null;
-  const s = M.set, d = dirOf(s.team), def = 1 - s.team; let x = clamp(s.x, -HX + .4, HX - .4), z = clamp(s.z, -HZ + .3, HZ - .3);
+  M.cn = null; const s = M.set, d = dirOf(s.team), def = 1 - s.team; let x = clamp(s.x, -HX + .4, HX - .4), z = clamp(s.z, -HZ + .3, HZ - .3);
   if (s.type === 'throw') z = sgn(z) * (HZ - .05); if (s.type === 'corner') { x = HX * d - .4 * d; z = sgn(z) * (HZ - .4); }
   if (s.type === 'goalkick') { x = -(HX - 5.5) * d; z = sgn(z) * 4; } if (s.type === 'pen') { x = (HX - (CFG.size === 11 ? 11 : 8)) * d; z = 0; }
   stopBall(x, z); ball.last = null;
@@ -1230,10 +1231,12 @@ function placeSet() {
     put(p, clamp(q.x, -HX + .5, HX - .5), clamp(q.z, -HZ + 1, HZ - 1));
   }
   const hk = HU && (s.type === 'pen' || s.type === 'fk' && (deep || hyp(HX * d - x, z) < 30)) && T[s.team].filter(p => p.hu && !p.gk).sort((a, b) => b.fin - a.fin)[0];       // falta perigosa e pênalti: quem é gente bate
-  const tk = hk ? hk : s.type === 'goalkick' ? T[s.team][0] : s.type === 'pen' || s.type === 'fk' && deep ? T[s.team].filter(p => !p.gk).sort((a, b) => b.fin - a.fin)[0] : nearest(T[s.team], ball);
+  const hc = HU && s.type === 'corner' && T[s.team].filter(p => p.hu && !p.gk).sort((a, b) => b.ctl - a.ctl)[0];       // escanteio também é de quem é gente (o que passa melhor)
+  const tk = hk || hc ? hk || hc : s.type === 'goalkick' ? T[s.team][0] : s.type === 'pen' || s.type === 'fk' && deep ? T[s.team].filter(p => !p.gk).sort((a, b) => b.fin - a.fin)[0] : nearest(T[s.team], ball);
   const a = s.type === 'throw' ? -sgn(z) * Math.PI / 2 : Math.atan2(-z, HX * d - x); rest(tk); tk.x = x - Math.cos(a) * .55; tk.z = z - Math.sin(a) * .55; tk.yaw = a;
   if (s.type === 'fk' && hyp(HX * d - x, z) < 30) { const w = T[def].filter(p => !p.gk).sort((p, q) => dist(p, ball) - dist(q, ball)).slice(0, CFG.size === 11 ? 4 : 2); w.forEach((p, i) => put(p, x + Math.cos(a) * 8.5 - Math.sin(a) * (i - 1.5) * .75, z + Math.sin(a) * 8.5 + Math.cos(a) * (i - 1.5) * .75)); }
   ball.owner = tk; ball.last = tk; M.taker = tk; M.state = 'set'; M.t = 0; M.wait = rnd(.8, 1.4); if (s.team === 0 && !CFG.watch && !tk.gk) ctl(tk); else if (!CFG.watch) ctl(nearest(T[0], ball, q => q !== tk));
+  if (s.type === 'corner' && isHuman(tk)) cnAbre(tk);
 }
 function takeSet(p) {
   const s = M.set, d = dirOf(p.team);
@@ -1247,6 +1250,29 @@ function takeSet(p) {
   return aiFree(p);
 }
 function aiFree(p) { const q = T[p.team].filter(q => q !== p && !q.gk).sort((a, b) => lane(p.x, p.z, b.x, b.z, p.team, 13) * 5 - dist(p, b) * .1 - lane(p.x, p.z, a.x, a.z, p.team, 13) * 5 + dist(p, a) * .1)[0] || T[p.team][0]; doPass(p, q.x - p.x, q.z - p.z); }
+// ---------- ESCANTEIO DE GENTE ----------
+// A bolinha amarela marca onde a bola deve cair. O direcional leva a bolinha, que fica sempre escapando para o lado aberto (para longe do gol);
+// segurar o botão enche a força, e a força certa depende da distância: no verde cai na bolinha, menos cai antes, mais passa do ponto
+const MIRA = { vel: 8.5, abre: [1.4, 1.9, 2.4], enche: 1.15, folga: .07, alto: 1.5 };
+const cnMax = () => HZ * 1.72, cnIdeal = c => hyp(c.x - ball.x, c.z - ball.z) / cnMax();
+const mirando = () => !!(M && M.cn && M.state === 'set' && M.taker && M.taker === M.ctrl);
+function cnAbre(tk) { const d = dirOf(tk.team); M.cn = { x: (HX - Math.min(7, BOX * .7)) * d, z: -sgn(ball.z), ck: -1, k: null, t: 0, f: rnd(0, 6) }; }
+function cnStep(dt) {
+  const c = M.cn, p = M.taker, d = dirOf(p.team); c.t += dt; const foge = MIRA.abre[HU ? 1 : CFG.level] * (1 + .4 * Math.sin(c.t * 1.9 + c.f));
+  c.x = clamp(c.x * d + (IN.x * d * MIRA.vel - foge) * dt, HX - BOX - 7, HX - 1.2) * d; c.z = clamp(c.z + IN.z * MIRA.vel * dt, -HZ * .5, HZ * .5);
+  const a = Math.atan2(c.z - ball.z, c.x - ball.x); p.yaw = a; p.x = ball.x - Math.cos(a) * .55; p.z = ball.z - Math.sin(a) * .55;
+  if (c.ck >= 0 && (c.ck += dt / MIRA.enche) >= 1) return cnBate(1); if (c.t > 12) cnBate(cnIdeal(c) * rnd(.88, 1.12));      // demorou demais: sai sozinho
+}
+function cnBate(pw) {
+  const c = M.cn, p = M.taker, b = ball, d = dirOf(p.team), D = hyp(c.x - b.x, c.z - b.z), q = pw / cnIdeal(c), k = Math.abs(q - 1) < MIRA.folga ? 1 : clamp(q, .4, 1.5), a0 = Math.atan2(c.z - b.z, c.x - b.x), L = D * k, el = .6, s = -sgn(b.z) * d * .12;      // efeito aberto
+  let a = a0, v = lobSpeed(L, el).v; const tx = b.x + Math.cos(a0) * L, tz = b.z + Math.sin(a0) * L;
+  for (let i = 0; i < 7; i++) {      // acerta a batida para a bola passar no ponto na altura da cabeça, já contando a curva
+    const w = { x: b.x, y: .02, z: b.z, vx: Math.cos(a) * v * Math.cos(el), vy: v * Math.sin(el), vz: Math.sin(a) * v * Math.cos(el), s, top: 0 }; let t = 0; while (t < 5) { t += .02; stepB(w, .02); if (w.vy < 0 && w.y <= MIRA.alto) break; }
+    a -= angD(a0, Math.atan2(w.z - b.z, w.x - b.x)); v *= Math.pow(L / Math.max(1, hyp(w.x - b.x, w.z - b.z)), .6);
+  }
+  M.cn = null; M.stats[p.team].ps++; kick(p, Math.cos(a) * v * Math.cos(el), v * Math.sin(el), Math.sin(a) * v * Math.cos(el), { kind: 'lob', noOff: 1, tx, tz, s });
+  const r = nearest(T[p.team], { x: tx, z: tz }, o => o !== p && !o.gk && !o.down); if (r && hyp(r.x - tx, r.z - tz) < 9) { M.recv = r; if (p.team === 0 && !CFG.watch) ctl(r); }
+}
 function cross(p, d) { const L = hyp(HX * d - 8 * d - p.x, p.z), a = Math.atan2(-p.z + rnd(-3, 3), HX * d - rnd(6, 10) * d - p.x), r = lobSpeed(L, .6); M.stats[p.team].ps++; kick(p, Math.cos(a) * r.v * Math.cos(.6), r.v * Math.sin(.6), Math.sin(a) * r.v * Math.cos(.6), { kind: 'lob', noOff: 1, tx: p.x + Math.cos(a) * L, tz: p.z + Math.sin(a) * L, s: sgn(p.z) * d * .12 }); }
 function lines() {
   const b = ball; if (b.inNet) { netBall(); return; } if (M.state !== 'play') return;
@@ -1315,6 +1341,7 @@ function step() {
 }
 function setStep(dt) {
     const p = M.taker, hum = isHuman(p); for (const q of P) go(q, 0, 0); p.vx = p.vz = 0; ball.vx = ball.vz = 0;
+    if (hum && M.cn) { cnStep(dt); if (M.state === 'play') return; for (const q of P) if (q !== p) body(q, dt); return; } M.cn = null;
     if (hum && hyp(IN.x, IN.z) > .3) { const a = Math.atan2(IN.z, IN.x); p.yaw += clamp(angD(p.yaw, a), -.1, .1); p.x = ball.x - Math.cos(p.yaw) * .55; p.z = ball.z - Math.sin(p.yaw) * .55; }
     if (M.set && M.set.type === 'throw') { ball.y = 2; }
     if (hum) { charge(dt); if (M.state === 'play') return; }
@@ -2432,11 +2459,25 @@ function applySnap(s) { [ball.x, ball.y, ball.z, ball.inNet, ball.vx, ball.vz] =
 
 // ---------- QUADRO ----------
 const MGCAM = { cabeceio: () => [HX - 17, (MG.s || 1) * 8], lancamento: () => [ball.x + 12, ball.z * .75] };      // minigames com a câmera de longe
+// escanteio: a câmera mostra a área e a bandeirinha, e acompanha a bolinha
+function camEsc() {
+  if (M.state !== 'set' || !M.set || M.set.type !== 'corner' || !M.taker || MG) return null; const d = dirOf(M.taker.team), c = M.cn || { x: (HX - 7) * d, z: 0 };
+  return [clamp((HX - 11) * d, c.x - (VW / 2 - 40) / PX, c.x + (VW / 2 - 40) / PX), clamp(ball.z * (ball.z < 0 ? .28 : .33) + c.z * .4, c.z - (VH * .46 - 34) / PZ, c.z + (VH * .54 - 56) / PZ)];
+}
+let miraV = null;
+function drawMira() {
+  const c = M.cn, t = M.taker; if (!c || M.state !== 'set' || !t || rep || !M.ctrl || M.ctrl.team !== t.team) { miraV = null; return; }      // só o time que bate vê
+  if (!miraV || hyp(miraV.x - c.x, miraV.z - c.z) > 6) miraV = { x: c.x, z: c.z }; miraV.x = lerp(miraV.x, c.x, .45); miraV.z = lerp(miraV.z, c.z, .45);
+  const x = wx(miraV.x), y = wy(miraV.z), u = (time * 1.6) % 1, h = Math.round(Math.abs(Math.sin(time * 5)) * 3); ell(x, y, 9, 5, OUT); ell(x, y - 1, 9, 5, '#ffd23f'); C.globalAlpha = 1 - u; ell(x, y - 1, 9 + Math.round(u * 8), 5 + Math.round(u * 4), '#ffd23f'); C.globalAlpha = 1;
+  ell(x, y - 5 - h, 4, 4, OUT, true); ell(x, y - 5 - h, 3, 3, '#ffd23f', true); R(x - 1, y - 7 - h, 2, 1, '#fff6c8');
+  if (t !== M.ctrl) return; const w = 130, bx = VW - w >> 1, by = VH - 22, f = Math.round(w * MIRA.folga * cnIdeal(c)), i = Math.round(w * Math.min(1, cnIdeal(c)));      // barra de força: o verde anda com a distância
+  R(bx - 2, by - 2, w + 4, 12, OUT); R(bx, by, w, 8, '#3a4358'); R(bx + i - f, by, f * 2 + 1, 8, '#47e584'); if (c.ck >= 0) { const g = Math.round(w * Math.min(1, c.ck)); R(bx, by + 2, g, 4, c.ck > cnIdeal(c) * (1 + MIRA.folga) ? '#ff3d2e' : '#ffd23f'); R(bx + g - 1, by - 1, 2, 10, '#fff'); }
+}
 function camera(dt, snapTo) {
   let b = ball; const me = HU && !rep && M.state !== 'goal' && M.state !== 'walk' && M.ctrl; if (me) { const f = (v, w, r) => v + clamp(Math.max(0, Math.abs(w - v) - r * .62) * sgn(w - v), -r * .55, r * .55); b = { ...ball, x: f(ball.x, me.x, VW / PX / 2), z: f(ball.z, me.z, VH / PZ / 2) }; }       // o meu jogador fica na tela quando dá
   if (M.state === 'walk' && !rep && P.length) { let z = 0; for (const p of P) z += p.z; b = { x: 0, z: INTRO && M.t < .4 ? -999 : M.t < 2.8 ? -HZ - 13 - tunLonge() : Math.max(z / P.length, -HZ * .6), vx: 0, vz: 0, owner: null }; }       // entrada em campo: primeiro o túnel e a torcida, depois a câmera acompanha a fila
   const mc = MG && !M.kv && (MG.id === 'passes' ? [0, 0] : MG.id === 'dribles' ? [ball.x + 9, ball.z * .4] : MG.id === 'finalizacao' ? [ball.x + 10, ball.z * .7] : MG.id === 'defesa' ? [ball.x - 7, ball.z * .8] : MGCAM[MG.id] && MGCAM[MG.id]()), lx = mc ? mc[0] : M.state === 'goal' && M.t > 1 && !rep ? M.scorer.x : b.x + clamp(b.vx * .28, -6, 6) + (b.owner && !rep ? dirOf(b.owner.team) * 2.5 : 0), lz = mc ? mc[1] : M.state === 'goal' && M.t > 1 && !rep ? M.scorer.z : b.z + clamp(b.vz * .12, -2, 2);
-  const oc = !rep && offCam(), tx = clamp(OX + (oc ? oc[0] : lx) * PX - VW / 2, 0, Math.max(0, bg.width - VW)), ty = clamp(OY + (oc ? oc[1] : lz) * PZ - VH * .54, M.state === 'walk' ? 0 : TOP - 118, Math.max(0, bg.height - VH)), k = snapTo ? 1 : 1 - Math.exp(-dt * (INTRO && M.state === 'walk' ? 2 : 4.2));
+  const oc = !rep && (offCam() || camEsc()), tx = clamp(OX + (oc ? oc[0] : lx) * PX - VW / 2, 0, Math.max(0, bg.width - VW)), ty = clamp(OY + (oc ? oc[1] : lz) * PZ - VH * .54, M.state === 'walk' ? 0 : TOP - 118, Math.max(0, bg.height - VH)), k = snapTo ? 1 : 1 - Math.exp(-dt * (INTRO && M.state === 'walk' ? 2 : 4.2));
   cam.x += ((FUNDO ? clamp(tx, 46, Math.max(46, bg.width - VW - 46)) : tx) - cam.x) * k; cam.y += (ty - cam.y) * k; if (bg.width < VW) cam.x = (bg.width - VW) / 2; if (bg.height < VH) cam.y = (bg.height - VH) / 2;
   const s = cam.sh > 0 ? cam.sh * 9 : 0; cam.rx = Math.round(cam.x + rnd(-s, s)); cam.ry = Math.round(cam.y + rnd(-s, s));
 }
@@ -2520,9 +2561,9 @@ function hud() {
   if (ONL) ONL.hud(); if (M.kv) return;
   if (offL || tvIntro()) return;       // bandeira em pé ou abertura da TV: sem o radar na frente
   // radar
-  radar(a, b);
+  if (!mirando()) radar(a, b);      // no escanteio, a barra de força entra no lugar do radar
   const p = M.ctrl; if (p && !CFG.watch && !document.body.classList.contains('touch')) { R(8, VH - 27, 96, 19, OUT); R(9, VH - 26, 94, 17, '#18223a'); R(9, VH - 26, 3, 17, '#47e584'); yellowTag(p, 16 + str(p.num + ' ' + p.name, 16, VH - 23, '#fff', 1, 'l', C, false) + 4, VH - 24); R(16, VH - 14, 80, 3, '#0b1120'); R(16, VH - 14, Math.round(80 * p.stam), 3, p.stam > .5 ? '#47e584' : p.stam > .25 ? '#ffd23f' : '#ff4f7b'); }
-  if (M.state === 'set' || M.state === 'kickoff') { if (!CFG.watch && M.taker === M.ctrl) str(hint(), VW / 2, 34, '#ffd23f', 1, 'c'); }
+  drawMira(); if (M.state === 'set' || M.state === 'kickoff') { if (!CFG.watch && M.taker === M.ctrl) str(hint(), VW / 2, mirando() ? VH - 34 : 34, '#ffd23f', 1, 'c'); }
 }
 // radar no estilo dos jogos de futebol atuais: campo escuro translúcido com as linhas, bolinhas nas cores dos times,
 // o seu jogador com anel branco e setinha pra onde ele olha, e a bola branca por cima
@@ -2570,7 +2611,7 @@ const KM = { KeyC: 'J', KeyF: 'K', KeyE: 'L', KeyR: 'L', KeyQ: 'I', Space: 'SP' 
 const tch = { run: 0 }; let dev = matchMedia('(pointer:coarse)').matches ? 'touch' : 'kb', padId = '';
 const isX = () => /xbox|xinput|045e|microsoft/i.test(padId);
 const NM = () => dev === 'touch' ? ['PASSE', 'CHUTE', 'ENFIADA P/ CIMA'] : dev === 'pad' ? isX() ? ['A', 'X', 'B'] : ['X', 'QUADRADO', 'BOLA'] : ['BOTAO DIREITO', 'CLIQUE', 'Q'];
-function hint() { const [a, k, i] = NM(), v = CFG.assist ? 'aperte' : 'segure', f = CFG.assist ? '' : ' e solte', t = M.set && M.set.type; return M.state === 'kickoff' ? `${v} ${a}${f}` : t === 'throw' ? `mire, ${v} ${a}${f}` : t === 'pen' ? `mire, ${v} ${k}${f}` : `mire e ${v}: ${a} passe  ${i} cruza  ${k} chuta`; }
+function hint() { const [a, k, i] = NM(), v = CFG.assist ? 'aperte' : 'segure', f = CFG.assist ? '' : ' e solte', t = M.set && M.set.type; if (mirando()) return `leve a bolinha, segure ${k} e solte no verde`; return M.state === 'kickoff' ? `${v} ${a}${f}` : t === 'throw' ? `mire, ${v} ${a}${f}` : t === 'pen' ? `mire, ${v} ${k}${f}` : `mire e ${v}: ${a} passe  ${i} cruza  ${k} chuta`; }
 // controle: X passa, quadrado chuta (R1 + quadrado = colocado), triângulo enfia, bola lança, R2 corre, R3 pedalada, L1 lambreta. Sem a bola: L2 marca, R2 + quadrado carrinho
 // eixo travado (controle virtual, drift ou volante parado num valor) não pode andar sozinho nem tirar o teclado:
 // o repouso de cada eixo é o primeiro valor lido; só conta quando sai dele, e volta a 0 quando o analógico centraliza
@@ -2631,10 +2672,11 @@ for (const id in TB) {
     if (a !== att && !a) { o.done = 1; return; }                 // ia marcar e a bola acabou de chegar: não solta passe sem querer
     if (id === 'p') { o.k = 'J'; press('J'); return; }
     if (id === 'c' && !a) { o.done = 1; press('SL'); release('SL'); return; }
+    if (mirando()) { o.k = 'K'; o.mira = 1; press('K', { np: 1 }); return; }      // escanteio: segura para dar força
     if (!CFG.assist) { o.k = id === 'c' ? 'K' : 'L'; press(o.k, { np: 1 }); }
   };
   b.onpointermove = e => {
-    if (!o) return; const dx = e.clientX - o.x, dy = e.clientY - o.y, m = hyp(dx, dy), q = Math.min(1, 18 / (m || 1)); b.style.transform = `translate(${dx * q}px,${dy * q}px)`; if (o.done) return;
+    if (!o) return; const dx = e.clientX - o.x, dy = e.clientY - o.y, m = hyp(dx, dy), q = Math.min(1, 18 / (m || 1)); b.style.transform = `translate(${dx * q}px,${dy * q}px)`; if (o.done || o.mira) return;
     if (id === 'r' && m > 24) { o.done = 1; runT = -9e9; press('PEN', { x: dx / m, z: dy / m }); release('PEN'); }
     if (id === 'c' && !(M && M.kv) && dx > 24 && dx > Math.abs(dy)) { o.done = 1; o.k = null; if (M) M.charge = -1; press('K', { now: 1, np: 1, fen: 1 }); release('K'); return; }      // arrastou para a direita: fenomenal
     if (id === 'c' && (M && M.kv ? dy : Math.abs(dy) > Math.abs(dx) ? Math.abs(dy) : 0) > 24) { o.done = 1; const z = sgn(dy); if (o.k) { M.curl = 1; o.z = z; } else { press('K', M && M.kv ? { now: 1, curl: 1 } : { now: 1, curl: 1, z }); release('K'); } }      // arrastou: colocado no canto de cima ou no de baixo
@@ -3509,7 +3551,7 @@ addEventListener('keydown', e => {
     const b = ball, now = performance.now(); ON.evs = ON.evs.filter(e => now - e[2] < 600);
     const s = { T: r2(now), v: ON.rv, p: P.map(p => [p.id, r2(p.x), r2(p.z), r2(p.y), r2(p.vx), r2(p.vz), r2(p.yaw), r2(p.ph), p.anim || 0, r2(p.at), r2(p.down), r2(p.skid), r2(p.hold), r2(p.boost), r2(p.stam), p.skill ? [p.skill.kind, r2(p.skill.t), r2(p.skill.T), p.skill.side || 0] : 0, p.slide ? r2(p.slide.t) : -1, p.dive ? [r2(p.dive.t), p.dive.dir, p.dive.m || 0] : 0, p.hu ? 1 : 0, r2(p.stun), p.arm ? [p.arm.k, r2(p.arm.t / p.arm.T)] : 0]),
       b: [r2(b.x), r2(b.y), r2(b.z), r2(b.vx), r2(b.vy), r2(b.vz), idOf(b.owner), idOf(b.last), b.kind || '', b.curl ? 1 : 0, b.hot || 0, b.inNet || 0, r2(b.s || 0), r2(b.top || 0)],
-      m: [M.state, r2(M.t), r2(M.clock), M.half, M.score, idOf(M.taker), M.set ? [M.set.type, M.set.team] : 0, idOf(M.scorer), idOf(M.recv), M.sty, ON.champ ?? -1, r2(M.clockT || 0)], e: ON.evs.map(e => [e[0], e[1]]), o: ON.toast ? [ON.toast.n, ON.toast.s] : 0, k: kvPack(), h: ON.lk };
+      m: [M.state, r2(M.t), r2(M.clock), M.half, M.score, idOf(M.taker), M.set ? [M.set.type, M.set.team] : 0, idOf(M.scorer), idOf(M.recv), M.sty, ON.champ ?? -1, r2(M.clockT || 0)], e: ON.evs.map(e => [e[0], e[1]]), o: ON.toast ? [ON.toast.n, ON.toast.s] : 0, k: kvPack(), h: ON.lk, q: M.cn ? [r2(M.cn.x), r2(M.cn.z), r2(M.cn.ck), M.cn.k || 0] : 0 };
     if (full) s.r = ON.all.map(p => ({ i: p.id, t: p.team, role: p.crole, pid: p.pid, name: p.name, num: p.num, stats: p.st, look: p.lk0, card: p.card })); return s;
   }
   // cobrança (falta e pênalti) para os amigos: a mesma tela do anfitrião, cada um do seu lado
@@ -3527,7 +3569,7 @@ addEventListener('keydown', e => {
     const m = {}; for (const p of ON.all) m[p.id] = p; const L = s.p.map(a => m[a[0]]).filter(Boolean); if (L.length !== P.length || L.some((p, i) => p !== P[i])) { P = L; T = [0, 1].map(t => P.filter(p => p.team === t)); }
     for (const a of s.p) { const p = m[a[0]]; if (!p) continue; p.vx = a[4]; p.vz = a[5]; p.anim = a[8] || null; p.down = a[10]; p.skid = a[11]; p.hold = a[12]; p.boost = a[13]; p.stam = a[14]; p.skill = a[15] ? { kind: a[15][0], t: a[15][1], T: a[15][2], side: a[15][3] } : null; p.slide = a[16] >= 0 ? { t: a[16] } : null; p.dive = a[17] ? { t: a[17][0], dir: a[17][1], m: a[17][2] || 0 } : null; p.at = a[9]; p.hu = a[18] ? 1 : null; p.stun = a[19]; p.arm = a[20] ? { k: a[20][0], t: a[20][1], T: 1 } : null; }
     const b = s.b; Object.assign(ball, { vx: b[3], vy: b[4], vz: b[5], owner: m[b[6]] || null, last: m[b[7]] || null, kind: b[8], curl: b[9], hot: b[10], inNet: b[11], s: b[12], top: b[13] });
-    const q = s.m, was = M.state; Object.assign(M, { state: q[0], t: q[1], clock: q[2], half: q[3], score: q[4], taker: m[q[5]] || null, set: q[6] ? { type: q[6][0], team: q[6][1] } : null, scorer: m[q[7]] || null, recv: m[q[8]] || null, sty: q[9], clockT: q[11] }); ON.champ = q[10] >= 0 ? q[10] : null; M.over = M.state === 'end' ? 1 : 0; M.ctrl = P.find(p => p.pid && p.pid === ON.cfg.myPid) || null;
+    const q = s.m, was = M.state; Object.assign(M, { state: q[0], t: q[1], clock: q[2], half: q[3], score: q[4], taker: m[q[5]] || null, set: q[6] ? { type: q[6][0], team: q[6][1] } : null, scorer: m[q[7]] || null, recv: m[q[8]] || null, sty: q[9], clockT: q[11] }); ON.champ = q[10] >= 0 ? q[10] : null; M.cn = s.q ? { x: s.q[0], z: s.q[1], ck: s.q[2], k: s.q[3] || null } : null; M.over = M.state === 'end' ? 1 : 0; M.ctrl = P.find(p => p.pid && p.pid === ON.cfg.myPid) || null;
     ON.lk = s.h && Array.isArray(s.h.t) ? s.h : null; kvTake(s.k, m); if (!ON.first) { ON.first = 1; for (const e of s.e) ON.seen = Math.max(ON.seen, e[0]); for (const a of s.p) { const p = m[a[0]]; if (p) { p.x = a[1]; p.z = a[2]; } } ball.x = b[0]; ball.z = b[2]; camera(0, true); }
     for (const [n, e] of s.e) { if (n <= ON.seen) continue; ON.seen = n; const o = {}; for (const k in e) { const v = e[k]; o[k] = v && v['@'] != null ? m[v['@']] || P[0] : v; } if ((o.type === 'goal') && !o.p) continue; EV.push(o); }
     if (was !== M.state && M.state === 'kickoff') trail = []; if (s.o && (!ON.toast || ON.toast.n !== s.o[0])) ON.toast = { n: s.o[0], s: s.o[1], t: M.clockT };
