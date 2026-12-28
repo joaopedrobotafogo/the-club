@@ -582,7 +582,15 @@ function readIn() {
   }
   IN.x = x; IN.z = z; IN.sprint = sp;
 }
-addEventListener('keydown', e => { if (!running) return; dev = 'kb'; if (e.code === 'Escape' && !e.repeat) return pauseIt(!paused); if (paused) return; if (e.code === 'Tab') e.preventDefault(); if (KM[e.code] || MV[e.code]) e.preventDefault(); if (e.repeat) return; if (rep && (KM[e.code] || FENK[e.code])) return endRep(); if (e.code === 'KeyX' || e.code === 'Tab') { e.preventDefault(); if (!rep) trocar(); return; } if (FENK[e.code]) { e.preventDefault(); press('K', { now: 1, np: 1, fen: 1 }); release('K'); } if (KM[e.code]) press(KM[e.code]); if (MV[e.code]) dn[MV[e.code]] = 1; if (e.key === 'Shift') dn.sh = 1; });
+// TREINO RÁPIDO, só no jogo solto (nunca no site nem nos minigames): 1 = falta de um lugar sorteado perto do gol, 2 = escanteio, 3 = pênalti, sempre a favor de quem joga
+const BOLAS = { Digit1: 'fk', Numpad1: 'fk', Digit2: 'corner', Numpad2: 'corner', Digit3: 'pen', Numpad3: 'pen' };
+function bolaParada(type) {
+  if (ONL || MG || CFG.watch || rep || !M || M.over || !['play', 'dead', 'wipe', 'set', 'kickoff'].includes(M.state)) return;
+  const d = dirOf(0), lado = Math.random() < .5 ? -1 : 1; let x = HX * d, z = HZ * lado; if (type === 'fk') { const D = rnd(BOX + 5, 27), a = rnd(-.85, .85); x = (HX - Math.max(BOX + 1.5, Math.cos(a) * D)) * d; z = Math.sin(a) * D; }
+  if (M.kv) kvClose(); M.cn = null; clearH(); for (const p of P) { p.dive = p.slide = p.skill = p.arm = null; p.hold = p.down = p.stun = 0; }
+  stopBall(x, z); Object.assign(M, { state: 'dead', t: .3, off: [], offC: null, shot: null, recv: null, buf: null, pend: null, quer: null, call: null, charge: -1, taker: null, set: { type, team: 0, x, z } }); offL = null; trail = []; msg = null;
+}
+addEventListener('keydown', e => { if (!running) return; dev = 'kb'; if (e.code === 'Escape' && !e.repeat) return pauseIt(!paused); if (paused) return; if (e.code === 'Tab') e.preventDefault(); if (KM[e.code] || MV[e.code]) e.preventDefault(); if (e.repeat) return; if (BOLAS[e.code]) return bolaParada(BOLAS[e.code]); if (rep && (KM[e.code] || FENK[e.code])) return endRep(); if (e.code === 'KeyX' || e.code === 'Tab') { e.preventDefault(); if (!rep) trocar(); return; } if (FENK[e.code]) { e.preventDefault(); press('K', { now: 1, np: 1, fen: 1 }); release('K'); } if (KM[e.code]) press(KM[e.code]); if (MV[e.code]) dn[MV[e.code]] = 1; if (e.key === 'Shift') dn.sh = 1; });
 addEventListener('keyup', e => { if (KM[e.code]) release(KM[e.code]); if (MV[e.code]) dn[MV[e.code]] = 0; if (e.key === 'Shift') dn.sh = 0; });
 addEventListener('blur', () => { for (const k in dn) dn[k] = 0; IN.held = {}; if (M) M.charge = -1; if (running && !M.over) pauseIt(true); if (ONL) ONL.blur(); });
 if (matchMedia('(pointer:coarse)').matches) document.body.classList.add('touch');
