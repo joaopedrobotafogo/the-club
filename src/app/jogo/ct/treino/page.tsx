@@ -4,25 +4,27 @@ import Link from "next/link";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { gameToday } from "@/lib/game/match";
-import { Target, Footprints, Send, CircleDot, ShieldHalf, Hand, Check, Dumbbell, StretchHorizontal } from "lucide-react";
+import { Target, Footprints, Send, CircleDot, Goal, ShieldHalf, Hand, Check, Dumbbell, StretchHorizontal } from "lucide-react";
 import { useGame, homeKit, useLive } from "@/components/layout/GameProvider";
 import { Lance, type LanceResult } from "@/components/game/Lance";
 import { PixelPlayer } from "@/components/pixel/PixelPlayer";
 import { Scene, CtHeader, useWidth, at } from "@/components/ct/Scene";
 import { Bar, Toast } from "@/components/ui/bits";
 import { TreinoPosicao } from "@/components/ct/TreinoPosicao";
-import { DRILLS, GYM_DRILLS, ALL_DRILLS, rollLance, type Drill } from "@/lib/game/lances";
+import { CAMPO_DRILLS, GYM_DRILLS, ALL_DRILLS, rollLance, type Drill } from "@/lib/game/lances";
 import { errMsg, supabase, clubCrestSrc } from "@/lib/supabase/client";
 import { xpToNext, ptsBetween } from "@/lib/game/attributes";
 import type { Player } from "@/lib/game/types";
 import { drawAcademia, academiaStations, ACADEMIA_ME, type StationKind } from "@/lib/pixel/ct";
 import { useFacilities, useTod, clubColors } from "@/lib/pixel/useClubScene";
 
-const ICONS: Record<string, React.ElementType> = { forca: Dumbbell, alongamento: StretchHorizontal, finalizacao: Target, dribles: Footprints, passes: Send, penaltis: CircleDot, defesa: ShieldHalf, goleiro: Hand };
+const ICONS: Record<string, React.ElementType> = { forca: Dumbbell, alongamento: StretchHorizontal, finalizacao: Target, dribles: Footprints, passes: Send, penaltis: CircleDot, faltas: Goal, defesa: ShieldHalf, goleiro: Hand };
 const ROUNDS = 5;
+// no banco, falta e pênalti são o mesmo treino (bola parada)
+const noBanco = (id: string) => (id === "faltas" ? "penaltis" : id);
 
 // Treino de bola: a câmera da cobrança de falta do FUT7 (public/fut7/treino.js); ele devolve o resultado das 5 jogadas.
-const NOTAS: Record<string, [string, string]> = { finalizacao: ["chute", "precisao"], penaltis: ["chute", "precisao"], passes: ["passe_curto", "passe_longo"], dribles: ["agilidade", "conducao"], defesa: ["desarme", "marcacao"], goleiro: ["reflexos", "elasticidade"] };
+const NOTAS: Record<string, [string, string]> = { finalizacao: ["chute", "precisao"], penaltis: ["chute", "precisao"], faltas: ["chute", "precisao"], passes: ["passe_curto", "passe_longo"], dribles: ["agilidade", "conducao"], defesa: ["desarme", "marcacao"], goleiro: ["reflexos", "elasticidade"] };
 function TreinoFut7({ src, onDone, onClose }: { src: string; onDone: (r: LanceResult[]) => void; onClose: () => void }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const done = useRef(false);
@@ -63,9 +65,9 @@ export default function Page() {
 
 function Treino() {
   const tipo = useSearchParams().get("tipo");
-  const campo = !!tipo && (tipo === "campo" || DRILLS.some((d) => d.id === tipo));
-  const lista = !campo ? GYM_DRILLS : tipo === "campo" ? DRILLS : DRILLS.filter((d) => d.id === tipo);
-  const titulo = !campo ? "Academia" : tipo === "campo" ? "Treino no campo" : `Campo: ${lista[0].label}`;
+  const campo = !!tipo && (tipo === "campo" || CAMPO_DRILLS.some((d) => d.id === tipo));
+  const lista = !campo ? GYM_DRILLS : tipo === "campo" ? CAMPO_DRILLS : CAMPO_DRILLS.filter((d) => noBanco(d.id) === tipo || d.id === tipo);
+  const titulo = !campo ? "Academia" : tipo === "campo" ? "Treino no campo" : `Campo: ${tipo === "penaltis" ? "Faltas e pênaltis" : lista[0].label}`;
   const { me, club, kits, world, refresh, myRoles } = useGame();
   const live = useLive("treino", "jogadores");
   const [w, setW] = useWidth();
@@ -133,7 +135,7 @@ function Treino() {
     setLance(null);
     const score = all.reduce((s, x) => s + x.score, 0);
     const { data, error } = await supabase().rpc("submit_training", {
-      p_kind: drill!.id, p_attempts: ROUNDS, p_successes: all.filter((x) => x.success).length, p_score: Math.min(500, score),
+      p_kind: noBanco(drill!.id), p_attempts: ROUNDS, p_successes: all.filter((x) => x.success).length, p_score: Math.min(500, score),
       p_intensity: intensity, p_partner: partner || null,
     });
     if (error) { setToast({ t: "erro", m: errMsg(error) }); setDrill(null); return; }
@@ -231,7 +233,7 @@ function Treino() {
                 <button key={d.id} disabled={today >= limit} onClick={() => begin(d)}
                   className={`panel group p-4 text-left transition hover:-translate-y-0.5 disabled:opacity-50 ${me.position === "GOL" && d.id === "goleiro" ? "border-gold" : ""}`}>
                   <Icon className="mb-2 text-grass" />
-                  <p className="font-pixel flex items-center gap-2 text-lg">{d.label}{club?.training_focus === d.id && <span className="chip bg-gold text-ink">foco</span>}</p>
+                  <p className="font-pixel flex items-center gap-2 text-lg">{d.label}{club?.training_focus === noBanco(d.id) && <span className="chip bg-gold text-ink">foco</span>}</p>
                   <p className="text-sm text-muted">{d.desc}</p>
                 </button>
               );
@@ -257,7 +259,7 @@ function Treino() {
                   </div>
                 </div>
                 {NOTAS[drill.id] ? (
-                  <TreinoFut7 key={drill.id} src={`/pixel-fut/index.html?${new URLSearchParams({ treino: drill.id, nome: me.nickname, cor: colors.p.replace("#", ""), n1: String((me.attrs as Record<string, number>)[NOTAS[drill.id][0]] ?? 50), n2: String((me.attrs as Record<string, number>)[NOTAS[drill.id][1]] ?? 50) })}`}
+                  <TreinoFut7 key={drill.id} src={`/pixel-fut/index.html?${new URLSearchParams({ treino: drill.id === "faltas" ? "falta" : drill.id, nome: me.nickname, cor: colors.p.replace("#", ""), n1: String((me.attrs as Record<string, number>)[NOTAS[drill.id][0]] ?? 50), n2: String((me.attrs as Record<string, number>)[NOTAS[drill.id][1]] ?? 50) })}`}
                     onDone={(r) => { setResults(r); void finish(r); }} onClose={() => { setLance(null); setDrill(null); }} />
                 ) : (
                   <Lance key={`${round}-${results.length}`} situation={lance.situation} options={lance.options} attrs={me.attrs}

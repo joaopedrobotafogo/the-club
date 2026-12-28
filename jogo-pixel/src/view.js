@@ -137,6 +137,7 @@ function maos() {
 const encK = () => { const k = clamp((time - enc.t) / .2, 0, 1); return k * k * (3 - 2 * k); };
 function look(p) {                           // qual animação e quadro mostrar
   if (p.id >= 90 && p.anim) return [p.anim, p.fr || 0];
+  if (M.kv && !rep && p.wl && M.state === 'set') return ['sad', 0];      // barreira protegida
   if (M.state === 'walk' && !rep && p.z > -HZ * .5 && hyp(p.vx, p.vz) < .5) return [(p.id * 5 + p.team) % 3 ? 'tras' : 'hino', 0];      // alinhados antes do jogo: parados e retos, uns de mãos para trás, outros com a mão no peito
   const v = hyp(p.vx, p.vz), q = (a, k) => [a, Math.min(FR[a] - 1, Math.floor(clamp(k, 0, .999) * FR[a]))];
   if (p.down > 0) return q('down', 0); if (p.slide) return q('slide', p.slide.t / .6); if (p.dive) return p.dive.m === 3 ? q('xis', p.dive.t / .1) : q(['dive', 'diveH', 'diveM'][p.dive.m || 0], p.dive.t / .35);
@@ -207,23 +208,25 @@ function mosaico(q, W, fr) {
 }
 function buildStadium() {
   TOP = temMosaico() ? 260 : 118; crowdP = temMosaico() ? [] : null;      // jogo decisivo: arquibancada alta para caber o mosaico
-  const est = estilo(), med = MEDIDAS[est], arg = est === 'argentino'; FX = semBanco() ? 0 : med.fx; BANCO = null; const mx = med.mx + (semBanco() ? 0 : PROF), W = Math.ceil(HX * 2 * PX + mx * 2), H = Math.ceil(HZ * 2 * PZ + TOP + FX + med.emb); OX = HX * PX + mx; OY = HZ * PZ + TOP + FX; bg = mk(W, H); const g = bg.getContext('2d'), r = (x, y, w, h, c) => R(x, y, w, h, c, g);
-  r(0, 0, W, H, TURF[0]); const x0 = OX - HX * PX, y0 = OY - HZ * PZ, fw = HX * 2 * PX, fh = HZ * 2 * PZ, n = HX > 40 ? 18 : 12;
-  for (let i = -2; i < n + 2; i++) r(x0 + i * fw / n, TOP - 30, Math.ceil(fw / n), H, TURF[i & 1 ? 1 : 2]);
-  const verde = TURF[1] === '#4a8f4c'; if (verde) gramado(g, W, H, x0, fw / n, n);
+  const est = estilo(), med = MEDIDAS[est], arg = est === 'argentino'; FX = semBanco() ? COSTA ? 30 : 0 : med.fx; BANCO = null; const mx = med.mx + (semBanco() ? 0 : PROF), W = Math.ceil(HX * 2 * PX + mx * 2), H = Math.ceil(HZ * 2 * PZ + TOP + FX + med.emb); OX = HX * PX + mx; OY = HZ * PZ + TOP + FX; bg = mk(W, H); const g = bg.getContext('2d'), r = (x, y, w, h, c) => R(x, y, w, h, c, g);
+  r(0, 0, W, H, TURF[0]); const x0 = OX - HX * PX, y0 = OY - HZ * PZ, fw = HX * 2 * PX, fh = HZ * 2 * PZ, LX = COSTA ? HZ : HX, LZ = COSTA ? HX : HZ, n = LX > 40 ? 18 : 12, larg = (COSTA ? fh : fw) / n;      // LX, LZ = comprimento e largura do campo de verdade
+  if (COSTA) { r(0, TOP - 30, W, H, TURF[2]); for (let i = -12; i < n + 12; i++) { const a = Math.round(y0 + i * larg), b = Math.round(y0 + (i + 1) * larg), t = Math.max(a, TOP - 30); if (b > t) r(0, t, W, b - t, TURF[i & 1 ? 1 : 2]); } }
+  else for (let i = -2; i < n + 2; i++) r(x0 + i * fw / n, TOP - 30, Math.ceil(fw / n), H, TURF[i & 1 ? 1 : 2]);
+  const verde = TURF[1] === '#4a8f4c'; if (verde) gramado(g, W, H, x0, larg, n);
   let seed = 7; const rn = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   if (!verde) for (let i = 0; i < W * H / 26; i++) { const x = rn() * W | 0, y = TOP - 30 + rn() * (H - TOP) | 0; g.fillStyle = rn() < .5 ? '#ffffff12' : '#0a3a1a1c'; g.fillRect(x, y, 1, rn() < .6 ? 2 : 1); }
   if (est === 'olimpico') pistaAtletismo(g, W, H);
   const L = LINHA, X = x => Math.round(OX + x * PX), Y = z => Math.round(OY + z * PZ);
-  const box = (a, b, c, d) => { const l = Math.min(X(a), X(c)), t = Math.min(Y(b), Y(d)), w = Math.abs(X(c) - X(a)), h = Math.abs(Y(d) - Y(b)); r(l, t, w + 2, 1, L); r(l, t + h, w + 2, 1, L); r(l, t, 2, h, L); r(l + w, t, 2, h, L); };
-  const arc = (cx, cz, rad, a0, a1, lim) => { for (let a = a0; a < a1; a += .004) { const x = cx + Math.cos(a) * rad, z = cz + Math.sin(a) * rad; if (lim && !lim(x, z)) continue; r(X(x), Y(z), 2, 1, L); } };
-  box(-HX, -HZ, HX, HZ); r(X(0), Y(-HZ), 2, fh, L); arc(0, 0, HX > 40 ? 9.15 : 6, 0, TAU); r(X(0) - 1, Y(0) - 1, 4, 3, L);
-  for (const s of [-1, 1]) { box(s * HX, -BOXW, s * (HX - BOX), BOXW); box(s * HX, -GW / 2 - BOX / 3, s * (HX - BOX / 3), GW / 2 + BOX / 3); const pd = HX - (HX > 40 ? 11 : 8); r(X(s * pd), Y(0), 3, 2, L); if (!(ONL && ONL.quadra)) arc(s * pd, 0, HX > 40 ? 9.15 : 5.5, 0, TAU, x => x * s < HX - BOX);   // meia-lua na frente da grande área
+  const px = (x, z) => COSTA ? X(z) : X(x), py = (x, z) => COSTA ? Y(x) : Y(z);
+  const box = (a, b, c, d) => { const xa = px(a, b), xc = px(c, d), yb = py(a, b), yd = py(c, d), l = Math.min(xa, xc), t = Math.min(yb, yd), w = Math.abs(xc - xa), h = Math.abs(yd - yb); r(l, t, w + 2, 1, L); r(l, t + h, w + 2, 1, L); r(l, t, 2, h, L); r(l + w, t, 2, h, L); };
+  const arc = (cx, cz, rad, a0, a1, lim) => { for (let a = a0; a < a1; a += .004) { const x = cx + Math.cos(a) * rad, z = cz + Math.sin(a) * rad; if (lim && !lim(x, z)) continue; r(px(x, z), py(x, z), 2, 1, L); } };
+  box(-LX, -LZ, LX, LZ); if (COSTA) r(X(-HX), Y(0), fw, 1, L); else r(X(0), Y(-HZ), 2, fh, L); arc(0, 0, LX > 40 ? 9.15 : 6, 0, TAU); r(X(0) - 1, Y(0) - 1, 4, 3, L);
+  for (const s of [-1, 1]) { box(s * LX, -BOXW, s * (LX - BOX), BOXW); box(s * LX, -GW / 2 - BOX / 3, s * (LX - BOX / 3), GW / 2 + BOX / 3); const pd = LX - (LX > 40 ? 11 : 8); r(px(s * pd, 0), py(s * pd, 0), 3, 2, L); if (!(ONL && ONL.quadra)) arc(s * pd, 0, LX > 40 ? 9.15 : 5.5, 0, TAU, x => x * s < LX - BOX);   // meia-lua na frente da grande área
     for (const q of [-1, 1]) {     // arco do escanteio: um quarto de círculo saindo da linha de fundo até a lateral
       const ox = s < 0 ? X(-HX) + 2 : X(HX) - 1, oy = q < 0 ? Y(-HZ) + 1 : Y(HZ) - 1, rx = 17, ry = 11; let px = -1, py = -1;
       for (let a = 0; a <= Math.PI / 2 + .001; a += .01) { const x = ox - s * Math.round(Math.cos(a) * rx), y = oy - q * Math.round(Math.sin(a) * ry); if (x !== px || y !== py) r(x, y, 1, 1, L); px = x; py = y; }
     } }   // arco do escanteio: só o quarto de dentro do campo
-  if (FX) pintaArea(r);
+  if (FX && !COSTA) pintaArea(r);
   // arquibancada de cima, com mureta e placas
   crowd = [0, 1].map(fr => { const c = mk(W, TOP - 34), q = c.getContext('2d'); let sd = 11; const k = () => (sd = (sd * 16807) % 2147483647) / 2147483647; R(0, 0, W, TOP, '#131b30', q);
     for (let row = 0; row < Math.ceil((TOP - 34) / 7); row++) { const y = 2 + row * 7; R(0, y + 5, W, 2, row & 1 ? '#2a3853' : '#223049', q);
@@ -237,7 +240,7 @@ function buildStadium() {
   const beira = lados ? PROF : 16, ini = FX ? BX + 54 : 27;
   if (est === 'olimpico') { placasOlimpico(g); mureta((a, b, w, h, cor) => r(PROF + CURVA.x + a, H - 1 - b - h + 1, w, h, cor), W - (PROF + CURVA.x) * 2); }
   else { r(beira, TOP - 28, W - beira * 2, 15, '#101828'); r(beira, TOP - 28, W - beira * 2, 1, '#2a3853');
-  fileira(g, OX + ini, W - beira, TOP - 28, AD_DIR); fileira(g, beira, OX - ini, TOP - 28, AD_ESQ, true); }
+  if (COSTA) fileira(g, beira, W - beira, TOP - 28, AD_DIR); else { fileira(g, OX + ini, W - beira, TOP - 28, AD_DIR); fileira(g, beira, OX - ini, TOP - 28, AD_ESQ, true); } }
   if (est === 'padrao') { r(beira, H - 18, W - beira * 2, 18, '#101828'); r(beira, H - 18, W - beira * 2, 2, '#54617d'); const n = Math.max(1, Math.round((W - beira * 2) / 92)); for (let i = 1; i < n; i++) r(Math.round(beira + i * (W - beira * 2) / n), H - 18, 2, 18, '#2a3853'); }
   if (!lados) for (const s of [-1, 1]) { const bx = s < 0 ? 0 : W - 14; r(bx, TOP - 28, 14, H, '#1a2740'); r(s < 0 ? 14 : W - 16, TOP - 28, 2, H, '#9fb0cc'); }
   if (lados && est === 'padrao') placasLado(g, W, TOP - 12, H - 18);
@@ -391,24 +394,39 @@ function applySnap(s) { [ball.x, ball.y, ball.z, ball.inNet, ball.vx, ball.vz] =
 
 // ---------- QUADRO ----------
 const MGCAM = { cabeceio: () => [HX - 17, (MG.s || 1) * 8], lancamento: () => [ball.x + 12, ball.z * .75] };      // minigames com a câmera de longe
+// escanteio: a câmera mostra a área e a bandeirinha, e acompanha a bolinha
+function camEsc() {
+  if (M.state !== 'set' || !M.set || M.set.type !== 'corner' || !M.taker || MG) return null; const d = dirOf(M.taker.team), c = M.cn || { x: (HX - 7) * d, z: 0 };
+  return [clamp((HX - 11) * d, c.x - (VW / 2 - 40) / PX, c.x + (VW / 2 - 40) / PX), clamp(ball.z * (ball.z < 0 ? .28 : .33) + c.z * .4, c.z - (VH * .46 - 34) / PZ, c.z + (VH * .54 - 56) / PZ)];
+}
+let miraV = null;
+function drawMira() {
+  const c = M.cn, t = M.taker; if (!c || M.state !== 'set' || !t || rep || !M.ctrl || M.ctrl.team !== t.team) { miraV = null; return; }      // só o time que bate vê
+  if (!miraV || hyp(miraV.x - c.x, miraV.z - c.z) > 6) miraV = { x: c.x, z: c.z }; miraV.x = lerp(miraV.x, c.x, .45); miraV.z = lerp(miraV.z, c.z, .45);
+  const x = wx(miraV.x), y = wy(miraV.z), u = (time * 1.6) % 1, h = Math.round(Math.abs(Math.sin(time * 5)) * 3); ell(x, y, 9, 5, OUT); ell(x, y - 1, 9, 5, '#ffd23f'); C.globalAlpha = 1 - u; ell(x, y - 1, 9 + Math.round(u * 8), 5 + Math.round(u * 4), '#ffd23f'); C.globalAlpha = 1;
+  ell(x, y - 5 - h, 4, 4, OUT, true); ell(x, y - 5 - h, 3, 3, '#ffd23f', true); R(x - 1, y - 7 - h, 2, 1, '#fff6c8');
+  if (t !== M.ctrl) return; const w = 130, bx = VW - w >> 1, by = VH - 22, f = Math.round(w * MIRA.folga * cnIdeal(c)), i = Math.round(w * Math.min(1, cnIdeal(c)));      // barra de força: o verde anda com a distância
+  R(bx - 2, by - 2, w + 4, 12, OUT); R(bx, by, w, 8, '#3a4358'); R(bx + i - f, by, f * 2 + 1, 8, '#47e584'); if (c.ck >= 0) { const g = Math.round(w * Math.min(1, c.ck)); R(bx, by + 2, g, 4, c.ck > cnIdeal(c) * (1 + MIRA.folga) ? '#ff3d2e' : '#ffd23f'); R(bx + g - 1, by - 1, 2, 10, '#fff'); }
+}
 function camera(dt, snapTo) {
   let b = ball; const me = HU && !rep && M.state !== 'goal' && M.state !== 'walk' && M.ctrl; if (me) { const f = (v, w, r) => v + clamp(Math.max(0, Math.abs(w - v) - r * .62) * sgn(w - v), -r * .55, r * .55); b = { ...ball, x: f(ball.x, me.x, VW / PX / 2), z: f(ball.z, me.z, VH / PZ / 2) }; }       // o meu jogador fica na tela quando dá
   if (M.state === 'walk' && !rep && P.length) { let z = 0; for (const p of P) z += p.z; b = { x: 0, z: INTRO && M.t < .4 ? -999 : M.t < 2.8 ? -HZ - 13 - tunLonge() : Math.max(z / P.length, -HZ * .6), vx: 0, vz: 0, owner: null }; }       // entrada em campo: primeiro o túnel e a torcida, depois a câmera acompanha a fila
   const mc = MG && !M.kv && (MG.id === 'passes' ? [0, 0] : MG.id === 'dribles' ? [ball.x + 9, ball.z * .4] : MG.id === 'finalizacao' ? [ball.x + 10, ball.z * .7] : MG.id === 'defesa' ? [ball.x - 7, ball.z * .8] : MGCAM[MG.id] && MGCAM[MG.id]()), lx = mc ? mc[0] : M.state === 'goal' && M.t > 1 && !rep ? M.scorer.x : b.x + clamp(b.vx * .28, -6, 6) + (b.owner && !rep ? dirOf(b.owner.team) * 2.5 : 0), lz = mc ? mc[1] : M.state === 'goal' && M.t > 1 && !rep ? M.scorer.z : b.z + clamp(b.vz * .12, -2, 2);
-  const oc = !rep && offCam(), tx = clamp(OX + (oc ? oc[0] : lx) * PX - VW / 2, 0, Math.max(0, bg.width - VW)), ty = clamp(OY + (oc ? oc[1] : lz) * PZ - VH * .54, M.state === 'walk' ? 0 : TOP - 118, Math.max(0, bg.height - VH)), k = snapTo ? 1 : 1 - Math.exp(-dt * (INTRO && M.state === 'walk' ? 2 : 4.2));
+  const oc = !rep && (offCam() || camEsc() || M.kv && !M.kv.me && M.state === 'set' && [b.x + M.kv.d * 8, b.z * .75]), tx = clamp(OX + (oc ? oc[0] : lx) * PX - VW / 2, 0, Math.max(0, bg.width - VW)), ty = clamp(OY + (oc ? oc[1] : lz) * PZ - VH * .54, M.state === 'walk' ? 0 : TOP - 118, Math.max(0, bg.height - VH)), k = snapTo ? 1 : 1 - Math.exp(-dt * (INTRO && M.state === 'walk' ? 2 : 4.2));
   cam.x += ((FUNDO ? clamp(tx, 46, Math.max(46, bg.width - VW - 46)) : tx) - cam.x) * k; cam.y += (ty - cam.y) * k; if (bg.width < VW) cam.x = (bg.width - VW) / 2; if (bg.height < VH) cam.y = (bg.height - VH) / 2;
   const s = cam.sh > 0 ? cam.sh * 9 : 0; cam.rx = Math.round(cam.x + rnd(-s, s)); cam.ry = Math.round(cam.y + rnd(-s, s));
 }
 function ell(x, y, rx, ry, c, fill) { C.fillStyle = c; for (let j = -ry; j <= ry; j++) { const w = Math.round(rx * Math.sqrt(1 - j * j / ((ry + .4) * (ry + .4)))); if (fill) C.fillRect(x - w, y + j, w * 2 + 1, 1); else { const w2 = j === -ry || j === ry ? 0 : Math.round(rx * Math.sqrt(Math.max(0, 1 - (Math.abs(j) + 1) ** 2 / ((ry + .4) ** 2)))); const n = Math.max(1, w - w2); if (j === -ry || j === ry) C.fillRect(x - w, y + j, w * 2 + 1, 1); else { C.fillRect(x - w, y + j, n, 1); C.fillRect(x + w - n + 1, y + j, n, 1); } } } }
 // de perfil a saída em X some (braços e pernas ficam um na frente do outro): mostra meio de lado
+const dirBoneco2 = p => ((Math.round(p.yaw / (TAU / 8)) % 8) + 8) % 8;
 const dirBoneco = p => { const d = ((Math.round(p.yaw / (TAU / 8)) % 8) + 8) % 8; return p.dive && p.dive.m === 3 ? d === 0 ? 1 : d === 4 ? 3 : d : d; };
-const dirPulo = p => { const e = p.yaw > 1 || p.yaw < -1; return p.dive.dir < 0 ? (e ? 3 : 5) : (e ? 1 : 7); };
+const dirPulo = p => { if (COSTA) return Math.abs(dirBoneco2(p) - 6) < 2 ? 6 : 2; const e = p.yaw > 1 || p.yaw < -1; return p.dive.dir < 0 ? (e ? 3 : 5) : (e ? 1 : 7); };
 // braços do pulo: enquanto a bola vem, escolhe a altura que deixa a mão mais perto dela; depois do toque não muda mais
 function mira(p, a, f, d, bx, by, z = 1) {
   if (!ball.owner && !ball.inNet && ball.last !== p && !rep) { let m = 1e9; for (const n of ['', 1, 2, 3]) { const h = sprite(p, d, a + n, f).hd, q = a[4] === 'M' ? h[a[5] === 'N' ? 1 : 0] : [(h[0][0] + h[1][0]) / 2, (h[0][1] + h[1][1]) / 2], e = hyp(q[0] * z - bx, q[1] * z - by); if (e < m) { m = e; p.dvv = n; } } }
   return a + (p.dvv || '');
 }
-const mira2 = (p, a, f) => mira(p, a, f, dirPulo(p), wx(ball.x) - wx(p.x), wy(p.z) - wy(ball.z) + (ball.y - p.y) * PY + 2);
+const mira2 = (p, a, f) => mira(p, COSTA && (p.dive.dir * COSTA > 0) !== (dirPulo(p) === 6) ? a + 'N' : a, f, dirPulo(p), wx(ball.x) - wx(p.x), wy(p.z) - wy(ball.z) + (ball.y - p.y) * PY + 2);
 // ponto da tela onde está a mão: i = 0 esquerda, 1 direita, null = meio das duas
 function maoDe(p, i) {
   let [a, f] = look(p); const pu = p.dive && a.startsWith('dive'); if (pu) a = mira2(p, a, f); const d = pu ? dirPulo(p) : dirBoneco(p), h = sprite(p, d, a, f).hd, q = i == null ? [(h[0][0] + h[1][0]) / 2, (h[0][1] + h[1][1]) / 2] : h[i];
@@ -476,12 +494,12 @@ function hud() {
   const a = KITS[CFG.kit[0]], b = KITS[CFG.kit[1]], x = 10, y = 9, mm = relogio();
   if (tvOn()) { tvBoard(ONL ? ONL.clk() : mm); tvLogo(); if (!rep) tvCards(); } else if (ONL) ONL.board(); else { R(x - 2, y - 2, 148, 17, OUT); R(x, y, 144, 13, '#18223a'); R(x, y, 4, 13, a.a); R(x + 4, y, 2, 13, a.b); str(a.s, x + 10, y + 2, '#fff', 2, 'l', C, false); R(x + 36, y, 30, 13, '#ffd23f'); str(M.score[0], x + 44, y + 2, OUT, 2, 'c', C, false); R(x + 50, y + 5, 3, 2, OUT); str(M.score[1], x + 59, y + 2, OUT, 2, 'c', C, false); str(b.s, x + 70, y + 2, '#fff', 2, 'l', C, false); R(x + 95, y, 4, 13, b.a); R(x + 99, y, 2, 13, b.b); str(mm, x + 103, y + 2, '#47e584', 2, 'l', C, false); }
   if (rep) { if (Math.floor(time * 2) & 1) R(x, y + 57, 5, 5, '#ff4f7b'); str('REPLAY', x + 9, y + 55, '#fff', 2); return; }
-  if (ONL) ONL.hud(); if (M.kv) return;
+  if (ONL) ONL.hud(); if (kvTela()) return;
   if (offL || tvIntro()) return;       // bandeira em pé ou abertura da TV: sem o radar na frente
   // radar
-  radar(a, b);
+  if (!mirando()) radar(a, b);      // no escanteio, a barra de força entra no lugar do radar
   const p = M.ctrl; if (p && !CFG.watch && !document.body.classList.contains('touch')) { R(8, VH - 27, 96, 19, OUT); R(9, VH - 26, 94, 17, '#18223a'); R(9, VH - 26, 3, 17, '#47e584'); yellowTag(p, 16 + str(p.num + ' ' + p.name, 16, VH - 23, '#fff', 1, 'l', C, false) + 4, VH - 24); R(16, VH - 14, 80, 3, '#0b1120'); R(16, VH - 14, Math.round(80 * p.stam), 3, p.stam > .5 ? '#47e584' : p.stam > .25 ? '#ffd23f' : '#ff4f7b'); }
-  if (M.state === 'set' || M.state === 'kickoff') { if (!CFG.watch && M.taker === M.ctrl) str(hint(), VW / 2, 34, '#ffd23f', 1, 'c'); }
+  drawMira(); if (M.state === 'set' || M.state === 'kickoff') { if (!CFG.watch && M.taker === M.ctrl) str(hint(), VW / 2, mirando() ? VH - 34 : 34, '#ffd23f', 1, 'c'); }
 }
 // radar no estilo dos jogos de futebol atuais: campo escuro translúcido com as linhas, bolinhas nas cores dos times,
 // o seu jogador com anel branco e setinha pra onde ele olha, e a bola branca por cima
@@ -511,7 +529,7 @@ function overlay() {
     const k = (f.t - .35) / (f.l - .35), r = 4 + k * 24, a = Math.max(0, 1 - k * k); C.globalAlpha = a;
     for (let i = 0; i < 14; i++) { const ang = i / 14 * 6.283, x = X + Math.cos(ang) * r, y = Y + Math.sin(ang) * r + k * k * 10; R(x, y, 2, 2, i % 2 ? f.c : '#ffffff'); R(x - Math.cos(ang) * 4, y - Math.sin(ang) * 4, 1, 1, f.c); }
     if (k < .2) { R(X - 3, Y - 3, 6, 6, '#ffffff'); } C.globalAlpha = 1; }
-  if (msg && !rep) { const k = Math.min(1, msg.t / .18), e = msg.T - msg.t < .2 ? (msg.T - msg.t) / .2 : 1, big = msg.a.startsWith('GOOO'), s = big ? MG ? 6 : 8 : msg.low ? 3 : 5, h = Math.round((s * 5 + 30) * Math.min(k, e)), y = Math.round(VH * (msg.low || (M.kv && s < 8 ? .17 : .36))); C.globalAlpha = .85; R(0, y - h / 2, VW, h, '#0b1120'); C.globalAlpha = 1; R(0, y - h / 2, VW, 2, '#ffd23f'); R(0, y + h / 2 - 2, VW, 2, '#ffd23f'); if (k === 1 && e === 1) { str(msg.a, VW / 2 + (msg.t < .3 ? rnd(-2, 2) : 0), y - s * 2.5 - (msg.b ? 5 : 0), big && Math.floor(time * 8) & 1 ? '#47e584' : '#fff', s, 'c'); if (msg.b) str(msg.b, VW / 2, y + s * 2.5 + 1, '#ffd23f', 1, 'c'); } }
+  if (msg && !rep) { const k = Math.min(1, msg.t / .18), e = msg.T - msg.t < .2 ? (msg.T - msg.t) / .2 : 1, big = msg.a.startsWith('GOOO'), s = big ? MG ? 6 : 8 : msg.low ? 3 : 5, h = Math.round((s * 5 + 30) * Math.min(k, e)), y = Math.round(VH * (msg.low || (COSTA ? .56 : kvTela() && s < 8 ? .17 : .36))); C.globalAlpha = .85; R(0, y - h / 2, VW, h, '#0b1120'); C.globalAlpha = 1; R(0, y - h / 2, VW, 2, '#ffd23f'); R(0, y + h / 2 - 2, VW, 2, '#ffd23f'); if (k === 1 && e === 1) { str(msg.a, VW / 2 + (msg.t < .3 ? rnd(-2, 2) : 0), y - s * 2.5 - (msg.b ? 5 : 0), big && Math.floor(time * 8) & 1 ? '#47e584' : '#fff', s, 'c'); if (msg.b) str(msg.b, VW / 2, y + s * 2.5 + 1, '#ffd23f', 1, 'c'); } }
   if (wipe > 0) { const k = 1 - wipe / .55, w = VW + 80, x = Math.round(lerp(-w, VW, k)); R(x, 0, w, VH, '#2450e0'); R(x - 14, 0, 10, VH, '#ffd23f'); R(x + w + 4, 0, 10, VH, '#47e584'); str('THE CLUB', x + w / 2, VH / 2 - 12, '#fff', 5, 'c'); }
   if (flashT > 0) { C.globalAlpha = flashT * 3; R(0, 0, VW, VH, '#fff'); C.globalAlpha = 1; }
 }
@@ -529,7 +547,7 @@ const KM = { KeyC: 'J', KeyF: 'K', KeyE: 'L', KeyR: 'L', KeyQ: 'I', Space: 'SP' 
 const tch = { run: 0 }; let dev = matchMedia('(pointer:coarse)').matches ? 'touch' : 'kb', padId = '';
 const isX = () => /xbox|xinput|045e|microsoft/i.test(padId);
 const NM = () => dev === 'touch' ? ['PASSE', 'CHUTE', 'ENFIADA P/ CIMA'] : dev === 'pad' ? isX() ? ['A', 'X', 'B'] : ['X', 'QUADRADO', 'BOLA'] : ['BOTAO DIREITO', 'CLIQUE', 'Q'];
-function hint() { const [a, k, i] = NM(), v = CFG.assist ? 'aperte' : 'segure', f = CFG.assist ? '' : ' e solte', t = M.set && M.set.type; return M.state === 'kickoff' ? `${v} ${a}${f}` : t === 'throw' ? `mire, ${v} ${a}${f}` : t === 'pen' ? `mire, ${v} ${k}${f}` : `mire e ${v}: ${a} passe  ${i} cruza  ${k} chuta`; }
+function hint() { const [a, k, i] = NM(), v = CFG.assist ? 'aperte' : 'segure', f = CFG.assist ? '' : ' e solte', t = M.set && M.set.type; if (mirando()) return `leve a bolinha, segure ${k} e solte no verde`; return M.state === 'kickoff' ? `${v} ${a}${f}` : t === 'throw' ? `mire, ${v} ${a}${f}` : t === 'pen' ? `mire, ${v} ${k}${f}` : `mire e ${v}: ${a} passe  ${i} cruza  ${k} chuta`; }
 // controle: X passa, quadrado chuta (R1 + quadrado = colocado), triângulo enfia, bola lança, R2 corre, R3 pedalada, L1 lambreta. Sem a bola: L2 marca, R2 + quadrado carrinho
 // eixo travado (controle virtual, drift ou volante parado num valor) não pode andar sozinho nem tirar o teclado:
 // o repouso de cada eixo é o primeiro valor lido; só conta quando sai dele, e volta a 0 quando o analógico centraliza
@@ -564,7 +582,16 @@ function readIn() {
   }
   IN.x = x; IN.z = z; IN.sprint = sp;
 }
-addEventListener('keydown', e => { if (!running) return; dev = 'kb'; if (e.code === 'Escape' && !e.repeat) return pauseIt(!paused); if (paused) return; if (e.code === 'Tab') e.preventDefault(); if (KM[e.code] || MV[e.code]) e.preventDefault(); if (e.repeat) return; if (rep && (KM[e.code] || FENK[e.code])) return endRep(); if (e.code === 'KeyX' || e.code === 'Tab') { e.preventDefault(); if (!rep) trocar(); return; } if (FENK[e.code]) { e.preventDefault(); press('K', { now: 1, np: 1, fen: 1 }); release('K'); } if (KM[e.code]) press(KM[e.code]); if (MV[e.code]) dn[MV[e.code]] = 1; if (e.key === 'Shift') dn.sh = 1; });
+// TREINO RÁPIDO, só para testar: jogo solto aberto no próprio computador (localhost). No endereço publicado, nas partidas do site e nos minigames não existe: 1 = falta de um lugar sorteado perto do gol, 2 = escanteio, 3 = pênalti, sempre a favor de quem joga
+const BOLAS = { Digit1: 'fk', Numpad1: 'fk', Digit2: 'corner', Numpad2: 'corner', Digit3: 'pen', Numpad3: 'pen' };
+const TESTE = ['localhost', '127.0.0.1'].includes(location.hostname); if (TESTE) document.querySelectorAll('.so-teste').forEach(e => e.classList.remove('hidden'));
+function bolaParada(type) {
+  if (!TESTE || ONL || MG || CFG.watch || rep || !M || M.over || !['play', 'dead', 'wipe', 'set', 'kickoff'].includes(M.state)) return;
+  const d = dirOf(0), lado = Math.random() < .5 ? -1 : 1; let x = HX * d, z = HZ * lado; if (type === 'fk') { const D = rnd(BOX + 5, 27), a = rnd(-.85, .85); x = (HX - Math.max(BOX + 1.5, Math.cos(a) * D)) * d; z = Math.sin(a) * D; }
+  if (M.kv) kvClose(); M.cn = null; clearH(); for (const p of P) { p.dive = p.slide = p.skill = p.arm = null; p.hold = p.down = p.stun = 0; }
+  stopBall(x, z); Object.assign(M, { state: 'dead', t: .3, off: [], offC: null, shot: null, recv: null, buf: null, pend: null, quer: null, call: null, charge: -1, taker: null, set: { type, team: 0, x, z } }); offL = null; trail = []; msg = null;
+}
+addEventListener('keydown', e => { if (!running) return; dev = 'kb'; if (e.code === 'Escape' && !e.repeat) return pauseIt(!paused); if (paused) return; if (e.code === 'Tab') e.preventDefault(); if (KM[e.code] || MV[e.code]) e.preventDefault(); if (e.repeat) return; if (TESTE && BOLAS[e.code]) return bolaParada(BOLAS[e.code]); if (rep && (KM[e.code] || FENK[e.code])) return endRep(); if (e.code === 'KeyX' || e.code === 'Tab') { e.preventDefault(); if (!rep) trocar(); return; } if (FENK[e.code]) { e.preventDefault(); press('K', { now: 1, np: 1, fen: 1 }); release('K'); } if (KM[e.code]) press(KM[e.code]); if (MV[e.code]) dn[MV[e.code]] = 1; if (e.key === 'Shift') dn.sh = 1; });
 addEventListener('keyup', e => { if (KM[e.code]) release(KM[e.code]); if (MV[e.code]) dn[MV[e.code]] = 0; if (e.key === 'Shift') dn.sh = 0; });
 addEventListener('blur', () => { for (const k in dn) dn[k] = 0; IN.held = {}; if (M) M.charge = -1; if (running && !M.over) pauseIt(true); if (ONL) ONL.blur(); });
 if (matchMedia('(pointer:coarse)').matches) document.body.classList.add('touch');
@@ -578,7 +605,7 @@ const zSolto = () => st.id == null && performance.now() - solto.t < 350 ? { z: s
 const TB = { r: $('#bR'), c: $('#bC'), p: $('#bP'), e: $('#bE') }; let att = true, swapT = 0, runT = -9e9, layK = '';
 function layout() {
   $('#bT').classList.toggle('hidden', !podeTrocar());
-  const kv = M && M.kv, a = kv ? !kv.keep : !M || possTeam() === hTeam(), key = (kv ? 'k' : '') + a + (kv && kv.open); if (key === layK) return; layK = key; if (a !== att) swapT = performance.now(); att = a; $('#touch').classList.toggle('kv', !!kv && !kv.open); $('#touch').classList.toggle('kvo', !!kv);
+  const kv = M && kvTela() && M.kv, a = kv ? !kv.keep : !M || possTeam() === hTeam(), key = (kv ? 'k' : '') + a + (kv && kv.open); if (key === layK) return; layK = key; if (a !== att) swapT = performance.now(); att = a; $('#touch').classList.toggle('kv', !!kv && !kv.open); $('#touch').classList.toggle('kvo', !!kv);
   if (kv) { TB.c.innerHTML = a ? 'CHUTE<small>↓ colocado</small>' : 'PULAR'; TB.p.innerHTML = 'PASSE'; TB.e.classList.toggle('hidden', !a); $('#touch').classList.toggle('def', !a); return; }
   TB.c.innerHTML = a ? 'CHUTE<small>↑↓ colocado<br>→ fenomenal</small>' : 'CARRINHO'; TB.p.innerHTML = a ? 'PASSE' : 'MARCAR<small>segure</small>'; TB.r.lastChild.textContent = a ? '↔ penteada · 2x lambreta' : 'segure'; TB.e.classList.toggle('hidden', !a); $('#touch').classList.toggle('def', !a);
 }
@@ -590,10 +617,11 @@ for (const id in TB) {
     if (a !== att && !a) { o.done = 1; return; }                 // ia marcar e a bola acabou de chegar: não solta passe sem querer
     if (id === 'p') { o.k = 'J'; press('J'); return; }
     if (id === 'c' && !a) { o.done = 1; press('SL'); release('SL'); return; }
+    if (mirando()) { o.k = 'K'; o.mira = 1; press('K', { np: 1 }); return; }      // escanteio: segura para dar força
     if (!CFG.assist) { o.k = id === 'c' ? 'K' : 'L'; press(o.k, { np: 1 }); }
   };
   b.onpointermove = e => {
-    if (!o) return; const dx = e.clientX - o.x, dy = e.clientY - o.y, m = hyp(dx, dy), q = Math.min(1, 18 / (m || 1)); b.style.transform = `translate(${dx * q}px,${dy * q}px)`; if (o.done) return;
+    if (!o) return; const dx = e.clientX - o.x, dy = e.clientY - o.y, m = hyp(dx, dy), q = Math.min(1, 18 / (m || 1)); b.style.transform = `translate(${dx * q}px,${dy * q}px)`; if (o.done || o.mira) return;
     if (id === 'r' && m > 24) { o.done = 1; runT = -9e9; press('PEN', { x: dx / m, z: dy / m }); release('PEN'); }
     if (id === 'c' && !(M && M.kv) && dx > 24 && dx > Math.abs(dy)) { o.done = 1; o.k = null; if (M) M.charge = -1; press('K', { now: 1, np: 1, fen: 1 }); release('K'); return; }      // arrastou para a direita: fenomenal
     if (id === 'c' && (M && M.kv ? dy : Math.abs(dy) > Math.abs(dx) ? Math.abs(dy) : 0) > 24) { o.done = 1; const z = sgn(dy); if (o.k) { M.curl = 1; o.z = z; } else { press('K', M && M.kv ? { now: 1, curl: 1 } : { now: 1, curl: 1, z }); release('K'); } }      // arrastou: colocado no canto de cima ou no de baixo
@@ -635,8 +663,8 @@ function update(dt) {
   camera(dt); stepFx(dt);
   if (crowdG && running) crowdG.gain.value = lerp(crowdG.gain.value, .05 + Math.min(1, excite) * .3 + (Math.abs(ball.x) > HX - 18 ? .05 : 0), .05);
 }
-function render() { pintaQuadro(); LUZ.fim(); }
-function pintaQuadro() { if (FUNDO) pops = []; if (running && ONL && ONL.room && ONL.room()) return overlay(); if (M.kv) kvWorld(); else world(); LUZ.pinta(); if (running) { if (MG) miniHud(); else hud(); if (M.kv) kvHud(); overlay(); } }
+function render() { if (naCosta() && !(ONL && ONL.room && ONL.room())) return comCosta(() => { pintaQuadro(); LUZ.fim(); }); pintaQuadro(); LUZ.fim(); }
+function pintaQuadro() { if (COSTA) { costaWorld(); LUZ.pinta(); if (MG) miniHud(); else hud(); kvHud(); overlay(); return; } if (FUNDO) pops = []; if (running && ONL && ONL.room && ONL.room()) return overlay(); if (kvTela()) kvWorld(); else world(); LUZ.pinta(); if (running) { if (MG) miniHud(); else hud(); if (M.kv) kvHud(); overlay(); } }
 let desenhou = 0;   // gráfico leve: o jogo calcula 60x por segundo e desenha 30x
 function frame(now) { requestAnimationFrame(frame); if (FUNDO && (innerWidth !== telaW || innerHeight !== telaH)) { resize(); render(); } let d = Math.min(.1, (now - last) / 1000); last = now; if (!FUNDO) padUI(); if (paused) return; if (running) LUZ.mede(d * 1000); time += d; acc += d; let n = 0; while (acc >= DT && n++ < 5) { acc -= DT; update(DT); if (paused) break; } if (n >= 5) acc = 0; if (n && !(window.LEVE && now - desenhou < 28)) { desenhou = now; render(); } }
 const FUNDO = new URLSearchParams(location.search).get('fundo') === '1';

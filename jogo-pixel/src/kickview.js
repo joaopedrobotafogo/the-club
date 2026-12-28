@@ -107,8 +107,8 @@ function kvAim() {
 }
 function kvHud() {
   const kv = M.kv, n = NM()[1], y = VH - 26; if (M.state === 'set' && !kv.run) {
-    const t = !kv.me ? M.taker.name + ' VAI BATER' : kv.me === 'gk' ? dev === 'touch' ? 'ANALOGICO PARA O LADO + PULAR NA HORA DO CHUTE' : `LADO + ${n} NA HORA DO CHUTE` : dev === 'touch' ? 'MIRE   CHUTE: FORTE   PARA BAIXO: COM CURVA' : dev === 'pad' ? `MIRE   ${n}: FORTE   ${isX() ? 'LT' : 'L2'} + ${n}: COM CURVA` : `MIRE   ${n}: FORTE   2X ${n}: COM CURVA`, w = t.length * 4 + 12, ty = dev === 'touch' ? 34 : y; R((VW - w) / 2, ty - 5, w, 15, '#0b1120cc'); str(t, VW / 2, ty, '#ffd23f', 1, 'c');
-    if (!kv.keep) { const dt = kv.D.toFixed(0) + ' M'; str(dt, VW - 14, VH - (dev === 'touch' ? 14 : 26), '#fff', 2, 'r'); }
+    const t = !kv.me ? M.taker.name + ' VAI BATER' : kv.me === 'gk' ? dev === 'touch' ? 'ANALOGICO PARA O LADO + PULAR NA HORA DO CHUTE' : `LADO + ${n} NA HORA DO CHUTE` : dev === 'touch' ? 'MIRE   CHUTE: FORTE   PARA BAIXO: COM CURVA' : dev === 'pad' ? `MIRE   ${n}: FORTE   ${isX() ? 'LT' : 'L2'} + ${n}: COM CURVA` : `MIRE   ${n}: FORTE   2X ${n}: COM CURVA`, w = t.length * 4 + 12, ty = dev === 'touch' || !kv.me ? 34 : VH - 12; R((VW - w) / 2, ty - 5, w, 15, '#0b1120cc'); str(t, VW / 2, ty, '#ffd23f', 1, 'c');
+    if (kv.me === 'tk') { const dt = kv.D.toFixed(0) + ' M'; str(dt, VW - 14, VH - (dev === 'touch' ? 14 : 26), '#fff', 2, 'r'); }
     if (kv.ck >= 0 && !CFG.assist) { const w = 120, x = (VW - w) / 2, yy = ty + (dev === 'touch' ? 16 : -18); R(x - 2, yy - 2, w + 4, 11, OUT); R(x, yy, w, 7, '#3a4358'); R(x + w * .6, yy, w * .25, 7, '#2f8a42'); R(x, yy, Math.round(w * Math.min(1, kv.ck)), 7, kv.curl ? '#ff5ad0' : kv.ck > .85 ? '#ff3d2e' : '#ffd23f'); }
   }
 }
@@ -118,11 +118,12 @@ function kvInput(dt) {
   if (!M.kv && !MG && !CFG.watch && M.state === 'set' && M.set && M.taker && !M.set.seen) {
     const s = M.set, t = M.taker.team, D = hyp(HX * dirOf(M.taker.team) - ball.x, ball.z); s.seen = 1; if (HU && HU.soft) return;
     if (s.type === 'pen' || s.type === 'fk' && D < (M.taker.hu || !HU && !t ? 30 : 26) && D > 12) {
-      const pen = s.type === 'pen', o = { pen, keep: t === 1, open: !pen, wall: Math.min(D < 22 ? 4 : 3, T[1 - t].length - 2), react: pen ? .12 : .2, v: pen ? 0 : 21 + Math.max(0, D - 16) * .6 };
+      const pen = s.type === 'pen', o = { pen, keep: !HU && t === 1 && M.ctrl === T[0][0], open: !pen, wall: Math.min(D < 22 ? 4 : 3, T[1 - t].length - 2), react: pen ? .12 : .2, v: pen ? 0 : 21 + Math.max(0, D - 16) * .6 };
       // no site: bate quem é gente do time; só o goleiro de verdade defende (e só ele vê a tela de trás do gol)
       if (HU) { const g = T[1 - t][0], me = ONL.me, my = me && me.p.team; o.tc = M.taker.hu; o.kc = g.hu || null; o.me = me && (me === o.tc ? 'tk' : me === o.kc ? 'gk' : null); o.keep = o.me === 'gk'; }
       const kv = kvOpen(o); kvOut = 0; say(kv.me === 'gk' ? 'DEFENDA!' : pen ? 'PENALTI' : 'FALTA', pen ? '' : D.toFixed(0) + ' METROS', 1); }
   }
-  const kv = M.kv; if (!kv) return; kv.ix = IN.x; kv.iz = IN.z; IN.x = IN.z = 0; IN.sprint = false; if (MG) return;
-  if (kv.shot) { const over = M.state !== 'play' || ball.owner || kv.shot > 2.2; if (over && (kvOut += dt) > (M.state === 'goal' ? 1.3 : .55)) { const g = kv.gk; kvClose(); if (!HU && kv.keep && M.ctrl === g) M.ctrl = nearest(T[0], ball); wipe = .55; camera(0, true); } }
+  if (M.state === 'dead' && M.set && (M.set.type === 'fk' || M.set.type === 'pen') && !MG && !(ONL && ONL.quadra)) preparaCosta();
+  const kv = M.kv; if (!kv) return; if (!HU && !kv.tc && !kv.kc && !MG && kv.shot) { if (M.state !== 'play' || ball.owner || kv.shot > 2.2) kvClose(); return; } kv.ix = IN.x; kv.iz = IN.z; IN.x = IN.z = 0; IN.sprint = false; if (MG) return;
+  if (kv.shot) { const over = M.state !== 'play' || ball.owner || kv.shot > 2.2; if (over && (kvOut += dt) > (M.state === 'goal' ? 1.3 : .55)) { const g = kv.gk; const v = kv.me; kvClose(); if (!HU && kv.keep && M.ctrl === g) M.ctrl = nearest(T[0], ball); if (v) { wipe = .55; camera(0, true); } } }
 }

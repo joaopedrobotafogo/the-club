@@ -375,7 +375,7 @@ function kick(p, vx, vy, vz, o = {}) {
   anim(p, o.anim || (b.kind === 'shot' ? 'kick' : b.kind === 'lob' ? 'kick' : 'pass'));
   M.shot = null; M.buf = null;
   M.off = OFS() && !o.noOff && !MG ? T[p.team].filter(q => q !== p && offside(q)) : []; M.offC = M.off.length ? { lx: lastLine(p.team) * dirOf(p.team), at: M.off.map(q => [q.x, q.z]), snap: P.map(q => [q, q.x, q.z, q.yaw]), b: [ball.x, ball.z] } : null;
-  if (M.state === 'kickoff' || M.state === 'set') { M.state = 'play'; M.set = null; M.off = []; }
+  M.cn = null; if (M.state === 'kickoff' || M.state === 'set') { const falta = M.state === 'set' && M.set && M.set.type === 'fk'; M.state = 'play'; M.set = null; if (!falta) M.off = []; }      // escanteio, lateral, tiro de meta e saída não têm impedimento; falta tem
   predict();
   ev('kick', { p, kind: b.kind, v: hyp(vx, vy, vz), x: b.x, y: b.y, z: b.z, tx: o.tx, tz: o.tz, q: o.q });
 }
@@ -794,7 +794,7 @@ function teamAI(dt) {
     const att = possTeam() === t, d = dirOf(t), L = T[t].filter(p => !p.gk);
     const free = L.filter(p => p.stun <= 0 && !p.down && !p.hu);
     // chute do adversário no ar: a bola que já passou é do goleiro. O zagueiro só corta se der para alcançar na frente da pequena área; senão segura a posição e espera o rebote
-    const tiro = !own && !MG && !M.kv && M.shot && M.shot.team !== t && ball.kind === 'shot' && hyp(ball.vx, ball.vz) > 8, naFrente = q => q.x * d > -HX + 5.5;
+    const tiro = !own && !MG && M.shot && M.shot.team !== t && ball.kind === 'shot' && hyp(ball.vx, ball.vz) > 8, naFrente = q => q.x * d > -HX + 5.5;
     const rota = tiro ? ball.path.slice(0, (ball.path.findIndex(q => !naFrente(q)) + 1 || ball.path.length + 1) - 1) : ball.path;
     // linha da zaga: quem não está no bote não afunda até o goleiro. Segura na altura da área e só recua junto com a bola (0 = sem limite: bola na linha de fundo)
     const fundoB = HX + ball.x * d, linha = !MG && !att && OFS() ? clamp(Math.min(BOX * .95, fundoB - 3.5), 0, BOX) : 0;
@@ -976,9 +976,10 @@ function act(k, p, pw, z) {
 const SKILL_KEY = { SP: 1, PEN: 1, PED: 1, LAM: 1 };
 function press(k, o = {}) {
   if (ONL && !M.ctx) return ONL.cmd('p', k, o);
-  if (M && M.kv && !CFG.watch) return kvPress(k, o);
+  if (M && M.kv && !CFG.watch && (!M.kv.shot || kvMeu())) return kvPress(k, o);
   if (!M || CFG.watch) return; IN.held[k] = 1; const p = M.ctrl; if (!p) return;
   if ((k === 'J' || k === 'L' || k === 'I') && !MG && M.clockT - (M.ultP ?? -9) < .35) return;       // aperto repetido do mesmo passe: não vira outro passe de quem recebe
+  if (mirando()) { if (k === 'J') { if (M.t > .3 && !M.cn.run) M.cn.run = { t: 0, k: 'J' }; } else if ((k === 'K' || k === 'L' || k === 'I') && !o.fen && !M.cn.run && M.cn.ck < 0 && M.t > .3) { M.cn.ck = 0; M.cn.k = k; } return; }
   const can = mine() && (M.state === 'play' || ((M.state === 'set' || M.state === 'kickoff') && M.taker === p)), thr = M.set && M.set.type === 'throw' && M.state === 'set';
   if (can && (p.stun <= 0 || k === 'J' || k === 'L' || k === 'I')) {       // trombando com a bola no pé ainda dá para passar
     if (k === 'SL') return; if (SKILL_KEY[k]) return M.state === 'play' ? dribble(p, k, o) : undefined;
@@ -1013,8 +1014,8 @@ function dribble(p, k, o) {
 }
 function release(k, o = {}) {
   if (ONL && !M.ctx) return ONL.cmd('r', k, o);
-  if (M && M.kv) return kvRelease(k);
-  IN.held[k] = 0; if (CFG.assist || !M || k !== M.ck || M.charge < 0) return; const pw = clamp(M.charge, k === 'K' ? .05 : 0, 1), p = M.ctrl, curl = M.curl; M.charge = -1;
+  if (M && M.kv && (!M.kv.shot || kvMeu())) return kvRelease(k);
+  IN.held[k] = 0; if (mirando()) { if (!M.cn.run && M.cn.ck >= 0 && k === M.cn.k) cnBate(clamp(M.cn.ck, .05, 1)); return; } if (CFG.assist || !M || k !== M.ck || M.charge < 0) return; const pw = clamp(M.charge, k === 'K' ? .05 : 0, 1), p = M.ctrl, curl = M.curl; M.charge = -1;
   if (mine() && (p.stun <= 0 || k !== 'K')) {
     if (k === 'K' && !curl && !o.np && pw < .24 && M.state === 'play') { M.pend = { t: .25, pw }; return; }       // toque curto: espera para ver se vem o segundo
     M.curl = curl; act(k, p, pw, o.z); M.curl = 0;
@@ -1088,9 +1089,15 @@ function dead(type, team, x, z, sub = '', ex) {
   if (M.state !== 'play') return; if (MG) return ev('out', { kind: type, team, x, z }); { const A = acrT(); if (type === 'fk' || type === 'pen') A.fouls++; else if (type === 'off') A.fouls += .5; else A.outs++; } M.state = 'dead'; M.t = type === 'throw' || type === 'goalkick' ? .75 : type === 'off' ? 2.5 : 1.35; M.off = []; M.shot = null; M.recv = null; M.buf = null; M.charge = -1; if (ball.owner) { ball.vx = ball.owner.vx; ball.vz = ball.owner.vz; } ball.owner = null;
   if (type === 'off') { const o = M.stats[1 - team]; o.of = (o.of || 0) + 1; } M.set = { type: type === 'off' ? 'fk' : type, team, x, z }; ev('whistle', { label: LABEL[type], sub, kind: type, team, z, ...ex });
 }
+// FALTA: a zaga segura uma linha (nunca dentro da pequena área) e quem ataca espera atrás dela, em posição legal
+function linhaFalta() {
+  const s = M.set, tk = M.taker; if (!OFS() || MG || !s || s.type !== 'fk' || !tk) return; const d = dirOf(tk.team), fundo = HX - ball.x * d;
+  if (fundo < 30) { const L = HX - clamp(fundo - 9, 7.5, BOX + 1); for (const p of T[1 - tk.team]) if (!p.gk && !p.wl && p.x * d > L) p.x = (L - rnd(0, .5)) * d; }
+  const l = lastLine(tk.team) - .7; for (const p of T[tk.team]) if (p !== tk && !p.gk && p.x * d > l) p.x = (l - rnd(0, 1.2)) * d;
+}
 function placeSet() {
   if (M.gone && M.gone.length) { P = P.filter(p => !M.gone.includes(p)); T = T.map(t => t.filter(p => !M.gone.includes(p))); M.gone = []; } clearH(); M.call = null;
-  const s = M.set, d = dirOf(s.team), def = 1 - s.team; let x = clamp(s.x, -HX + .4, HX - .4), z = clamp(s.z, -HZ + .3, HZ - .3);
+  M.cn = null; const s = M.set, d = dirOf(s.team), def = 1 - s.team; let x = clamp(s.x, -HX + .4, HX - .4), z = clamp(s.z, -HZ + .3, HZ - .3);
   if (s.type === 'throw') z = sgn(z) * (HZ - .05); if (s.type === 'corner') { x = HX * d - .4 * d; z = sgn(z) * (HZ - .4); }
   if (s.type === 'goalkick') { x = -(HX - 5.5) * d; z = sgn(z) * 4; } if (s.type === 'pen') { x = (HX - (CFG.size === 11 ? 11 : 8)) * d; z = 0; }
   stopBall(x, z); ball.last = null;
@@ -1103,10 +1110,12 @@ function placeSet() {
     put(p, clamp(q.x, -HX + .5, HX - .5), clamp(q.z, -HZ + 1, HZ - 1));
   }
   const hk = HU && (s.type === 'pen' || s.type === 'fk' && (deep || hyp(HX * d - x, z) < 30)) && T[s.team].filter(p => p.hu && !p.gk).sort((a, b) => b.fin - a.fin)[0];       // falta perigosa e pênalti: quem é gente bate
-  const tk = hk ? hk : s.type === 'goalkick' ? T[s.team][0] : s.type === 'pen' || s.type === 'fk' && deep ? T[s.team].filter(p => !p.gk).sort((a, b) => b.fin - a.fin)[0] : nearest(T[s.team], ball);
+  const hc = HU && s.type === 'corner' && T[s.team].filter(p => p.hu && !p.gk).sort((a, b) => b.ctl - a.ctl)[0];       // escanteio também é de quem é gente (o que passa melhor)
+  const tk = hk || hc ? hk || hc : s.type === 'goalkick' ? T[s.team][0] : s.type === 'pen' || s.type === 'fk' && deep ? T[s.team].filter(p => !p.gk).sort((a, b) => b.fin - a.fin)[0] : nearest(T[s.team], ball);
   const a = s.type === 'throw' ? -sgn(z) * Math.PI / 2 : Math.atan2(-z, HX * d - x); rest(tk); tk.x = x - Math.cos(a) * .55; tk.z = z - Math.sin(a) * .55; tk.yaw = a;
   if (s.type === 'fk' && hyp(HX * d - x, z) < 30) { const w = T[def].filter(p => !p.gk).sort((p, q) => dist(p, ball) - dist(q, ball)).slice(0, CFG.size === 11 ? 4 : 2); w.forEach((p, i) => put(p, x + Math.cos(a) * 8.5 - Math.sin(a) * (i - 1.5) * .75, z + Math.sin(a) * 8.5 + Math.cos(a) * (i - 1.5) * .75)); }
   ball.owner = tk; ball.last = tk; M.taker = tk; M.state = 'set'; M.t = 0; M.wait = rnd(.8, 1.4); if (s.team === 0 && !CFG.watch && !tk.gk) ctl(tk); else if (!CFG.watch) ctl(nearest(T[0], ball, q => q !== tk));
+  if (s.type === 'corner' && isHuman(tk)) cnAbre(tk); linhaFalta();
 }
 function takeSet(p) {
   const s = M.set, d = dirOf(p.team);
@@ -1120,6 +1129,32 @@ function takeSet(p) {
   return aiFree(p);
 }
 function aiFree(p) { const q = T[p.team].filter(q => q !== p && !q.gk).sort((a, b) => lane(p.x, p.z, b.x, b.z, p.team, 13) * 5 - dist(p, b) * .1 - lane(p.x, p.z, a.x, a.z, p.team, 13) * 5 + dist(p, a) * .1)[0] || T[p.team][0]; doPass(p, q.x - p.x, q.z - p.z); }
+// ---------- ESCANTEIO DE GENTE ----------
+// A bolinha amarela marca onde a bola deve cair. O direcional leva a bolinha, que fica sempre escapando para o lado aberto (para longe do gol);
+// segurar o botão enche a força, e a força certa depende da distância: no verde cai na bolinha, menos cai antes, mais passa do ponto
+const MIRA = { vel: 8.5, abre: [1.4, 1.9, 2.4], enche: 1.15, folga: .07, alto: 1.5 };
+const RECUO = 2, CORRE = .5;      // quem bate fica 2 m atrás da bola e corre meio segundo
+function corrida(p, a, u, dt) { const e = u * u * (1.6 - .6 * u), L = lerp(RECUO, .5, e), ox = p.x, oz = p.z; p.x = ball.x - Math.cos(a) * L; p.z = ball.z - Math.sin(a) * L; p.yaw = a; if (u > 0) { p.vx = (p.x - ox) / dt; p.vz = (p.z - oz) / dt; p.ph = (p.ph + dt * 2.1) % 1; if (u > .8 && p.anim !== 'kick') anim(p, 'kick'); } }
+const cnMax = () => HZ * 1.72, cnIdeal = c => hyp(c.x - ball.x, c.z - ball.z) / cnMax();
+const mirando = () => !!(M && M.cn && M.state === 'set' && M.taker && M.taker === M.ctrl);
+function cnAbre(tk) { const d = dirOf(tk.team); M.cn = { x: (HX - Math.min(7, BOX * .7)) * d, z: -sgn(ball.z), ck: -1, k: null, t: 0, f: rnd(0, 6) }; }
+function cnStep(dt) {
+  const c = M.cn, p = M.taker, d = dirOf(p.team); if (c.run) { c.run.t += dt; const u = clamp(c.run.t / CORRE, 0, 1); corrida(p, Math.atan2(c.z - ball.z, c.x - ball.x), u, dt); if (u >= 1) { p.vx *= .3; p.vz *= .3; if (c.run.k) { M.cn = null; IN.x = IN.z = 0; act(c.run.k, p); } else cnChuta(c.run.pw); } return; } c.t += dt; const foge = MIRA.abre[HU ? 1 : CFG.level] * (1 + .4 * Math.sin(c.t * 1.9 + c.f));
+  c.x = clamp(c.x * d + (IN.x * d * MIRA.vel - foge) * dt, HX - BOX - 7, HX - 1.2) * d; c.z = clamp(c.z + IN.z * MIRA.vel * dt, -HZ * .5, HZ * .5);
+  corrida(p, Math.atan2(c.z - ball.z, c.x - ball.x), 0, dt);
+  if (c.ck >= 0 && (c.ck += dt / MIRA.enche) >= 1) return cnBate(1); if (c.t > 12) cnBate(cnIdeal(c) * rnd(.88, 1.12));      // demorou demais: sai sozinho
+}
+const cnBate = pw => { const c = M.cn; if (!c.run) { c.run = { t: 0, pw }; if (c.ck >= 0) c.ck = pw; } };
+function cnChuta(pw) {
+  const c = M.cn, p = M.taker, b = ball, d = dirOf(p.team), D = hyp(c.x - b.x, c.z - b.z), q = pw / cnIdeal(c), k = Math.abs(q - 1) < MIRA.folga ? 1 : clamp(q, .4, 1.5), a0 = Math.atan2(c.z - b.z, c.x - b.x), L = D * k, el = .6, s = -sgn(b.z) * d * .12;      // efeito aberto
+  let a = a0, v = lobSpeed(L, el).v; const tx = b.x + Math.cos(a0) * L, tz = b.z + Math.sin(a0) * L;
+  for (let i = 0; i < 7; i++) {      // acerta a batida para a bola passar no ponto na altura da cabeça, já contando a curva
+    const w = { x: b.x, y: .02, z: b.z, vx: Math.cos(a) * v * Math.cos(el), vy: v * Math.sin(el), vz: Math.sin(a) * v * Math.cos(el), s, top: 0 }; let t = 0; while (t < 5) { t += .02; stepB(w, .02); if (w.vy < 0 && w.y <= MIRA.alto) break; }
+    a -= angD(a0, Math.atan2(w.z - b.z, w.x - b.x)); v *= Math.pow(L / Math.max(1, hyp(w.x - b.x, w.z - b.z)), .6);
+  }
+  M.cn = null; M.stats[p.team].ps++; kick(p, Math.cos(a) * v * Math.cos(el), v * Math.sin(el), Math.sin(a) * v * Math.cos(el), { kind: 'lob', noOff: 1, tx, tz, s });
+  const r = nearest(T[p.team], { x: tx, z: tz }, o => o !== p && !o.gk && !o.down); if (r && hyp(r.x - tx, r.z - tz) < 9) { M.recv = r; if (p.team === 0 && !CFG.watch) ctl(r); }
+}
 function cross(p, d) { const L = hyp(HX * d - 8 * d - p.x, p.z), a = Math.atan2(-p.z + rnd(-3, 3), HX * d - rnd(6, 10) * d - p.x), r = lobSpeed(L, .6); M.stats[p.team].ps++; kick(p, Math.cos(a) * r.v * Math.cos(.6), r.v * Math.sin(.6), Math.sin(a) * r.v * Math.cos(.6), { kind: 'lob', noOff: 1, tx: p.x + Math.cos(a) * L, tz: p.z + Math.sin(a) * L, s: sgn(p.z) * d * .12 }); }
 function lines() {
   const b = ball; if (b.inNet) { netBall(); return; } if (M.state !== 'play') return;
@@ -1188,9 +1223,11 @@ function step() {
 }
 function setStep(dt) {
     const p = M.taker, hum = isHuman(p); for (const q of P) go(q, 0, 0); p.vx = p.vz = 0; ball.vx = ball.vz = 0;
+    if (hum && M.cn) { cnStep(dt); if (M.state === 'play') return; for (const q of P) if (q !== p) body(q, dt); return; } M.cn = null;
     if (hum && hyp(IN.x, IN.z) > .3) { const a = Math.atan2(IN.z, IN.x); p.yaw += clamp(angD(p.yaw, a), -.1, .1); p.x = ball.x - Math.cos(p.yaw) * .55; p.z = ball.z - Math.sin(p.yaw) * .55; }
     if (M.set && M.set.type === 'throw') { ball.y = 2; }
     if (hum) { charge(dt); if (M.state === 'play') return; }
+    if (M.set && M.set.type === 'corner' && !hum) { const w = Math.max(M.wait || .9, .8), a = Math.atan2(-ball.z, (HX - 8) * dirOf(p.team) - ball.x); corrida(p, a, clamp((M.t - w + CORRE) / CORRE, 0, 1), dt); }      // a máquina também pega distância
     if (hum ? M.t > (HU ? 7 : 9) : M.t > (M.wait || .9)) takeSet(p);
     for (const q of P) if (q !== p) body(q, dt);
 }
@@ -1199,7 +1236,7 @@ function liveStep(dt) {
   if (M.state === 'wipe') { if (M.t > .22) placeSet(); return; }
   if (M.state === 'goal') { celebrate(dt); for (const p of P) body(p, dt); stepB(ball, dt); lines(); return; }
   if (M.state !== 'play') return;
-  if (M.kv) kvPlay(dt); else if (HU) { for (const h of HU) if (h.p && P.includes(h.p)) asHuman(h, () => h.p.gk ? charge(dt) : human(dt)); } else human(dt);
+  const kv = M.kv; if (kv) kvPlay(dt); if (HU) { for (const h of HU) if (h.p && P.includes(h.p) && !(kv && (h === kv.tc || h === kv.kc))) asHuman(h, () => h.p.gk ? charge(dt) : human(dt)); } else if (!kv || !kv.tc && !kv.kc) human(dt);
   contaLargado(dt); teamAI(dt); if (M.state !== 'play') return;
   for (const p of P) body(p, dt); bodies(); ombro(dt);
   const o = ball.owner; if (o) carry(o, dt);
