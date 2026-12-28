@@ -1149,12 +1149,13 @@ function celebrate(dt) {
   for (const p of P) { if (p.slide || p.dive) continue; if (p === s) { goTo(p, cx, cz, true, 1); if (M.t > .5) p.anim = 'cele', p.at = 0; } else if (p.team === t && !p.gk) { goTo(p, s.x + Math.cos(p.id) * 1.6, s.z + Math.sin(p.id * 2) * 1.4, true, .8); if (dist(p, s) < 4) { p.anim = 'cele'; p.at = 0; } } else { go(p, 0, 0); if (p.team !== t && M.t > .4) { p.anim = 'sad'; p.at = 0; } } }
 }
 // ---------- ENTRADA EM CAMPO: os dois times saem do túnel em fila e alinham no meio-campo (11,5 s) ----------
+const tunLonge = () => (MEDIDAS[estilo()].fx - 30) / PZ;      // no estádio olímpico o túnel fica depois da pista: metros a mais
 const WALK_T = 11.5, WALK_GO = 7.9;
 let INTRO = 0;       // segundos mostrando o mosaico da arquibancada antes de os times saírem do túnel (só em jogo decisivo)
 function walkout() {
   stopBall(0, 0); M.state = 'walk'; M.t = -INTRO; M.taker = null; M.set = null; M.wz = -HZ * .3;
   for (const t of [0, 1]) {       // quem sai na frente vai para a ponta da fila; todos no mesmo passo, chegam juntos
-    const n = T[t].length, sd = t ? 1 : -1, z0 = -HZ - 10.3, L = T[t].map((p, i) => [i * 1.7, sd * (1.15 + (n - 1 - i) * 1.3)]), v = clamp(Math.max(...L.map(([q, sx]) => M.wz - z0 + q + Math.abs(sx - sd * .85))) / WALK_GO, 2.2, 7.5);
+    const n = T[t].length, sd = t ? 1 : -1, z0 = -HZ - 10.3 - tunLonge(), L = T[t].map((p, i) => [i * 1.7, sd * (1.15 + (n - 1 - i) * 1.3)]), v = clamp(Math.max(...L.map(([q, sx]) => M.wz - z0 + q + Math.abs(sx - sd * .85))) / WALK_GO, 2.2, 7.5);
     T[t].forEach((p, i) => { const [q, sx] = L[i]; put(p, sd * .85, z0, { x: sd * .85, z: 0 }); p.wk = { sx, sd, ph: 0, v, wait: q / v }; });      // saem do túnel um atrás do outro
   }
 }

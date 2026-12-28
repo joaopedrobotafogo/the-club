@@ -83,8 +83,8 @@
     for (const p of ON.all) { const k = p.gk ? GK[p.team] : KITS[CFG.kit[p.team]]; Object.assign(p.look, { kit: k, num: p.num, gk: p.gk }); p.lk = [p.gk ? 'g' : 'k', p.team, p.num, p.look.skin, p.look.hair, p.look.style, p.look.beard, p.look.boot].join('.'); } SPR.clear(); KSPR.clear(); ON.dv = ON.rv;
   };
   const bs0 = buildStadium; buildStadium = () => {
-    bs0(); const tod = ON.cfg.tod, c = tod === 'noite' ? ['#0a1440', .26] : tod === 'tarde' ? ['#ff7a2c', .13] : null; if (!c) return;
-    for (const q of [bg, ...crowd, ...crowdP || []]) { const g = q.getContext('2d'); g.globalAlpha = c[1]; g.fillStyle = c[0]; g.fillRect(0, 0, q.width, q.height); g.globalAlpha = 1; }
+    bs0(); const tod = ON.cfg.tod, c = tod === 'noite' ? ['#0a1440', .26] : tod === 'tarde' ? ['#ff7a2c', .13] : null; if (!c || !window.LEVE && !LUZ.off && !LUZ.estado().ruim) return;      // com a luz nova ligada, é ela que faz o horário
+    for (const q of [bg, ...crowd, ...crowdP || [], ...(lados || []).flat(), ...(ladoP || [])]) { const g = q.getContext('2d'); g.globalAlpha = c[1]; g.fillStyle = c[0]; g.fillRect(0, 0, q.width, q.height); g.globalAlpha = 1; }
   };
 
   // ---------- quem é gente ----------
@@ -251,6 +251,7 @@
 
   // ---------- mensagens do site ----------
   function begin(c) {
+    LUZ.hora = c.tod === 'dia' || c.tod === 'noite' ? c.tod : 'tarde'; ESTADIO = 'padrao';      // na partida do site: horário sorteado por jogo e o mesmo estádio para todos na tela
     ON.cfg = c; ON.role = c.role; ON.rv = 1; ON.pids = c.humans || []; CFG.assist = 1; CFG.cam = QUADRA ? 1 : 0; CFG.mins = c.halfSec / 30; CFG.level = 1; CROWD = QUADRA ? 0 : clamp(c.atmo === 'final' ? Math.max(.85, c.occ ?? 0) : c.occ ?? .72, .2, .965); if (QUADRA) TURF = ['#394b63', '#2f6f9e', '#34789f']; if (AREIA) { TURF = ['#cfb27a', '#e0c68e', '#dbc088']; LINHA = '#2a6fd6'; ROLL_A = 1.9; ROLL_B = .5; }
     KITS.length = 6; for (const t of [0, 1]) { const m = c.teams[t]; KITS.push(kit(m.kit, m.name, clean(m.abbr).slice(0, 3))); const g = kit(m.gk, '', ''); GK[t] = { ...g, sh: shade0(g.a, .45), pat: 'ombro' }; setCrest(t, m.crest); } CFG.kit = [6, 7];
     ESCUDO = null; FESTA = c.solo || QUADRA ? 0 : Math.max(c.festa | 0, c.trophy ? 2 : 0); INTRO = temMosaico() ? 4.2 : 0;
