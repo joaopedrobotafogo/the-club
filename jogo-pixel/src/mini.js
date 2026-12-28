@@ -125,7 +125,7 @@ function mgSet(x, z) { stopBall(x, z); M.set = { type: 'fk', team: M.taker.team,
 
 const MINI = {
   falta: {
-    n: 'FALTA', sub: 'Passe a barreira', rounds: 5, stars: [150, 320, 500], pose: ['kick', 3, 6], desc: 'Cinco faltas, cada uma mais difícil. A mira balança: espere a hora certa de bater.',
+    n: 'FALTA', sub: 'Passe a barreira', rounds: 5, semFaixa: 1, stars: [150, 320, 500], pose: ['kick', 3, 6], desc: 'Cinco faltas, cada uma mais difícil. A mira balança: espere a hora certa de bater.',
     how: { kb: ['WASD mira', 'Clique: chute forte', '2x clique colocado, com curva'], touch: ['Analógico mira', 'CHUTE: forte', 'CHUTE para baixo: com curva'], pad: ['Analógico mira', 'Quadrado: forte', 'R1 + Quadrado: com curva'] },
     round(i) { const R = [[19, 0, 3], [20, 7, 3], [22, -9, 4], [25, 5, 4], [28, -4, 5]][i]; cast(1, R[2]); M.taker = T[0][1]; const z = R[1] + rnd(-1.5, 1.5); mgSet(HX - Math.sqrt(R[0] ** 2 - z * z), z); kvOpen({ wall: R[2] }); MG.D = R[0]; return R[0] + ' METROS'; },
     on(e, o) { kickRes(e, o, () => 80 + (MG.D - 18) * 6); }, step: kickTime,

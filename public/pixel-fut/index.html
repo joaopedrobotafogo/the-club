@@ -1505,7 +1505,7 @@ function mgSet(x, z) { stopBall(x, z); M.set = { type: 'fk', team: M.taker.team,
 
 const MINI = {
   falta: {
-    n: 'FALTA', sub: 'Passe a barreira', rounds: 5, stars: [150, 320, 500], pose: ['kick', 3, 6], desc: 'Cinco faltas, cada uma mais difícil. A mira balança: espere a hora certa de bater.',
+    n: 'FALTA', sub: 'Passe a barreira', rounds: 5, semFaixa: 1, stars: [150, 320, 500], pose: ['kick', 3, 6], desc: 'Cinco faltas, cada uma mais difícil. A mira balança: espere a hora certa de bater.',
     how: { kb: ['WASD mira', 'Clique: chute forte', '2x clique colocado, com curva'], touch: ['Analógico mira', 'CHUTE: forte', 'CHUTE para baixo: com curva'], pad: ['Analógico mira', 'Quadrado: forte', 'R1 + Quadrado: com curva'] },
     round(i) { const R = [[19, 0, 3], [20, 7, 3], [22, -9, 4], [25, 5, 4], [28, -4, 5]][i]; cast(1, R[2]); M.taker = T[0][1]; const z = R[1] + rnd(-1.5, 1.5); mgSet(HX - Math.sqrt(R[0] ** 2 - z * z), z); kvOpen({ wall: R[2] }); MG.D = R[0]; return R[0] + ' METROS'; },
     on(e, o) { kickRes(e, o, () => 80 + (MG.D - 18) * 6); }, step: kickTime,
@@ -3354,8 +3354,8 @@ function miniHud() {
       str(gl, px + pw - 7, yy + 1, '#ffd23f', 2, 'r', C, false);
     });
   }
-  // nome da rodada, grande, no começo
-  if (play && MG.label && MG.t < 1.7) {
+  // nome da rodada, grande, no começo (menos em falta e pênalti: tapava o gol, e as bolinhas do painel já contam as cobranças)
+  if (play && MG.label && !D.semFaixa && MG.t < 1.7) {
     const a = MG.t > 1.3 ? (1.7 - MG.t) / .4 : Math.min(1, MG.t / .12), by = Math.max(Math.round(VH * .17), y0 + h + 7), k = MG.label.length * 16 <= VW - 40 ? 4 : 3, ro = D.rounds && id !== 'penaltis' ? 'RODADA ' + (MG.i + 1) + ' DE ' + D.rounds : '';
     C.globalAlpha = .88 * a; R(0, by, VW, 44, '#0b1120'); C.globalAlpha = a; R(0, by, VW, 2, '#ffd23f'); R(0, by + 42, VW, 2, '#ffd23f');
     if (ro) str(ro, VW / 2, by + 6, '#4cc9ff', 2, 'c', C, false); str(MG.label, VW / 2, by + (ro ? 19 : 12), '#fff', k, 'c'); C.globalAlpha = 1;
