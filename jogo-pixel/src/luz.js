@@ -65,7 +65,7 @@ void main(){vec2 u=vec2(gl_FragCoord.x,r.y-gl_FragCoord.y)/r;vec2 p=(floor(u*art
     // no fim do quadro: aplica a luz e mostra tudo de uma vez
     fim() {
       if (!pode() || !G) return mostra(false); if (w !== VW || h !== VH || sc !== SC) tamanho(); sobe(th);
-      const mundo = M.kv ? 0 : 1, arq = mundo ? TOP - 30 - cam.ry : -99;
+      const mundo = kvTela() && !COSTA ? 0 : 1, arq = mundo ? TOP - 30 - cam.ry : -99;
       if (campo) {
         const dt = clamp(time - tg, 0, .1), fen = ball.tc === TC.fen, forte = !ball.owner && trail.length > 1 && (fen || ball.tc === TC.hot || ball.tc === TC.shot || ball.tc === TC.curl); tg = time;
         if (M.state !== est) { if (M.state === 'goal' && !rep) { ond = { x: ball.x, z: ball.z, y: 1, t: 0, k: 1 }; cg = rgb('#fff0c0'); } est = M.state; }
@@ -104,9 +104,9 @@ function sombraSol() {
 // ---------- GRAMADO ----------
 // faixas bem marcadas e textura de folhinhas em pixel. Pintado uma vez só, no fundo do estádio
 function gramado(g, W, H, x0, larg, n) {
-  let sd = 7; const rn = () => (sd = (sd * 16807) % 2147483647) / 2147483647, y0 = TOP - 30, cor = i => TURF[i & 1 ? 1 : 2], em = x => cor(Math.floor((x - x0) / larg));
-  for (let i = -1; i < n + 2; i++) { const X = Math.round(x0 + i * larg); for (let k = 0; k < 3; k++) R(X - 1 + k, y0, 1, H, mix(cor(i - 1), cor(i), (k + 1) / 4), g); }
+  let sd = 7; const rn = () => (sd = (sd * 16807) % 2147483647) / 2147483647, y0 = TOP - 30, cor = i => TURF[i & 1 ? 1 : 2], yc = OY - HZ * PZ, em = (x, y) => cor(Math.floor(COSTA ? (y - yc) / larg : (x - x0) / larg));      // campo em pé: faixas deitadas
+  for (let i = -1; i < n + 2; i++) { const X = Math.round(x0 + i * larg); if (COSTA) break; for (let k = 0; k < 3; k++) R(X - 1 + k, y0, 1, H, mix(cor(i - 1), cor(i), (k + 1) / 4), g); }
   const T = [.86, .91, .95, 1.06, 1.12];
-  for (let k = 0; k < W * (H - y0) / 90; k++) { const x = rn() * W | 0, y = y0 + rn() * (H - y0) | 0; R(x, y, 2 + (rn() * 4 | 0), 1, shade(em(x), T[1 + rn() * 3 | 0]), g); }      // riscos curtos, como a madeira da referência
-  for (let k = 0; k < W * (H - y0) / 700; k++) { const x = rn() * W | 0, y = y0 + 4 + rn() * (H - y0 - 8) | 0, c = shade(em(x), T[rn() < .6 ? 0 : 4]); R(x, y, 1, 2, c, g); R(x + 2, y - 1, 1, 3, c, g); if (rn() > .5) R(x + 4, y, 1, 2, c, g); }
+  for (let k = 0; k < W * (H - y0) / 90; k++) { const x = rn() * W | 0, y = y0 + rn() * (H - y0) | 0; R(x, y, 2 + (rn() * 4 | 0), 1, shade(em(x, y), T[1 + rn() * 3 | 0]), g); }      // riscos curtos, como a madeira da referência
+  for (let k = 0; k < W * (H - y0) / 700; k++) { const x = rn() * W | 0, y = y0 + 4 + rn() * (H - y0 - 8) | 0, c = shade(em(x, y), T[rn() < .6 ? 0 : 4]); R(x, y, 1, 2, c, g); R(x + 2, y - 1, 1, 3, c, g); if (rn() > .5) R(x + 4, y, 1, 2, c, g); }
 }

@@ -26,10 +26,10 @@ function kvOpen(o = {}) {
   // na partida: ninguém na frente da câmera nem tapando o gol, igual ao minigame
   if (!MG) { let i = 0; for (const p of P) { if (p.gk || p === tk || kv.wall.includes(p)) continue; const u = (p.x - b.x) * Math.cos(a) + (p.z - b.z) * Math.sin(a), l = (p.x - b.x) * rt[0] + (p.z - b.z) * rt[1], s = Math.abs(l) > .5 ? sgn(l) : i & 1 ? 1 : -1, w = u < 2 ? 8.5 + (i % 3) * 1.4 : 5.5 + (i % 3); if (u > -16 && u < D + 2 && Math.abs(l) < w) { let z = p.z + rt[1] * (s * w - l), x = p.x + rt[0] * (s * w - l); if (Math.abs(z) > HZ - 1) { z = p.z + rt[1] * (-s * w - l); x = p.x + rt[0] * (-s * w - l); } put(p, clamp(x, -HX + 1, HX - 1), clamp(z, -HZ + 1, HZ - 1)); } i++; } }
   put(gk, gx - d * (pen ? .15 : .7), pen || !nw ? clamp(b.z * .06, -1, 1) : -side * .75); gk.yaw = Math.atan2(b.z - gk.z, b.x - gk.x);
-  kv.gk = gk; b.owner = tk; b.last = tk; M.state = 'set'; M.t = 0; M.charge = -1; M.pend = null; M.buf = null; if (!HU) M.ctrl = kv.keep ? gk : tk;
-  if (!HU && !kv.keep && t === 1) kv.keep = true;
+  kv.gk = gk; b.owner = tk; b.last = tk; M.state = 'set'; M.t = 0; M.charge = -1; M.pend = null; M.buf = null; const ia = !MG && !HU && t === 1 && !kv.keep; if (!HU && !ia) M.ctrl = kv.keep ? gk : tk;      // ia = a máquina bate e a máquina defende: cada um segue no seu jogador
+  if (!HU && !ia && t === 1) kv.keep = true;
   // tc = gente batendo, kc = gente no gol (na partida do site é a pessoa; no jogo solto é true). keep e me são só a visão deste aparelho
-  if (HU) { kv.tc = o.tc || null; kv.kc = o.kc || null; kv.me = o.me || null; } else { kv.tc = !kv.keep; kv.kc = kv.keep; kv.me = kv.keep ? 'gk' : 'tk'; }
+  if (HU) { kv.tc = o.tc || null; kv.kc = o.kc || null; kv.me = o.me || null; } else if (ia) { kv.tc = kv.kc = false; kv.me = null; } else { kv.tc = !kv.keep; kv.kc = kv.keep; kv.me = kv.keep ? 'gk' : 'tk'; }
   return kv;
 }
 const kvMode = (kv, curl) => curl ? { V: kv.pen ? 19 : 19.4 + Math.max(0, kv.D - 18) * .16, k: 1, top: .02 } : { V: kv.pen ? 25 : 25 + Math.max(0, kv.D - 20) * .12, k: .1, top: .045 };
@@ -45,9 +45,10 @@ function kvSolve(kv, lat, y, curl, pw) {
 }
 // na partida do site o direcional vem de cada pessoa; quem saiu do jogo vira máquina
 function kvRead() { const kv = M.kv; if (!HU) { kv.kx = kv.ix; kv.kz = kv.iz; return; } for (const q of ['tc', 'kc']) if (kv[q] && !HU.includes(kv[q])) kv[q] = null; const a = kv.tc, b = kv.kc; kv.ix = a ? a.x || 0 : 0; kv.iz = a ? a.z || 0 : 0; kv.kx = b ? b.x || 0 : 0; kv.kz = b ? b.z || 0 : 0; }
+const kvMeu = () => { const kv = M.kv; return HU ? !!M.ctx && (M.ctx === kv.tc || M.ctx === kv.kc) : !!(kv.tc || kv.kc); };      // quem está com o botão participa desta cobrança?
 function kvPress(k, o) {
   const kv = M.kv; if (!kv || kv.t < .25) return;
-  if (HU && M.ctx !== kv.tc && M.ctx !== kv.kc) return;
+  if (!kvMeu()) return;
   if (HU ? M.ctx === kv.kc : kv.keep) { if (k === 'K' || k === 'SL' || k === 'SP' || k === 'L') kvDive(); return; }
   if (kv.run || kv.shot) return;
   if (k !== 'K') { if (kv.open && (k === 'J' || k === 'L' || k === 'I')) { const p = M.taker; kvClose(); const a = Math.atan2(ball.z - p.z, ball.x - p.x); p.x = ball.x - Math.cos(a) * .55; p.z = ball.z - Math.sin(a) * .55; p.yaw = kv.a; act(k, p); ev('wipe', {}); } return; }

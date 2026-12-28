@@ -4,7 +4,7 @@
 let LN = null, offL = null;
 const lineLook = s => ({ skin: s ? '#8d5524' : '#f3c48c', hair: '#17131a', style: s ? 1 : 4, boot: '#22222a', num: 0, gk: false, kit: { a: '#ffe23a', b: '#15151c', num: '#ffe23a', sh: '#15151c', so: '#15151c', pat: 'liso' } });
 function linesReset() { offL = null; LN = [0, 1].map(i => ({ id: 90 + i, h: i ? -1 : 1, x: (i ? -1 : 1) * HX / 2, z: i ? HZ + 1.3 : -HZ - .35, vx: 0, vz: 0, y: 0, yaw: i ? -TAU / 4 : TAU / 4, ph: 0, at: 0, anim: null, ft: 0, lk: 'ln' + i, look: lineLook(i) })); }
-const noLines = () => MG || M.kv || ONL && ONL.quadra;
+const noLines = () => MG || kvTela() || ONL && ONL.quadra;
 function whistleLines(e) {
   if (noLines() || !LN) return; const d = dirOf(e.kind === 'off' ? 1 - e.team : e.team);
   if (e.kind === 'off' && e.lx != null) { const L = LN[d > 0 ? 0 : 1]; L.anim = 'flag'; L.ft = 2.4; offL = { x: e.lx, px: e.px, pz: e.pz, t: 0, L }; excite = Math.max(excite, .5); }
