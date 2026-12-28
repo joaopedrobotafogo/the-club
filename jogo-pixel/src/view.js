@@ -691,9 +691,10 @@ function fundo() {
   for (const [a, b, num, sh, so, pat] of [['#1f5fd6', '#ffffff', '#ffffff', '#ffffff', '#1f5fd6', 'peito'], ['#8a1c3c', '#0b6e3d', '#ffffff', '#ffffff', '#8a1c3c', 'v'], ['#ff7a1a', '#17171d', '#17171d', '#17171d', '#ff7a1a', 'ombro'], ['#6a35c9', '#ffffff', '#ffffff', '#6a35c9', '#ffffff', 'diag'], ['#1b1b22', '#ffd23f', '#ffd23f', '#1b1b22', '#1b1b22', 'v'], ['#69c3f0', '#ffffff', '#15151c', '#15151c', '#ffffff', 'v']]) KITS.push({ n: '', s: '', a, b, num, sh, so, pat });
   const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), dif = (i, j) => { const p = rgb(KITS[i].a), q = rgb(KITS[j].a); return hyp(p[0] - q[0], p[1] - q[1], p[2] - q[2]); }, um = () => Math.floor(Math.random() * KITS.length);
   let a = um(), b = um(); for (let i = 0; i < 60 && dif(a, b) < 170; i++) { a = um(); b = um(); }
-  CFG.kit = [a, b]; CFG.size = 7; CFG.level = 1; document.body.classList.add('fundo'); demo(); resize();
+  CFG.kit = [a, b]; CFG.size = 7; CFG.level = 1; demo(); resize();
   const n = Math.floor(rnd(300, 1800)); for (let i = 0; i < n || M.state !== 'play' && i < n + 1200; i++) { step(); if (M.state === 'goal' && M.t > 3.4) kickoff(M.concede); EV.length = 0; }
   { const e = document.createElement('div'); e.id = 'luz'; document.body.append(e); }
   trail = []; camera(0, true); render(); if (matchMedia('(prefers-reduced-motion:reduce)').matches) paused = true;
+  requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.classList.add('pronto')));       // campo já desenhado: sai do preto
 }
 resize(); paint(); if (FUNDO) fundo(); else demo(); requestAnimationFrame(t => { last = t; frame(t); });
