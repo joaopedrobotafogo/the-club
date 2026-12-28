@@ -9,7 +9,7 @@
 html,body{height:100%;overflow:hidden;background:#0b1120;color:#eef2f8;font-family:'Pixelify Sans',monospace;touch-action:none}
 body.fundo>:not(#cv,#luz){display:none!important}
 #luz{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse 75% 70% at 50% 38%,#070b1666 0%,#070b16a6 100%),linear-gradient(transparent 58%,#070b16e6 88%)}
-#cv{position:fixed;left:0;top:0;image-rendering:pixelated;display:block}
+#cv,#gl{position:fixed;left:0;top:0;image-rendering:pixelated;display:block}
 .hidden{display:none!important}
 .screen{position:fixed;inset:0;z-index:5;display:flex;background:#0b1120b8;overflow:auto;scrollbar-width:thin;scrollbar-color:#4a78c4 #0b1120;padding:16px}
 .box{margin:auto;width:min(860px,100%);background:linear-gradient(#1d2a45,#18223a);box-shadow:0 0 0 3px #0b1120,0 0 0 6px #4a78c4,0 0 0 9px #0b1120,9px 9px 0 6px #0006;padding:20px 24px}
@@ -93,7 +93,7 @@ button.on{background:#47e584;color:#0b1120}
 body.auto .fm,body:not(.auto) .fa{display:none}
 .club #pz,.club #fs,.club #mquit,.club #mrest{display:none!important}
 </style></head><body>
-<canvas id="cv"></canvas>
+<canvas id="gl" class="hidden"></canvas><canvas id="cv"></canvas>
 <div id="touch"><div id="zone"></div><div id="stick"><i></i></div>
 <button class="tb" id="bR">CORRER<small>↔ penteada · 2x lambreta</small></button><button class="tb" id="bC">CHUTE<small>↑↓ colocado<br>→ fenomenal</small></button><button class="tb" id="bP">PASSE</button><button class="tb" id="bE">ENFIADA<small>↑ lançar</small></button><button class="tb hidden" id="bT">TROCAR</button></div>
 <button id="fs" aria-label="Tela cheia" title="Tela cheia"><i></i></button><div id="fsm" class="hidden">No iPhone: toque em Compartilhar e em "Adicionar à Tela de Início". Abrindo por lá, o jogo fica em tela cheia.</div>
@@ -105,6 +105,7 @@ body.auto .fm,body:not(.auto) .fa{display:none}
 <div class="row" data-o="mins"><span>Duração</span><button data-v="2">2 min</button><button data-v="4">4 min</button><button data-v="8">8 min</button></div>
 <div class="row" data-o="assist"><span>Força</span><button data-v="1">Automática</button><button data-v="0">Manual</button></div>
 <div class="row op" data-o="op"><span>Botões</span><button data-v="20">20%</button><button data-v="40">40%</button><button data-v="60">60%</button><button data-v="80">80%</button><button data-v="100">100%</button><div class="pv"><div class="tb" style="display:grid;place-items:center">CHUTE</div></div></div>
+<div class="row" data-o="estadio"><span>Estádio</span><button data-v="0">Padrão</button><button data-v="1">Olímpico</button><button data-v="2">Argentino</button></div><div class="row" data-o="hora"><span>Horário</span><button data-v="0">Dia</button><button data-v="1">Tarde</button><button data-v="2">Noite</button></div>
 <div class="row" data-o="cam"><span>Câmera</span><button data-v="0">TV (longe)</button><button data-v="1">Perto</button></div>
 <button class="go" id="play">JOGAR</button><button id="minis">MINIGAMES</button><button id="watch">Só assistir</button>
 <div class="row" id="ct"><span>Controles</span><button data-c="kb">Teclado</button><button data-c="touch">Celular</button><button data-c="pad">Controle</button></div>
@@ -116,7 +117,7 @@ body.auto .fm,body:not(.auto) .fa{display:none}
 <div><h2>SEM A BOLA</h2><p><b>L1</b> ou <b>R1</b> troca de jogador</p><p><b>R2</b> corre · <b>L2</b> marca</p><p><b>R2 + Quadrado</b> carrinho</p><h2>BOLA NO ALTO</h2><p><b>Quadrado 1x</b> antes de ela chegar: cabeçada</p><p><b>Quadrado 2x</b>: voleio</p></div></div>
 </div></div>
 <div id="lk" class="hidden" role="dialog" aria-label="Vestiário: o que você fala pro time?"><p id="lkt"></p><div id="lkg"></div></div>
-<div class="screen hidden" id="pause"><div class="box"><h1 id="pt">PAUSA</h1><div id="st"></div><div class="row" data-o="assist"><span>Força</span><button data-v="1">Automática</button><button data-v="0">Manual</button></div><div class="row op" data-o="op"><span>Botões</span><button data-v="20">20%</button><button data-v="40">40%</button><button data-v="60">60%</button><button data-v="80">80%</button><button data-v="100">100%</button><div class="pv"><div class="tb" style="display:grid;place-items:center">CHUTE</div></div></div><button class="go" id="cont">CONTINUAR</button><button id="quit">Menu</button></div></div>
+<div class="screen hidden" id="pause"><div class="box"><h1 id="pt">PAUSA</h1><div id="st"></div><div class="row" data-o="estadio"><span>Estádio</span><button data-v="0">Padrão</button><button data-v="1">Olímpico</button><button data-v="2">Argentino</button></div><div class="row" data-o="hora"><span>Horário</span><button data-v="0">Dia</button><button data-v="1">Tarde</button><button data-v="2">Noite</button></div><div class="row" data-o="assist"><span>Força</span><button data-v="1">Automática</button><button data-v="0">Manual</button></div><div class="row op" data-o="op"><span>Botões</span><button data-v="20">20%</button><button data-v="40">40%</button><button data-v="60">60%</button><button data-v="80">80%</button><button data-v="100">100%</button><div class="pv"><div class="tb" style="display:grid;place-items:center">CHUTE</div></div></div><button class="go" id="cont">CONTINUAR</button><button id="quit">Menu</button></div></div>
 <div class="screen hidden" id="mlist"><div class="box wide"><div class="hd"><button id="mback" data-back>&larr; Menu</button><h1>MINI<em>GAMES</em></h1></div><div class="mg" id="mgrid"></div></div></div>
 <div class="screen hidden" id="minfo"><div class="box"><div class="hd"><button id="ibk" data-back>&larr; Minigames</button><h1 id="inm"></h1></div>
 <div class="info"><div><div class="top"><canvas class="pz" id="ipz" width="52" height="52"></canvas><div><div class="big" id="irec"></div><div id="ist"></div></div></div><p class="ds" id="ids"></p></div>
@@ -128,6 +129,8 @@ body.auto .fm,body:not(.auto) .fa{display:none}
 /*MINI*/
 /*TV*/
 /*BANCO*/
+/*ESTADIO*/
+/*LUZ*/
 /*VIEW*/
 /*KICK*/
 /*LOCKER*/

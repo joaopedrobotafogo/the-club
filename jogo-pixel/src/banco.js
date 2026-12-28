@@ -52,7 +52,7 @@ function casinha(B, k) {
   return B.casa[k] = c;
 }
 function drawBancos() {
-  if (semBanco() || !BANCO) return; const y = wy(-HZ) - FX - 1;
+  if (semBanco() || !BANCO) return; const y = wy(-HZ) - Math.min(FX, 30) - 1;
   for (const B of BANCO) { const x = wx(B.x) - 50; if (x > VW || x < -100) continue; const k = M.state === 'goal' && GOLDE >= 0 ? GOLDE !== B.t ? 1 : 2 : 0; C.drawImage(casinha(B, k), x, y - 45 + (k === 2 ? -(Math.floor(time * 6) & 1) : 0)); }
 }
 function drawTecnico(c) {
