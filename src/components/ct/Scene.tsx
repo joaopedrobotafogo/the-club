@@ -72,3 +72,5 @@ export function CtHeader({ title, sub, right }: { title: string; sub?: string; r
 
 /** posição em % da imagem → estilo absoluto centrado pelo pé */
 export const at = (x: number, y: number, z = 0) => ({ left: `${x}%`, top: `${y}%`, zIndex: Math.round(y * 10) + z });
+/** etiqueta logo abaixo do pé de quem está desenhado na cena (posição em %) */
+export const embaixo = (x: number, y: number, z = 0) => ({ left: `${x}%`, top: `${y + 0.6}%`, transform: "translateX(-50%)", zIndex: Math.round(y * 10) + z });

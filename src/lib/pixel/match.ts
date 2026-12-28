@@ -1,6 +1,7 @@
 // Partida ao vivo em pixel art: estádio com torcida + campo com os bonequinhos correndo,
 // cenas próprias de cada lance (chute, pênalti, falta, escanteio, passe, drible) e a cena do gol importante.
 import { rect, hp, textOutline, text, shade, mix, rng, glow, vignette, person, tiny, ball, layer, drawCrest, SKIN_TONES, type Ctx, type DrawFn } from "./gfx";
+import { sentado } from "./ctSalas";
 import { HAIR_COLORS, type Appearance, type KitDesign } from "@/lib/game/pixel";
 
 const W = 320, H = 180;
@@ -528,10 +529,10 @@ export function drawIntervalo(bg: DrawFn, get: () => HalftimeState): DrawFn {
     // jogadores sentados no banco (de frente pra câmera), reagindo à fala
     const ps = S.side.players.slice(0, 7);
     ps.forEach((p, i) => {
-      const x = 52 + i * 30 + (i % 2 ? 2 : 0), y = 113;
+      const x = 74 + i * 29, y = 119;
       const react = S.mood === "up" ? Math.abs(Math.sin(t * 6 + i)) * 2 : S.mood === "down" ? -0.5 : 0;
       const nod = S.talking && !S.mood ? (Math.floor(t * 1.5 + i * 0.7) % 4 === 0 ? 1 : 0) : 0;
-      person(c, { app: p.app, kit: p.kit, gk: p.gk }, x, y - react, { scale: 1.25, bob: nod, arms: S.mood === "up" && (i + Math.floor(t * 2)) % 3 === 0 ? "up" : null, flip: i > 3 });
+      sentado(c, { app: p.app, kit: p.kit, gk: p.gk }, x, y, { bob: nod + react, arms: S.mood === "up" && (i + Math.floor(t * 2)) % 3 === 0 ? "up" : null });
       if (S.mood === "down" && i % 2 === 0) rect(c, x - 4, y - 25, 8, 1, "#00000055");      // cabeça baixa
     });
     // garrafinhas e toalhas no chão
