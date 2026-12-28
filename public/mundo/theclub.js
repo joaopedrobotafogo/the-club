@@ -375,7 +375,7 @@
     ctLinhas(g, CT_F.x + 6, my - 40, 52, 80); ctLinhas(g, CT_F.x + CT_F.w - 58, my - 40, 52, 80);
     disc(g, CT_F.x + 44, my, 2, '#f4f4f4'); disc(g, CT_F.x + CT_F.w - 44, my, 2, '#f4f4f4');
     // gols de lado: a boca na linha de fundo, virada pro campo, e a rede pra fora
-    S.put(golPk(-1), CT_F.x - 6, my + 22, 0); S.put(golPk(1), CT_F.x + CT_F.w - 10, my + 22, 0);
+    S.put(golVazado(-1), CT_F.x - 6, my + 22, 0); S.put(golVazado(1), CT_F.x + CT_F.w - 10, my + 22, 0);
     S.block(CT_F.x - 4, my - 22, 10, 44); S.block(CT_F.x + CT_F.w - 6, my - 22, 10, 44);
     // placar
     S.block(CT_PLACAR.x - 26, 200, 52, 24);
@@ -436,6 +436,11 @@
     placa('FINALIZACAO', CT_F.x + 66, my - 34);
     placa('PENALTI', CT_F.x + CT_F.w - 44, my - 34);
     placa('FALTA', CT_F.x + CT_F.w - 70, my + 40);
+    // personal no meio do campo: é com ele que se aprende outra posição
+    const pers = randLook(r, 'player'); pers.style = 'short'; pers.outfit = { top: 'tank', c: '#ff7a1a', cD: '#d85a10', pants: '#1d1e22', pantsD: '#111', len: 'short', socks: '#f4f4f4', shoes: '#f4f4f4', hat: { t: 'cap', c: '#1d1e22', d: '#111' } };
+    S.npc(mx, my + 6, 0, 'stand', pers, { turnT: 1e9 });
+    placa('PERSONAL', mx, my - 36);
+    S.act(mx, my + 14, 'flavor', { title: '🎓 Personal', label: 'Treinar outra posição', ct: '/jogo/ct/treino?tipo=posicao' });
     for (const a of CT_AREAS) S.act(a.x, a.y, 'flavor', { title: a.title, label: a.label, ct: '/jogo/ct/treino?tipo=' + a.tipo });
     S.light(mx, my, 160, '#fff6d8');
     return S;
@@ -806,6 +811,13 @@
     for (const x of [12, 22, 50, 58]) { disc(g, x, 50, 4, '#3f8a2a'); rect(g, '#7dff7a', x - 1, 45, 2, 2); }
     outline(c, '#1c1512'); addShadow(c, 36, 60, 30, 4); return c; }
   function arquibancadaPk(w) { const [c, g] = cv(w, 30); for (let i = 0; i < 3; i++) { rect(g, '#5a5e66', 0, 8 + i * 7, w, 7); rect(g, ['#2f6fd6', '#f2c230', '#e0592b'][i], 0, 8 + i * 7, w, 3); rect(g, '#3a3f48', 0, 14 + i * 7, w, 1); } rect(g, '#3a3f48', 2, 2, 2, 6); rect(g, '#3a3f48', w - 4, 2, 2, 6); rect(g, '#9aa3ae', 0, 2, w, 2); outline(c, '#1c1512'); return c; }
+  // o mesmo gol com os buracos da rede vazados: aparece a grama de trás. O da direita é o da esquerda espelhado
+  function golVazado(dir) {
+    const gol = golPk(-1), g = gol.getContext('2d');
+    for (let y = 2; y < 40; y++) for (let x = 2; x < 12; x++) if ((y - 2) % 3 && (x - 2) % 3) g.clearRect(x, y, 1, 1);
+    if (dir < 0) return gol;
+    const [c, e] = cv(gol.width, gol.height); e.translate(gol.width, 0); e.scale(-1, 1); e.drawImage(gol, 0, 0); return c;
+  }
   function golPk(dir) { const [c, g] = cv(16, 44); const x0 = dir < 0 ? 0 : 2; for (let y = 2; y < 40; y += 3) rect(g, '#dfe7f2', x0 + 2, y, 12, 1); for (let x = x0 + 2; x < x0 + 14; x += 3) rect(g, '#dfe7f2', x, 2, 1, 38); const px = dir < 0 ? 12 : 2; rect(g, '#f4f4f4', px, 0, 2, 42); rect(g, '#f4f4f4', x0, 0, 14, 2); rect(g, '#f4f4f4', x0, 40, 14, 2); outline(c, '#1c1512'); return c; }
 
   // quadra de cimento (alambrado, piso azul, linhas, traves com rede e refletores)
