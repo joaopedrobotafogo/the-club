@@ -13,10 +13,12 @@
   // ---------- treino do CT: 5 jogadas e o resultado volta para o site ----------
   if (TREINO) {
     const n = k => clamp((+Q.get(k) || 50) / 100, .1, 1), a1 = n('n1'), a2 = n('n2'), res = [], cor = hex('#' + Q.get('cor'), '#2450e0'), nome = clean(Q.get('nome'));
-    const id = TREINO === 'penaltis' ? 'tpen' : TREINO; if (TREINO !== 'penaltis' && !MINI[TREINO] || TREINO === 'tpen') return;
+    const id = TREINO === 'penaltis' ? 'tpen' : TREINO, NJ = id === 'cobrancas' ? 10 : 5; if (!['penaltis', 'cobrancas'].includes(TREINO) && !MINI[TREINO]) return;
     MINI.tpen = { ...MINI.falta, n: 'PENALTIS', rounds: 5, round(i) { cast(1, 1); M.taker = T[0][1]; mgSet(HX - 11, 0); kvOpen({ pen: 1 }); return 'COBRANCA ' + (i + 1) + ' DE 5'; }, on(e, o) { kickRes(e, o, () => 80); } };
-    const D = MINI[id]; if (D.rounds) D.rounds = 5; if (id === 'goleiro') { const f = D.round; D.round = i => f.call(D, i).replace('DE 7', 'DE 5'); }
-    const add = (ok, pts) => { if (res.length < 5) res.push({ success: !!ok, score: Math.round(ok ? clamp(55 + pts * .4, 65, 100) : 15) }); };
+    // treino de finalização da cidade: pênalti e falta alternando, cada falta de um lugar sorteado
+    MINI.cobrancas = { ...MINI.falta, n: 'COBRANCAS', rounds: 10, round(i) { const pen = MG.pn = i % 2 === 0, D = rnd(18, 18.5 + i), z = rnd(-.55, .55) * D, w = D < 22 ? 3 : 4; cast(1, pen ? 1 : w); M.taker = T[0][1]; mgSet(pen ? HX - 11 : HX - Math.sqrt(D * D - z * z), pen ? 0 : z); kvOpen(pen ? { pen: 1 } : { wall: w }); return pen ? 'PENALTI' : 'FALTA DE ' + D.toFixed(0) + ' METROS'; }, on(e, o) { kickRes(e, o, () => MG.pn ? 100 : 150); } };
+    const D = MINI[id]; if (D.rounds) D.rounds = NJ; if (id === 'goleiro') { const f = D.round; D.round = i => f.call(D, i).replace('DE 7', 'DE 5'); }
+    const add = (ok, pts) => { if (res.length < NJ) res.push({ success: !!ok, score: Math.round(ok ? clamp(55 + pts * .4, 65, 100) : 15) }); };
     const end0 = mgEnd; mgEnd = (ok, txt, pts = 0, sub) => { if (mgPlay()) add(ok, pts); end0(ok, txt, pts, sub); };
     if (id === 'passes') {       // 5 passes na roda: no marcado vale mais
       D.lives = 0; D.time = 60; const over = () => { if (res.length < 5) return false; mgOver('FIM DO TREINO', res.filter(r => r.success).length + ' de 5 passes certos'); return true; };
@@ -29,9 +31,9 @@
     };
     let starting = true, sent = 0; KITS.push({ n: 'Meu time', s: 'EU', a: cor, b: lum(cor) > 150 ? '#1c1c24' : '#f2f2f2', num: lum(cor) > 150 ? '#1c1c24' : '#ffffff', sh: shade0(cor, .5), so: cor, pat: 'ombro' }); CFG.kit = [KITS.length - 1, lum(cor) > 150 ? 1 : 2]; CFG.level = 0; CFG.assist = 1;
     miniResult = () => {
-      if (sent) return; sent = 1; paused = true; while (res.length < 5) res.push(id === 'dribles' ? { success: res.length < Math.floor(MG.at * 5 / 6 + .01), score: res.length < Math.floor(MG.at * 5 / 6 + .01) ? clamp(55 + MG.pts / 20, 65, 100) | 0 : 15 } : { success: false, score: 0 });
-      const ok = res.filter(r => r.success).length, y = VH >> 1; C.globalAlpha = .9; R(0, y - 26, VW, 52, '#0b1120'); C.globalAlpha = 1; R(0, y - 26, VW, 2, '#ffd23f'); R(0, y + 24, VW, 2, '#ffd23f'); str(ok + ' DE 5', VW / 2, y - 15, '#fff', 4, 'c'); str('TREINO CONCLUIDO', VW / 2, y + 12, '#ffd23f', 1, 'c');
-      try { parent.postMessage({ type: 'treino:fim', results: res }, location.origin); } catch { }
+      if (sent) return; sent = 1; paused = true; while (res.length < NJ) res.push(id === 'dribles' ? { success: res.length < Math.floor(MG.at * 5 / 6 + .01), score: res.length < Math.floor(MG.at * 5 / 6 + .01) ? clamp(55 + MG.pts / 20, 65, 100) | 0 : 15 } : { success: false, score: 0 });
+      const ok = res.filter(r => r.success).length, y = VH >> 1; C.globalAlpha = .9; R(0, y - 26, VW, 52, '#0b1120'); C.globalAlpha = 1; R(0, y - 26, VW, 2, '#ffd23f'); R(0, y + 24, VW, 2, '#ffd23f'); str(ok + ' DE ' + NJ, VW / 2, y - 15, '#fff', 4, 'c'); str('TREINO CONCLUIDO', VW / 2, y + 12, '#ffd23f', 1, 'c');
+      try { parent.postMessage({ type: 'treino:fim', results: res, gols: ok, pontos: MG.pts }, location.origin); } catch { }
     };
     miniStart(id); return;
   }

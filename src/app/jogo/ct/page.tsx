@@ -11,7 +11,7 @@ import { useFacilities } from "@/lib/pixel/useClubScene";
 
 const PLACES = [
   { id: "treino", area: "academia", href: "/jogo/ct/treino", label: "Academia", icon: Dumbbell, desc: "Força e alongamento. Academia melhor = mais treinos e mais XP." },
-  { id: "campo_treino", area: null, href: "/jogo/ct/treino?tipo=campo", label: "Treinos no campo", icon: Target, desc: "Finalização, dribles, passes, pênaltis, defesa e goleiro. No mapa, cada área do campo é um treino." },
+  { id: "campo_treino", area: null, href: "/jogo/ct/treino?tipo=campo", label: "Treinos no campo", icon: Target, desc: "Finalização, dribles, passes, faltas, pênaltis, defesa e goleiro. No mapa, cada área do campo é um treino." },
   { id: "vestiario", area: "vestiario", href: "/jogo/ct/vestiario", label: "Vestiário", icon: MessagesSquare, desc: "Escalação, camisas e resenha. Vestiário melhor = conversa do intervalo mais forte." },
   { id: "gestao", area: "diretoria", href: "/jogo/ct/gestao", label: "Diretoria", icon: Briefcase, desc: "Pedidos, cargos, cofre, salários, metas e obras do CT." },
   { id: "medico", area: "ala_medica", href: "/jogo/ct/medico", label: "Ala médica", icon: HeartPulse, desc: "Tratamento e recuperação. Quanto melhor, mais rápido você volta." },

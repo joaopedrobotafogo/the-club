@@ -146,6 +146,9 @@ export const GYM_DRILLS: Drill[] = [
     ],
   },
 ];
+// Faltas: mesma tela da partida. No banco conta como "penaltis" (bola parada), por isso fica fora de ALL_DRILLS, que é a lista do foco da semana
+export const FALTAS: Drill = { ...DRILLS.find((d) => d.id === "penaltis")!, id: "faltas", label: "Faltas", desc: "Passe a barreira, por cima ou com curva." };
+export const CAMPO_DRILLS: Drill[] = DRILLS.flatMap((d) => (d.id === "penaltis" ? [FALTAS, d] : [d]));
 export const ALL_DRILLS: Drill[] = [...DRILLS, ...GYM_DRILLS];
 
 
