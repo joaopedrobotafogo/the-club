@@ -3,9 +3,9 @@
 // adversário, horário, casa/fora e o resultado. Embaixo, a agenda dos próximos jogos.
 import Link from "next/link";
 import { useState } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Trophy } from "lucide-react";
 import { Crest } from "@/components/club/Crest";
-import { compStyle, gameDateLabel, matchTag, type ClubLite, type MatchRow } from "@/lib/game/match";
+import { compStyle, gameDateLabel, matchTag, type ClubLite, type Gala, type MatchRow } from "@/lib/game/match";
 
 const MONTHS = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
 const DOW = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
@@ -20,7 +20,7 @@ function result(m: MatchRow, clubId: string) {
   return { r, txt: `${gf}x${ga}`, cls: r === "V" ? "bg-grass text-[#062612]" : r === "D" ? "bg-red text-ink" : "bg-chalk/80 text-ink" };
 }
 
-export function MatchCalendar({ matches, clubs, clubId, today }: { matches: MatchRow[]; clubs: Record<string, ClubLite>; clubId?: string | null; today: string }) {
+export function MatchCalendar({ matches, clubs, clubId, today, gala }: { /** cerimônia de melhor do campeonato */ gala?: Gala | null; matches: MatchRow[]; clubs: Record<string, ClubLite>; clubId?: string | null; today: string }) {
   const [ty, tm] = today.split("-").map(Number);
   const [view, setView] = useState({ y: ty, m: tm - 1 });
   const byDay = new Map<string, MatchRow>();
@@ -54,6 +54,7 @@ export function MatchCalendar({ matches, clubs, clubId, today }: { matches: Matc
           if (d == null) return <span key={i} />;
           const k = key(view.y, view.m, d);
           const m = byDay.get(k);
+          const festa = !m && gala?.date === k;
           const isToday = k === today, past = k < today;
           const cs = m ? compStyle(m.competitions) : null;
           const opp = m && clubId ? clubs[m.home_club_id === clubId ? m.away_club_id : m.home_club_id] : null;
@@ -66,27 +67,35 @@ export function MatchCalendar({ matches, clubs, clubId, today }: { matches: Matc
                 {isToday && <span className="bg-gold px-1 text-[8px] leading-[13px] text-ink">HOJE</span>}
               </span>
               {m && (
-                <span className="mt-auto flex flex-col items-center gap-0.5">
-                  {opp && <Crest club={opp} size={20} className={past ? "opacity-80" : ""} />}
+                <span className="mt-auto flex w-full flex-col items-center gap-0.5">
+                  {opp && <Crest club={opp} size={64} className={`!h-9 !w-full sm:!h-[54px] ${past ? "opacity-80" : ""}`} />}
                   <span className="hidden max-w-full truncate text-[10px] font-semibold leading-none sm:block">{m.home_club_id === clubId ? "x " : "@ "}{opp?.short_name ?? ""}</span>
                   {res ? <span className={`px-1 text-[9px] font-bold leading-[12px] ${res.cls}`}>{res.r}<span className="hidden sm:inline"> {res.txt}</span></span>
                     : m.status === "ao_vivo" ? <span className="blink bg-red px-1 text-[9px] font-bold leading-[13px] text-ink">AO VIVO</span>
                     : <span className="text-[9px] font-bold leading-[12px] text-muted">{m.scheduled_at ? hhmm(m.scheduled_at) : ""}</span>}
                 </span>
               )}
+              {festa && (
+                <span className="mt-auto flex w-full flex-col items-center gap-0.5 text-gold">
+                  <Trophy className="h-8 w-full sm:h-[46px]" strokeWidth={1.75} />
+                  <span className="hidden max-w-full truncate text-[10px] font-semibold leading-none sm:block">Melhor do ano</span>
+                  <span className="max-w-full truncate text-[9px] font-bold leading-[12px]">GALA</span>
+                </span>
+              )}
             </>
           );
-          const cls = `relative flex h-[66px] min-w-0 flex-col overflow-hidden border-2 p-1 transition sm:h-[96px] sm:p-1.5 ${
-            isToday ? "border-gold bg-gold/10"
+          const cls = `relative flex h-[78px] min-w-0 flex-col overflow-hidden border-2 p-1 transition sm:h-[112px] sm:p-1.5 ${
+            isToday || festa ? "border-gold bg-gold/10"
             : m ? "border-line2 bg-bg2 hover:border-gold/70"
             : past ? "border-transparent bg-ink/20" : "border-line/50 bg-white/[.02]"}`;
-          return m ? <Link key={i} href={`/jogo/partidas/${m.id}`} className={cls} title={matchTag(m)}>{inner}</Link> : <div key={i} className={cls}>{inner}</div>;
+          return m ? <Link key={i} href={`/jogo/partidas/${m.id}`} className={cls} title={matchTag(m)}>{inner}</Link> : <div key={i} className={cls} title={festa ? `Premiação: melhor do campeonato ${gala.ano}` : undefined}>{inner}</div>;
         })}
       </div>
 
       <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted">
         {legend.map((c) => <span key={c.key} className="flex items-center gap-1"><span className="h-2.5 w-2.5 border border-ink" style={{ background: c.color }} />{c.label}</span>)}
         <span className="flex items-center gap-1"><span className="h-2.5 w-2.5 border border-gold bg-gold/20" />Hoje</span>
+        {gala && <span className="flex items-center gap-1"><Trophy size={12} className="text-gold" />Melhor do campeonato: {gameDateLabel(gala.date)}</span>}
       </div>
 
       {upcoming.length > 0 && (

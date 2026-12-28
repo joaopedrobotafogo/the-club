@@ -4,8 +4,18 @@ import { GameCalendar, type Calendar } from "@/components/game/GameCalendar";
 import { MatchCalendar } from "@/components/game/MatchCalendar";
 import type { ClubLite, MatchRow } from "@/lib/game/match";
 
+// os mesmos escudos oficiais que estão no banco (clubs.crest_url); os estrangeiros ainda não têm imagem lá
+const COMMONS = "https://thumb.wikimedia.org/wikipedia/commons/thumb/";
+const ESCUDOS: Record<string, string> = {
+  pal: "6/68/Sociedade_Esportiva_Palmeiras_logo_%281_red_star%29.svg/330px-Sociedade_Esportiva_Palmeiras_logo_%281_red_star%29.svg.png",
+  fla: "9/96/Clube_de_Regatas_do_Flamengo_logo.svg/330px-Clube_de_Regatas_do_Flamengo_logo.svg.png",
+  cru: "9/90/Cruzeiro_Esporte_Clube_%28logo%29.svg/330px-Cruzeiro_Esporte_Clube_%28logo%29.svg.png",
+  bot: "5/52/Botafogo_de_Futebol_e_Regatas_logo.svg/330px-Botafogo_de_Futebol_e_Regatas_logo.svg.png",
+  spa: "f/f4/S%C3%A3o_Paulo_Futebol_Clube_logo_%282022%29.svg/330px-S%C3%A3o_Paulo_Futebol_Clube_logo_%282022%29.svg.png",
+  for: "3/3d/Fortaleza_Esporte_Clube_logo.svg/330px-Fortaleza_Esporte_Clube_logo.svg.png",
+};
 const club = (id: string, name: string, tag: string, p: string, s: string): ClubLite =>
-  ({ id, name, short_name: name, tag, colors: { primary: p, secondary: s }, crest_path: null, crest_url: null, crest_version: 0, crest_design: null, kind: "real", division_id: null });
+  ({ id, name, short_name: name, tag, colors: { primary: p, secondary: s }, crest_path: null, crest_url: ESCUDOS[id] ? COMMONS + ESCUDOS[id] : null, crest_version: 0, crest_design: null, kind: "real", division_id: null });
 const CLUBS: Record<string, ClubLite> = Object.fromEntries([
   club("me", "Amigos FC", "AMI", "#c8102e", "#ffffff"), club("pal", "Palmeiras", "PAL", "#006437", "#ffffff"), club("fla", "Flamengo", "FLA", "#c8102e", "#000000"),
   club("boc", "Boca Juniors", "BOC", "#0033a0", "#ffd100"), club("cru", "Cruzeiro", "CRU", "#0033a0", "#ffffff"), club("pen", "Peñarol", "PEN", "#ffd100", "#000000"),
@@ -36,8 +46,11 @@ const CAL: Calendar = {
   date: "2027-01-13", dow: 3, season_status: "andamento", season_year: 2027, round_today: 0, live: 0, my_live: null,
   next: { id: "m3", round: 0, date: "2027-01-14", days: 1, status: "agendada", at: MATCHES[3].scheduled_at!, stage: "r32", leg: 2,
           comp: "Copa do Brasil", kind: "copa", opp: "cru", is_home: true },
-  next_round_date: "2027-01-14", can_run: true,
+  next_round_date: "2027-01-14", can_run: true, gala: { date: "2027-02-01", days: 19, ano: 2027, pronta: false },
 };
+// a temporada acabou: faltam 2 dias pra premiação, e o próprio dia
+const FIM: Calendar = { ...CAL, date: "2027-01-30", dow: 6, season_status: "pre", next: null, next_round_date: null, gala: { date: "2027-02-01", days: 2, ano: 2027, pronta: true } };
+const DIA: Calendar = { ...FIM, date: "2027-02-01", dow: 1, gala: { ...FIM.gala!, days: 0 } };
 
 export default function PreviaCalendario() {
   const demo = { cal: CAL, opp: CLUBS.cru, matches: MATCHES, clubs: CLUBS, clubId: "me" };
@@ -45,7 +58,12 @@ export default function PreviaCalendario() {
     <main className="mx-auto max-w-5xl space-y-4 p-3">
       <div className="panel flex justify-end p-3"><GameCalendar demo={demo} /></div>
       <div className="panel p-3"><GameCalendar compact demo={demo} /></div>
-      <section className="panel p-4"><MatchCalendar matches={MATCHES} clubs={CLUBS} clubId="me" today="2027-01-13" /></section>
+      <section className="panel p-4"><MatchCalendar matches={MATCHES} clubs={CLUBS} clubId="me" today="2027-01-13" gala={CAL.gala} /></section>
+      <h2 className="title-caps text-lg">Fim da temporada: premiação em 2 dias, e no dia</h2>
+      <div className="panel flex justify-end p-3"><GameCalendar demo={{ ...demo, cal: FIM }} /></div>
+      <div className="panel p-3"><GameCalendar compact demo={{ ...demo, cal: FIM }} /></div>
+      <div className="panel flex justify-end p-3"><GameCalendar demo={{ ...demo, cal: DIA }} /></div>
+      <section className="panel p-4"><MatchCalendar matches={[]} clubs={CLUBS} clubId="me" today="2027-02-01" gala={DIA.gala} /></section>
     </main>
   );
 }

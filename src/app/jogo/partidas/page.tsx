@@ -5,8 +5,8 @@ import { CalendarClock, Play, Radio, Shuffle } from "lucide-react";
 import { useGame, useLive } from "@/components/layout/GameProvider";
 import { Empty, PageTitle, Toast } from "@/components/ui/bits";
 import { errMsg, supabase } from "@/lib/supabase/client";
-import { abaEscondida, worldTick } from "@/lib/game/leveBanco";
-import { compStyle, kickoffLabel, loadClubs, matchTag, MATCH_COLS, STAGE_NAME, type ClubLite, type MatchRow } from "@/lib/game/match";
+import { abaEscondida, buscarCalendario, worldTick } from "@/lib/game/leveBanco";
+import { compStyle, gameDateLabel, kickoffLabel, loadClubs, matchTag, MATCH_COLS, STAGE_NAME, type ClubLite, type Gala, type MatchRow } from "@/lib/game/match";
 import { GameCalendar } from "@/components/game/GameCalendar";
 import { MatchCalendar } from "@/components/game/MatchCalendar";
 import { MatchLine } from "@/components/game/MatchLine";
@@ -21,6 +21,7 @@ export default function Partidas() {
   const [round, setRound] = useState<number | null>(null);
   const [live, setLive] = useState<MatchRow[]>([]);
   const [clubs, setClubs] = useState<Record<string, ClubLite>>({});
+  const [gala, setGala] = useState<Gala | null>(null);
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState<{ t: "ok" | "erro"; m: string } | null>(null);
 
@@ -48,6 +49,7 @@ export default function Partidas() {
   }, [club, season, pulse]);
 
   useEffect(() => { void supabase().rpc("is_admin").then(({ data }) => setAdmin(!!data)); }, [world?.id]);
+  useEffect(() => { void buscarCalendario().then(({ data }) => setGala((data as { gala?: Gala | null } | null)?.gala ?? null)); }, [world?.game_date, season?.status]);
   // os avisos ao vivo já recarregam a tela; isto é só uma garantia
   useEffect(() => { void Promise.resolve().then(load); const id = setInterval(() => { if (!abaEscondida()) void load(); }, 60000); return () => clearInterval(id); }, [load]);
 
@@ -71,6 +73,7 @@ export default function Partidas() {
         <section className="panel p-5">
           <h2 className="font-pixel text-xl">Pré-temporada</h2>
           <p className="mt-1 text-sm text-muted">Quando a turma estiver pronta, o administrador sorteia a tabela: turno e returno, 15 clubes por série, a Série no fim de semana e as copas (Copa do Brasil, Libertadores, Sul-Americana) no meio de semana, sempre com 3 dias de descanso. O tempo do jogo não segue o relógio: ele só anda com os botões.</p>
+          {gala?.pronta && <p className="mt-3 text-sm font-bold text-gold">Premiação do melhor do campeonato: {gala.days <= 0 ? "hoje!" : `${gameDateLabel(gala.date)} (${gala.days === 1 ? "amanhã" : `em ${gala.days} dias`})`}</p>}
           {admin ? (
             <button className="btn btn-gold mt-4" disabled={busy} onClick={() => rpc("start_season", "Tabela sorteada! A temporada começou.")}>
               <Shuffle size={18} /> Sortear tabela e iniciar temporada
@@ -96,7 +99,7 @@ export default function Partidas() {
             </div>
             <GameCalendar />
           </div>
-          <MatchCalendar matches={mine} clubs={clubs} clubId={club?.id} today={world.game_date} />
+          <MatchCalendar matches={mine} clubs={clubs} clubId={club?.id} today={world.game_date} gala={gala} />
         </section>
       )}
 

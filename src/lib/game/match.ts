@@ -79,6 +79,9 @@ export type MatchLobbyState = { since: string; wait: number; /** quando a partid
 
 export const CLUB_LITE = "id,name,short_name,tag,colors,crest_path,crest_url,crest_version,crest_design,kind,division_id,city,state,country,stadium_style";
 
+/** cerimônia de melhor do campeonato: 2 dias depois do último jogo da temporada (pronta = os indicados já saíram) */
+export type Gala = { date: string; days: number; ano: number; pronta: boolean };
+
 export async function loadClubs(ids: string[]) {
   const uniq = [...new Set(ids)].filter(Boolean);
   if (!uniq.length) return {} as Record<string, ClubLite>;
