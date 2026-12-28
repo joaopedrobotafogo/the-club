@@ -126,7 +126,7 @@ function makeSprite(L, dir, a, k, Z = 1, flat = 0) {            // espaço do bo
 }
 const SPR = new Map();
 function sprite(p, dir, a, fr) { const k = p.lk + '|' + dir + a + fr; let s = SPR.get(k); if (!s) { if (SPR.size > 5000) SPR.clear(); s = makeSprite(p.look, dir, a, fr / FR[a] + .001); SPR.set(k, s); } return s; }
-function dress() { for (const p of MG ? MG.all.flat() : P) { const k = p.gk ? GK[p.team] : KITS[CFG.kit[p.team]]; Object.assign(p.look, { kit: k, num: p.num, gk: p.gk, boot: p.id % 6 }); p.lk = [CFG.kit[p.team], p.gk ? 'g' + p.team : '', p.num, p.look.skin, p.look.hair, p.look.style, p.id % 6].join('.'); } SPR.clear(); }
+function dress() { for (const p of MG ? MG.all.flat() : P) { const k = p.gk ? GK[p.team] : KITS[CFG.kit[p.team]]; Object.assign(p.look, { kit: k, num: p.num, gk: p.gk, boot: p.lk0 ? p.look.boot : p.id % 6 }); p.lk = [CFG.kit[p.team], p.gk ? 'g' + p.team : '', p.num, p.look.skin, p.look.hair, p.look.style, p.look.beard || '', p.look.boot].join('.'); } SPR.clear(); }
 // ---------- MÃOS DO GOLEIRO: a bola encaixada fica onde as mãos estão, e sai do ponto da defesa até lá sem pular ----------
 let enc = null, solta = null;                // enc = encaixe em andamento; solta = último lugar da bola livre
 function maos() {

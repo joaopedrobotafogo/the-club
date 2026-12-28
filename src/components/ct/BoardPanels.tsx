@@ -156,7 +156,7 @@ export function ElencoTreinador({ club, players, captainId, isCoach, msg, onCapt
             <tbody>
               {squad.map((p) => (
                 <tr key={p.id} className="border-t border-line">
-                  <td className="py-1.5"><span className="inline-flex items-center gap-2"><PixelPlayer appearance={p.appearance} size={26} shadow={false} /><b>{p.nickname}</b><span className="text-xs text-muted">{p.position} {p.overall}</span>{p.user_id && <span className="chip bg-grass/20 !py-0 text-[10px] text-grass">humano</span>}</span></td>
+                  <td className="py-1.5"><span className="inline-flex items-center gap-2"><PixelPlayer estilo="novo" cabeca appearance={p.appearance} size={26} shadow={false} /><b>{p.nickname}</b><span className="text-xs text-muted">{p.position} {p.overall}</span>{p.user_id && <span className="chip bg-grass/20 !py-0 text-[10px] text-grass">humano</span>}</span></td>
                   <td className="text-xs">
                     {roles.craque === p.id && <span className="mr-1 inline-flex items-center gap-0.5 text-gold"><Star size={12} /> craque</span>}
                     {captainId === p.id && <span className="mr-1 inline-flex items-center gap-0.5 text-gold"><Crown size={12} /> capitão</span>}

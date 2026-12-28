@@ -8,8 +8,9 @@ import { Target, Footprints, Send, CircleDot, Goal, ShieldHalf, Hand, Check, Dum
 import { useGame, homeKit, useLive } from "@/components/layout/GameProvider";
 import { Lance, type LanceResult } from "@/components/game/Lance";
 import { PixelPlayer } from "@/components/pixel/PixelPlayer";
-import { Scene, CtHeader, useWidth, at } from "@/components/ct/Scene";
+import { Scene, CtHeader, embaixo } from "@/components/ct/Scene";
 import { Bar, Toast } from "@/components/ui/bits";
+import { useTreinoTime } from "@/lib/game/treinoTime";
 import { TreinoPosicao } from "@/components/ct/TreinoPosicao";
 import { CAMPO_DRILLS, GYM_DRILLS, ALL_DRILLS, rollLance, type Drill } from "@/lib/game/lances";
 import { errMsg, supabase, clubCrestSrc } from "@/lib/supabase/client";
@@ -55,7 +56,6 @@ function TreinoFut7({ src, onDone, onClose }: { src: string; onDone: (r: LanceRe
 
 // aparelhos da academia: vêm da cena (mais aparelhos a cada nível)
 type Kind = StationKind;
-const ANIM: Record<Kind, string> = { esteira: "ct-run", bike: "ct-pedal", colchonete: "ct-stretch", supino: "ct-lift", halter: "ct-lift" };
 const KIND_LABEL: Record<Kind, string> = { esteira: "Esteira", bike: "Bicicleta", colchonete: "Alongamento", supino: "Supino", halter: "Halteres" };
 
 // Academia (sem ?tipo): força e alongamento. Campo do CT: ?tipo=campo (todos de bola) ou ?tipo=<treino> (uma área do campo).
@@ -70,7 +70,7 @@ function Treino() {
   const titulo = !campo ? "Academia" : tipo === "campo" ? "Treino no campo" : `Campo: ${tipo === "penaltis" ? "Faltas e pênaltis" : lista[0].label}`;
   const { me, club, kits, world, refresh, myRoles } = useGame();
   const live = useLive("treino", "jogadores");
-  const [w, setW] = useWidth();
+  useTreinoTime(me, club, kits);   // seu boneco, o elenco e os uniformes nos treinos de bola
   const [squad, setSquad] = useState<Player[]>([]);
   const [trained, setTrained] = useState<Record<string, number>>({});
   const [drill, setDrill] = useState<Drill | null>(null);
@@ -86,7 +86,6 @@ function Treino() {
   const { levels } = useFacilities(club?.id);
   const tod = useTod();
   const STATIONS = useMemo(() => academiaStations(levels.academia), [levels.academia]);
-  const drawScene = useMemo(() => drawAcademia({ lvl: levels.academia, colors: clubColors(club), tod, clubName: club?.short_name ?? "", crest: clubCrestSrc(club) }), [levels.academia, club, tod]);
   const limit = (world?.settings?.trainings_per_day ?? 3) + (levels.academia >= 3 ? 1 : 0) + (levels.academia >= 5 ? 1 : 0);
 
   const load = useCallback(async () => {
@@ -115,11 +114,13 @@ function Treino() {
     const others = squad.filter((p) => p.id !== me?.id && p.career !== "treinador").sort((a, b) => Number(!!b.user_id) - Number(!!a.user_id));
     return others.slice(0, STATIONS.length).map((p, i) => ({ p, s: STATIONS[i] }));
   }, [squad, me, STATIONS]);
+  const drawScene = useMemo(() => drawAcademia({ lvl: levels.academia, colors: clubColors(club), tod, clubName: club?.short_name ?? "", tag: club?.tag, crest: clubCrestSrc(club),
+    people: placed.map(({ p }) => ({ app: p.appearance, kit: homeKit(kits, p.position === "GOL" ? "goleiro" : "titular") ?? homeKit(kits), gk: p.position === "GOL" })),
+    me: me ? { app: me.appearance, kit: homeKit(kits, me.position === "GOL" ? "goleiro" : "titular") ?? homeKit(kits), gk: me.position === "GOL" } : null, treinando: !!drill }), [levels.academia, club, tod, placed, kits, me, drill]);
 
   if (!me) return null;
   const today = trained[me.id] ?? 0;
   const kit = homeKit(kits, me.position === "GOL" ? "goleiro" : "titular") ?? homeKit(kits);
-  const sprite = Math.max(20, Math.round(w * 0.045));
   const xpNeed = xpToNext(me.level);
 
   const colors = clubColors(club);
@@ -149,32 +150,25 @@ function Treino() {
       <CtHeader title={titulo} sub={campo ? "Treino de bola no gramado do CT. Cada área do campo é um treino." : `Nível ${levels.academia} de 5. Aqui é força e alongamento; treino de bola é no campo.`} right={<span className="flex flex-wrap items-center gap-2"><span className="chip bg-panel2 text-chalk">Seus treinos hoje: {today}/{limit}</span>{me?.career !== "treinador" && <Link href="/jogo/ct/racha" className="chip bg-gold text-ink">Racha (FUT7)</Link>}</span>} />
       {!campo && (<>
 
-      <Scene draw={drawScene} alt={`Academia do CT, nível ${levels.academia}`} onWidth={setW}>
-        {placed.map(({ p, s }, i) => {
+      <Scene draw={drawScene} alt={`Academia do CT, nível ${levels.academia}`}>
+        {placed.map(({ p, s }) => {
           const done = trained[p.id] ?? 0;
           return (
-            <div key={p.id} className="ct-char text-center" style={at(s.x, s.y)} title={`${p.nickname} • ${KIND_LABEL[s.kind]}`}>
-              {p.user_id && done > 0 && (
-                <span className="absolute -top-[1cqw] left-1/2 flex -translate-x-1/2 items-center gap-0.5 whitespace-nowrap rounded bg-grass px-1 font-bold text-ink" style={{ fontSize: "clamp(8px,0.95cqw,11px)" }}>
-                  <Check size={10} /> treinou {done}x
-                </span>
-              )}
-              <div className={ANIM[s.kind]} style={{ animationDelay: `${(i % 4) * 0.13}s` }}>
-                <PixelPlayer appearance={p.appearance} kit={homeKit(kits, "titular")} size={sprite} shadow={s.kind !== "bike"} />
-              </div>
-              <span className={`mt-0.5 inline-block max-w-[80px] truncate rounded px-1 font-bold leading-tight ${p.user_id ? "bg-grass text-ink" : "bg-ink/75 text-chalk"}`} style={{ fontSize: "clamp(8px,0.95cqw,11px)" }}>{p.nickname}</span>
+            <div key={p.id} className="absolute text-center leading-none" style={embaixo(s.x, s.y)} title={`${p.nickname} • ${KIND_LABEL[s.kind]}`}>
+              <span className={`inline-flex max-w-[90px] items-center gap-0.5 truncate rounded px-1 font-bold leading-tight ${p.user_id ? "bg-grass text-ink" : "bg-ink/75 text-chalk"}`} style={{ fontSize: "clamp(8px,0.95cqw,11px)" }}>
+                {p.user_id && done > 0 && <span className="inline-flex shrink-0 items-center" title={`Treinou ${done}x hoje`}><Check size={10} />{done}x</span>}{p.nickname}
+              </span>
             </div>
           );
         })}
 
         {/* você: no meio da academia, esperando o treino */}
         <button type="button" onClick={() => drillsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
-          className="ct-char text-center" style={at(ACADEMIA_ME.x, ACADEMIA_ME.y, 50)} aria-label="Ir para os seus treinos">
+          className="absolute flex w-[10%] flex-col items-center" style={{ left: `${ACADEMIA_ME.x}%`, top: `${ACADEMIA_ME.y - 19}%`, height: "24%", transform: "translateX(-50%)", zIndex: 2000 }} aria-label="Ir para os seus treinos">
           <span className={`ct-pulse absolute -top-[1.6cqw] left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md border-2 border-ink px-[0.8cqw] py-[0.2cqw] font-pixel ${today >= limit ? "bg-panel2 text-chalk" : "bg-gold text-ink"}`} style={{ fontSize: "clamp(9px,1.2cqw,15px)" }}>
             {today >= limit ? "Descansando" : "Treinar!"}
           </span>
-          <div className={drill ? "ct-run" : "ct-idle"}><PixelPlayer appearance={me.appearance} kit={kit} goalkeeper={me.position === "GOL"} size={Math.round(sprite * 1.25)} shadow /></div>
-          <span className="mt-0.5 inline-block rounded bg-gold px-1 font-bold text-ink" style={{ fontSize: "clamp(8px,1cqw,12px)" }}>Você</span>
+          <span className="absolute bottom-0 inline-block rounded bg-gold px-1 font-bold leading-tight text-ink" style={{ fontSize: "clamp(8px,1cqw,12px)" }}>Você</span>
         </button>
       </Scene>
       </>)}
@@ -182,7 +176,7 @@ function Treino() {
 
       <div ref={drillsRef} className="grid scroll-mt-20 gap-4 lg:grid-cols-[280px_1fr]">
         <section className="panel flex flex-col items-center p-4 text-center">
-          <PixelPlayer appearance={me.appearance} kit={kit} goalkeeper={me.position === "GOL"} size={96} idle shadow />
+          <PixelPlayer estilo="novo" appearance={me.appearance} kit={kit} goalkeeper={me.position === "GOL"} size={76} idle shadow />
           <p className="font-pixel mt-1 text-xl">{me.nickname}</p>
           <p className="text-xs text-muted">{me.position} • nível {me.level} • overall {me.overall}</p>
           <div className="mt-3 w-full space-y-2 text-left">

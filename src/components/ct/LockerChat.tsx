@@ -84,7 +84,7 @@ export function LockerChat() {
           const quoted = m.reply_to ? byId[m.reply_to] : null;
           return (
             <div key={m.id} className={`flex items-end gap-2 ${mine ? "flex-row-reverse" : ""}`}>
-              {!mine && <div className="shrink-0"><PixelPlayer appearance={author?.appearance} kit={kit} size={26} shadow={false} /></div>}
+              {!mine && <div className="shrink-0"><PixelPlayer estilo="novo" cabeca appearance={author?.appearance} kit={kit} size={26} shadow={false} /></div>}
               <div className={`group max-w-[78%] rounded-lg border-2 px-3 py-2 text-sm ${official ? "border-gold bg-gold/10" : mine ? "border-grass/50 bg-grass/20" : "border-line bg-panel"}`}>
                 {!mine && <p className="text-xs font-bold text-blue">{nameOf(m)}</p>}
                 {official && <p className="flex items-center gap-1 text-[11px] font-bold uppercase text-gold"><Megaphone size={11} /> Comunicado {m.kind === "treinador" ? "do treinador" : "da diretoria"}</p>}

@@ -11,7 +11,7 @@ import { Crest } from "@/components/club/Crest";
 import { KitShirt } from "@/components/club/KitShirt";
 import { PixelPlayer } from "@/components/pixel/PixelPlayer";
 import { PlayerFace } from "@/components/player/PlayerFace";
-import { Scene, Hotspot, CtHeader, useWidth, at } from "@/components/ct/Scene";
+import { Scene, Hotspot, CtHeader, useWidth, embaixo } from "@/components/ct/Scene";
 import { drawDiretoria } from "@/lib/pixel/ct";
 import { useFacilities, useTod, clubColors } from "@/lib/pixel/useClubScene";
 import { Empty, Ovr, Toast } from "@/components/ui/bits";
@@ -81,9 +81,9 @@ export default function Gestao() {
   }
 
   const pres = holderOf("presidente"), dir = holderOf("diretor"), captain = holderOf("capitao");
-  const sprite = Math.max(22, Math.round(w * 0.05));
   const kit = data.kits.find((k) => k.kind === "titular")?.design ?? null;
-  const drawScene = drawDiretoria({ lvl: levels.diretoria, colors: clubColors(club), trophies: trophyCount, tod, tag: club.tag, crest: clubCrestSrc(club) });
+  const drawScene = drawDiretoria({ lvl: levels.diretoria, colors: clubColors(club), trophies: trophyCount, tod, tag: club.tag, crest: clubCrestSrc(club),
+    pres: pres && { app: pres.appearance, kit }, dir: dir && { app: dir.appearance, kit }, coach: coach && { app: coach.appearance, outfit: "terno_preto" } });
 
   return (
     <div className="space-y-4">
@@ -92,23 +92,8 @@ export default function Gestao() {
 
       <Scene draw={drawScene} alt={`Sala da diretoria, nível ${levels.diretoria}`} onWidth={setW}>
         {/* presidente na cadeira, diretor perto do telão, técnico no quadro */}
-        {pres && (
-          <div className="ct-char pointer-events-none text-center" style={at(50, 50.5, -5)}>
-            <div className="ct-idle"><PixelPlayer appearance={pres.appearance} kit={kit} size={Math.round(sprite * 0.9)} shadow={false} /></div>
-          </div>
-        )}
-        {dir && (
-          <div className="ct-char pointer-events-none text-center" style={at(71, 66)}>
-            <div className="ct-idle"><PixelPlayer appearance={dir.appearance} kit={kit} size={sprite} shadow /></div>
-            <span className="rounded bg-ink/75 px-1 text-[10px] font-bold text-chalk">{dir.nickname}</span>
-          </div>
-        )}
-        {coach && (
-          <div className="ct-char pointer-events-none text-center" style={at(14.5, 66)}>
-            <div className="ct-idle" style={{ animationDelay: ".5s" }}><PixelPlayer appearance={coach.appearance} size={sprite} shadow /></div>
-            <span className="rounded bg-ink/75 px-1 text-[10px] font-bold text-chalk">Téc. {coach.name.split(" ")[0]}</span>
-          </div>
-        )}
+        {dir && <span className="pointer-events-none absolute rounded bg-ink/75 px-1 text-[10px] font-bold text-chalk" style={embaixo(70.9, 68.9)}>{dir.nickname}</span>}
+        {coach && <span className="pointer-events-none absolute whitespace-nowrap rounded bg-ink/75 px-1 text-[10px] font-bold text-chalk" style={embaixo(16.3, 71.1)}>Téc. {coach.name.split(" ")[0]}</span>}
         {SPOTS.map((s) => {
           const Icon = s.icon;
           return <Hotspot key={s.id} box={s.box} label={s.label} pin={s.pin ?? "top"} icon={<Icon size={13} className="shrink-0" />}
@@ -138,7 +123,7 @@ export default function Gestao() {
             <ul className="space-y-2">
               {reqs.map((r) => (
                 <li key={r.id} className="flex items-center gap-3 rounded-md border-2 border-line bg-bg2 p-3">
-                  <PixelPlayer appearance={r.players.appearance} size={34} shadow={false} />
+                  <PixelPlayer estilo="novo" appearance={r.players.appearance} size={26} shadow={false} />
                   <div className="min-w-0 flex-1">
                     <p className="font-semibold">{r.players.nickname} <span className="text-xs text-muted">{r.players.position}</span></p>
                     <p className="text-xs text-muted">Nível {r.players.level} • {new Date(r.created_at).toLocaleDateString("pt-BR")}{r.message ? ` • “${r.message}”` : ""}</p>

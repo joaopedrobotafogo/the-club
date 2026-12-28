@@ -4,7 +4,7 @@ import { HeartPulse } from "lucide-react";
 import { useGame, homeKit, useLive } from "@/components/layout/GameProvider";
 import { Scene, CtHeader } from "@/components/ct/Scene";
 import { Bar, Empty, Toast } from "@/components/ui/bits";
-import { errMsg, supabase } from "@/lib/supabase/client";
+import { clubCrestSrc, errMsg, supabase } from "@/lib/supabase/client";
 import { drawAlaMedica } from "@/lib/pixel/ct";
 import { useFacilities, clubColors } from "@/lib/pixel/useClubScene";
 import type { Player } from "@/lib/game/types";
@@ -32,9 +32,10 @@ export default function AlaMedica() {
   useEffect(() => { void Promise.resolve().then(load); }, [load]);
 
   const draw = useMemo(() => drawAlaMedica({
-    lvl, colors: clubColors(club), doctor: { skin: 1, hair: "careca", beard: "cheia" },
+    lvl, colors: clubColors(club), tag: club?.tag, crest: clubCrestSrc(club),
+    outros: hurt.filter((p) => p.id !== me?.id).map((p) => ({ app: p.appearance, kit: homeKit(kits) })), doctor: { skin: 1, hair: "careca", beard: "cheia" },
     me: me ? { app: me.appearance, kit: homeKit(kits), lying: injured || !done } : null,
-  }), [lvl, club, me, kits, injured, done]);
+  }), [lvl, club, me, kits, injured, done, hurt]);
 
   if (!me) return null;
   if (!club) return <Empty>Entre em um clube para usar a ala médica.</Empty>;

@@ -1,12 +1,12 @@
 "use client";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ClipboardList, MessagesSquare, RotateCcw, Save, Lock, Crown } from "lucide-react";
 import { useGame, useLive } from "@/components/layout/GameProvider";
 import { useClub } from "@/components/club/ClubView";
 import { KitShirt } from "@/components/club/KitShirt";
 import { Crest } from "@/components/club/Crest";
 import { PixelPlayer } from "@/components/pixel/PixelPlayer";
-import { Scene, CtHeader, useWidth, at } from "@/components/ct/Scene";
+import { Scene, CtHeader, useWidth, embaixo } from "@/components/ct/Scene";
 import { LockerChat } from "@/components/ct/LockerChat";
 import { HomeAway } from "@/components/game/MatchLine";
 import { Empty, Ovr, Toast } from "@/components/ui/bits";
@@ -64,7 +64,6 @@ export default function Vestiario() {
   const players = useMemo(() => (data?.players ?? []).filter((p) => p.career !== "treinador"), [data]);
   const { levels } = useFacilities(club?.id);
   const lockerBoxes = useMemo(() => lockerLayout(levels.vestiario), [levels.vestiario]);
-  const drawScene = useMemo(() => drawVestiario({ lvl: levels.vestiario, colors: clubColors(club), tag: club?.tag ?? "", crest: clubCrestSrc(club) }), [levels.vestiario, club]);
   const byId = useMemo(() => Object.fromEntries(players.map((p) => [p.id, p])), [players]);
   // ordem dos armários: número da camisa
   const lockers = useMemo(() => [...players].sort((a, b) => (a.shirt_number ?? 99) - (b.shirt_number ?? 99)).slice(0, lockerBoxes.length), [players, lockerBoxes]);
@@ -73,12 +72,13 @@ export default function Vestiario() {
     const others = players.filter((p) => p.id !== me?.id);
     return (mine ? [mine, ...others] : others).slice(0, SPOTS.length);
   }, [players, me]);
+  const drawScene = useMemo(() => drawVestiario({ lvl: levels.vestiario, colors: clubColors(club), tag: club?.tag ?? "", crest: clubCrestSrc(club),
+    people: scene.map((p, i) => ({ app: p.appearance, kit: kitFor(data?.kits ?? [], p), gk: p.position === "GOL", num: p.shirt_number ?? undefined, ...SPOTS[i] })) }), [levels.vestiario, club, scene, data]);
 
   if (!me) return null;
   if (!club) return <Empty>Entre em um clube para acessar o vestiário.</Empty>;
   const kits = data?.kits ?? [];
   void (null as unknown as Act);
-  const sprite = Math.max(22, Math.round(w * 0.05));
   const shirt = Math.max(14, Math.round(w * 0.029));
   const coach = data?.coach;
 
@@ -92,8 +92,8 @@ export default function Vestiario() {
           const k = kitFor(kits, p);
           return (
             <div key={p.id} title={`${p.nickname} • ${p.shirt_number ?? "-"}`}
-              className={`group absolute grid -translate-x-1/2 place-items-center rounded-sm bg-gradient-to-b from-[#24395c] to-[#162640] ${p.id === me.id ? "ring-2 ring-gold" : ""}`}
-              style={{ left: `${((lockerBoxes[i].x + lockerBoxes[i].w / 2) / SW) * 100}%`, top: `${((lockerBoxes[i].y + 6) / SH) * 100}%`, width: `${(lockerBoxes[i].w / SW) * 100 * 0.85}%`, height: `${(18 / SH) * 100}%` }}>
+              className={`group absolute grid -translate-x-1/2 place-items-center rounded-sm ${p.id === me.id ? "ring-2 ring-gold" : ""}`}
+              style={{ left: `${((lockerBoxes[i].x + lockerBoxes[i].w / 2) / SW) * 100}%`, top: `${((lockerBoxes[i].y + 9) / SH) * 100}%`, width: `${(lockerBoxes[i].w / SW) * 100 * 0.85}%`, height: `${(18 / SH) * 100}%` }}>
               {k && <KitShirt kit={k} number={p.shirt_number ?? ""} size={shirt} />}
               <span className="pointer-events-none absolute -bottom-1 left-1/2 z-50 hidden -translate-x-1/2 translate-y-full whitespace-nowrap rounded bg-ink px-1.5 py-0.5 text-[10px] font-bold text-chalk group-hover:block">{p.nickname}</span>
             </div>
@@ -102,22 +102,14 @@ export default function Vestiario() {
 
         {/* elenco no vestiário */}
         {scene.map((p, i) => {
-          const s = SPOTS[i]; const k = kitFor(kits, p); const isMe = p.id === me.id;
-          const anim = s.act === "alonga" ? "ct-stretch" : s.act === "bola" ? "ct-idle" : s.act === "sentado" || s.act === "fone" || s.act === "celular" ? "ct-idle" : "ct-idle";
+          const s = SPOTS[i], isMe = p.id === me.id;
           return (
-            <div key={p.id} className="ct-char text-center" style={at(s.x, s.y)}>
-              {s.act === "conversa" && <span className="ct-bubble absolute -top-[1.2cqw] left-1/2 whitespace-nowrap rounded-md border border-ink bg-white px-1.5 py-0.5 font-bold text-ink" style={{ fontSize: "clamp(8px,1cqw,12px)", animationDelay: `${i * 0.7}s` }}>{CHAT[(i * 3) % CHAT.length]}</span>}
-              {(s.act === "fone" || s.act === "celular" || s.act === "agua" || s.act === "quadro") && (
-                <span className="absolute -top-[0.4cqw] left-1/2 -translate-x-1/2" style={{ fontSize: "clamp(9px,1.3cqw,16px)" }}>{{ fone: "♪", celular: "▯", agua: "≈", quadro: "✎" }[s.act as "fone"]}</span>
-              )}
-              <div className={anim} style={{ animationDelay: `${(i % 5) * 0.3}s` }}>
-                <PixelPlayer appearance={p.appearance} kit={k} goalkeeper={p.position === "GOL"} size={sprite} shadow />
-              </div>
-              {s.act === "bola" && <span className="ct-juggle absolute bottom-[8%] left-1/2 block rounded-full border border-ink bg-white" style={{ width: sprite * 0.18, height: sprite * 0.18 }} />}
-              {(w >= 560 || isMe || p.user_id) && <span className={`mt-0.5 inline-block max-w-[90px] truncate rounded px-1 font-bold leading-tight ${isMe ? "bg-gold text-ink" : p.user_id ? "bg-grass text-ink" : "bg-ink/75 text-chalk"}`} style={{ fontSize: "clamp(8px,1cqw,12px)" }}>
+            <Fragment key={p.id}>
+              {s.act === "conversa" && <span className="ct-bubble absolute whitespace-nowrap rounded-md border border-ink bg-white px-1.5 py-0.5 font-bold text-ink" style={{ left: `${s.x}%`, top: `${s.y - 24}%`, zIndex: 1500, fontSize: "clamp(8px,1cqw,12px)", animationDelay: `${i * 0.7}s` }}>{CHAT[(i * 3) % CHAT.length]}</span>}
+              {(w >= 560 || isMe || p.user_id) && <span className={`absolute inline-block max-w-[9%] truncate rounded px-1 font-bold leading-tight ${isMe ? "bg-gold text-ink" : p.user_id ? "bg-grass text-ink" : "bg-ink/75 text-chalk"}`} style={{ ...embaixo(s.x, s.y), fontSize: "clamp(8px,0.95cqw,12px)" }}>
                 {isMe ? "Você" : p.nickname}
               </span>}
-            </div>
+            </Fragment>
           );
         })}
       </Scene>
@@ -320,7 +312,7 @@ function LineupBoard({ view, byId, players, kits, meId, next, coachName, coachIs
                 title={p ? (perda ? `${p.nickname} é ${NOME_POS[p.position] ?? p.position}: de ${NOME_POS[pos] ?? pos} perde ${perda} de overall` : `${p.nickname} na posição dele`) : undefined}
                 className={`absolute flex w-[22%] -translate-x-1/2 -translate-y-1/2 flex-col items-center rounded-md p-0.5 ${edit ? (slot ? "cursor-grab active:cursor-grabbing hover:bg-white/15" : "cursor-pointer hover:bg-white/15") : "cursor-default"} ${sel === slot ? "bg-gold/30 ring-2 ring-gold" : ""}`}
                 style={{ left: `${x * 100}%`, top: `${y * 100}%`, zIndex: sel === slot ? 5 : 1 }}>
-                {p ? <PixelPlayer appearance={p.appearance} kit={kitFor(kits, p)} goalkeeper={slot === 0} size={44} shadow /> : <span className="grid h-11 w-11 place-items-center rounded-full border-2 border-dashed border-white/60 text-white/70">+</span>}
+                {p ? <PixelPlayer estilo="novo" appearance={p.appearance} kit={kitFor(kits, p)} goalkeeper={slot === 0} size={34} shadow /> : <span className="grid h-11 w-11 place-items-center rounded-full border-2 border-dashed border-white/60 text-white/70">+</span>}
                 <span className={`-mt-1 max-w-full truncate rounded px-1 text-[10px] font-bold leading-tight ${p?.id === meId ? "bg-white text-ink ring-1 ring-ink" : p?.user_id ? "bg-grass text-ink" : "bg-ink/80 text-chalk"}`}>{p?.nickname ?? "vazio"}</span>
                 {p && <span className={`rounded px-1 text-[10px] font-bold ${cor === "vermelho" ? "bg-red text-white" : cor === "amarelo" ? "bg-gold text-ink" : "text-white/90"}`}>{pos} {p.overall - perda}</span>}
               </button>
@@ -339,7 +331,7 @@ function LineupBoard({ view, byId, players, kits, meId, next, coachName, coachIs
             {cur.bench.length === 0 && <span className="text-sm text-muted">Nenhum</span>}
             {cur.bench.map((id) => byId[id] && (
               <span key={id} className="flex items-center gap-1 rounded-md border-2 border-line bg-bg2 px-2 py-1 text-xs">
-                <PixelPlayer appearance={byId[id].appearance} kit={kitFor(kits, byId[id])} size={22} shadow={false} /> {byId[id].nickname} <b className="text-muted">{byId[id].position}</b>
+                <PixelPlayer estilo="novo" cabeca appearance={byId[id].appearance} kit={kitFor(kits, byId[id])} size={22} shadow={false} /> {byId[id].nickname} <b className="text-muted">{byId[id].position}</b>
               </span>
             ))}
           </div>
@@ -411,7 +403,7 @@ function SquadList({ players, kits, st, bench, meId, onPick, onBench }: {
         return (
           <li key={p.id} className={`flex items-center gap-2 rounded-md border-2 px-2 py-1 ${onPick ? "cursor-pointer hover:border-gold" : ""} ${role === "Titular" ? "border-grass/40 bg-grass/10" : role === "Reserva" ? "border-blue/40 bg-blue/10" : "border-line bg-bg2"}`}
             onClick={() => onPick && !injured && !suspenso && onPick(p.id)}>
-            <PixelPlayer appearance={p.appearance} kit={kitFor(kits, p)} goalkeeper={p.position === "GOL"} size={28} shadow={false} />
+            <PixelPlayer estilo="novo" cabeca appearance={p.appearance} kit={kitFor(kits, p)} goalkeeper={p.position === "GOL"} size={28} shadow={false} />
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-semibold">{p.nickname} {p.id === meId && <span className="text-gold">(você)</span>} {p.user_id && p.id !== meId && <span className="text-grass">•</span>}</p>
               <p className="text-[11px] text-muted">{p.position}{p.learned_positions?.length ? <span className="text-blue"> (+{p.learned_positions.join(", ")})</span> : null} • condição {p.condition}% {injured ? "• lesionado" : ""}{suspenso ? <b className="text-red"> • suspenso</b> : p.yellow_acc ? <span className="text-gold"> • {p.yellow_acc} amarelo{p.yellow_acc > 1 ? "s" : ""}</span> : null}</p>

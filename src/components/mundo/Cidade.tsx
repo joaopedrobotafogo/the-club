@@ -20,6 +20,7 @@ import { brl } from "@/lib/game/attributes";
 import { gameDateLabel } from "@/lib/game/match";
 import { drawPraia } from "@/lib/pixel/vida";
 import { DEFAULT_OUTFIT } from "@/lib/game/pixel";
+import { useTreinoTime } from "@/lib/game/treinoTime";
 import { homeKit } from "@/components/layout/GameProvider";
 
 type Slot = { action: string; data: { msgs?: string[]; place?: string; points?: number; seen?: boolean } } | null;
@@ -66,6 +67,7 @@ export function Cidade({ inicio }: { inicio?: "ct" }) {
   const fecharTrofeus = useCallback(() => { setTrofeus(false); frame.current?.focus(); }, []);
   const router = useRouter();
   const live = useLive("jogadores", "dia");
+  useTreinoTime(me, club, kits);   // treino de finalização do CT da cidade
   const [jogo, setJogo] = useState<string | null>(null);   // partida aberta por cima da cidade, na mesma tela cheia
   const frame = useRef<HTMLIFrameElement>(null);
   const [st, setSt] = useState<MundoStatus | null>(null);
