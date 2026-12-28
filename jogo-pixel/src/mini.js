@@ -25,6 +25,7 @@ function kvOpen(o = {}) {
   if (MG) for (const p of P) if (!p.gk && p !== tk && !kv.wall.includes(p)) put(p, 0, p.team ? 26 : -26);       // fora da linha do chute
   // na partida: ninguém na frente da câmera nem tapando o gol, igual ao minigame
   if (!MG) { let i = 0; for (const p of P) { if (p.gk || p === tk || kv.wall.includes(p)) continue; const u = (p.x - b.x) * Math.cos(a) + (p.z - b.z) * Math.sin(a), l = (p.x - b.x) * rt[0] + (p.z - b.z) * rt[1], s = Math.abs(l) > .5 ? sgn(l) : i & 1 ? 1 : -1, w = u < 2 ? 8.5 + (i % 3) * 1.4 : 5.5 + (i % 3); if (u > -16 && u < D + 2 && Math.abs(l) < w) { let z = p.z + rt[1] * (s * w - l), x = p.x + rt[0] * (s * w - l); if (Math.abs(z) > HZ - 1) { z = p.z + rt[1] * (-s * w - l); x = p.x + rt[0] * (-s * w - l); } put(p, clamp(x, -HX + 1, HX - 1), clamp(z, -HZ + 1, HZ - 1)); } i++; } }
+  if (!pen) linhaFalta();
   put(gk, gx - d * (pen ? .15 : .7), pen || !nw ? clamp(b.z * .06, -1, 1) : -side * .75); gk.yaw = Math.atan2(b.z - gk.z, b.x - gk.x);
   kv.gk = gk; b.owner = tk; b.last = tk; M.state = 'set'; M.t = 0; M.charge = -1; M.pend = null; M.buf = null; const ia = !MG && !HU && t === 1 && !kv.keep; if (!HU && !ia) M.ctrl = kv.keep ? gk : tk;      // ia = a máquina bate e a máquina defende: cada um segue no seu jogador
   if (!HU && !ia && t === 1) kv.keep = true;
@@ -77,7 +78,7 @@ function kvSet(dt) {
 }
 function kvStrike() {
   const kv = M.kv, g = kv.tg, tk = M.taker, gk = kv.gk; tk.vx *= .35; tk.vz *= .35; M.stats[tk.team].sh++; ball.y = .02; ball.kt = 0;
-  kick(tk, g.v[0], g.v[1], g.v[2], { kind: 'shot', s: g.s, top: g.top, anim: 'kick', noOff: 1 }); tk.at = ANIM_T.kick * .3; tk.yaw = kv.a;
+  kick(tk, g.v[0], g.v[1], g.v[2], { kind: 'shot', s: g.s, top: g.top, anim: 'kick', noOff: kv.pen }); tk.at = ANIM_T.kick * .3; tk.yaw = kv.a;
   ball.curl = !!g.curl; ball.hot = g.V > 26 ? 1 : 0; M.recv = null; kv.shot = DT; kv.run = null; kv.x0 = ball.x; kv.z0 = ball.z;
   M.shot = { p: tk, team: tk.team, t: 0, x0: ball.x, z0: ball.z, react: kv.wall.length ? rnd(...[[.42, .6], [.34, .5], [.27, .4]][CFG.level]) : .3, pen: 0, mis: gauss() * [1.15, .85, .65][CFG.level], miy: gauss() * [.6, .45, .35][CFG.level] };       // a barreira tapa a visão do goleiro
   for (const p of kv.wall) { p.kcd = 2.5; p.stun = 0; p.jt = rnd(.02, .14); }
