@@ -10,6 +10,7 @@ import { Lance, type LanceResult } from "@/components/game/Lance";
 import { PixelPlayer } from "@/components/pixel/PixelPlayer";
 import { Scene, CtHeader, embaixo } from "@/components/ct/Scene";
 import { Bar, Toast } from "@/components/ui/bits";
+import { useTreinoTime } from "@/lib/game/treinoTime";
 import { TreinoPosicao } from "@/components/ct/TreinoPosicao";
 import { CAMPO_DRILLS, GYM_DRILLS, ALL_DRILLS, rollLance, type Drill } from "@/lib/game/lances";
 import { errMsg, supabase, clubCrestSrc } from "@/lib/supabase/client";
@@ -69,6 +70,7 @@ function Treino() {
   const titulo = !campo ? "Academia" : tipo === "campo" ? "Treino no campo" : `Campo: ${tipo === "penaltis" ? "Faltas e pênaltis" : lista[0].label}`;
   const { me, club, kits, world, refresh, myRoles } = useGame();
   const live = useLive("treino", "jogadores");
+  useTreinoTime(me, club, kits);   // seu boneco, o elenco e os uniformes nos treinos de bola
   const [squad, setSquad] = useState<Player[]>([]);
   const [trained, setTrained] = useState<Record<string, number>>({});
   const [drill, setDrill] = useState<Drill | null>(null);
