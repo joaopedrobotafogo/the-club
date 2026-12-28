@@ -46,8 +46,11 @@ const CAL: Calendar = {
   date: "2027-01-13", dow: 3, season_status: "andamento", season_year: 2027, round_today: 0, live: 0, my_live: null,
   next: { id: "m3", round: 0, date: "2027-01-14", days: 1, status: "agendada", at: MATCHES[3].scheduled_at!, stage: "r32", leg: 2,
           comp: "Copa do Brasil", kind: "copa", opp: "cru", is_home: true },
-  next_round_date: "2027-01-14", can_run: true,
+  next_round_date: "2027-01-14", can_run: true, gala: { date: "2027-02-01", days: 19, ano: 2027, pronta: false },
 };
+// a temporada acabou: faltam 2 dias pra premiação, e o próprio dia
+const FIM: Calendar = { ...CAL, date: "2027-01-30", dow: 6, season_status: "pre", next: null, next_round_date: null, gala: { date: "2027-02-01", days: 2, ano: 2027, pronta: true } };
+const DIA: Calendar = { ...FIM, date: "2027-02-01", dow: 1, gala: { ...FIM.gala!, days: 0 } };
 
 export default function PreviaCalendario() {
   const demo = { cal: CAL, opp: CLUBS.cru, matches: MATCHES, clubs: CLUBS, clubId: "me" };
@@ -55,7 +58,12 @@ export default function PreviaCalendario() {
     <main className="mx-auto max-w-5xl space-y-4 p-3">
       <div className="panel flex justify-end p-3"><GameCalendar demo={demo} /></div>
       <div className="panel p-3"><GameCalendar compact demo={demo} /></div>
-      <section className="panel p-4"><MatchCalendar matches={MATCHES} clubs={CLUBS} clubId="me" today="2027-01-13" /></section>
+      <section className="panel p-4"><MatchCalendar matches={MATCHES} clubs={CLUBS} clubId="me" today="2027-01-13" gala={CAL.gala} /></section>
+      <h2 className="title-caps text-lg">Fim da temporada: premiação em 2 dias, e no dia</h2>
+      <div className="panel flex justify-end p-3"><GameCalendar demo={{ ...demo, cal: FIM }} /></div>
+      <div className="panel p-3"><GameCalendar compact demo={{ ...demo, cal: FIM }} /></div>
+      <div className="panel flex justify-end p-3"><GameCalendar demo={{ ...demo, cal: DIA }} /></div>
+      <section className="panel p-4"><MatchCalendar matches={[]} clubs={CLUBS} clubId="me" today="2027-02-01" gala={DIA.gala} /></section>
     </main>
   );
 }

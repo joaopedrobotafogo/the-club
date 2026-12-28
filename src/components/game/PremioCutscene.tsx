@@ -1,6 +1,8 @@
 "use client";
-// Noite de gala: os 3 indicados a melhor jogador do campeonato e a letra de ouro da série. Aparece uma vez por campeonato.
+// Noite de gala: os 3 indicados a melhor jogador do campeonato e a letra de ouro da série. Aparece uma vez por campeonato,
+// no dia da cerimônia (awards.gala): 2 dias depois do último jogo da temporada.
 import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { FastForward, RotateCcw, Trophy } from "lucide-react";
 import { useGame, useLive } from "@/components/layout/GameProvider";
 import { PixelCanvas } from "@/components/pixel/PixelCanvas";
@@ -49,12 +51,13 @@ type Linha = {
   players: { appearance: Appearance | null; wardrobe: Record<string, string> | null } | null;
   clubs: { short_name: string; colors: { primary: string } | null } | null;
 };
-const RECENTE = 14 * 864e5;   // só mostra premiação das últimas 2 semanas (quem ficou fora não perde)
+const RECENTE = 45;   // dias do jogo: quem ficou fora no dia da cerimônia ainda vê, mas não as de temporadas passadas
 
-async function buscarPremio(worldId: string, meId: string, clubId: string | null, vistos: string[]): Promise<Premio | null> {
+async function buscarPremio(worldId: string, meId: string, clubId: string | null, hoje: string, vistos: string[]): Promise<Premio | null> {
   const sb = supabase();
+  const desde = new Date(Date.parse(hoje + "T12:00:00Z") - RECENTE * 864e5).toISOString().slice(0, 10);
   const { data } = await sb.from("awards").select("competition_id,player_id,club_id,place,dados,players(appearance,wardrobe),clubs(short_name,colors)")
-    .eq("world_id", worldId).eq("kind", "melhor_liga").gte("created_at", new Date(Date.now() - RECENTE).toISOString()).order("created_at", { ascending: false }).order("place").limit(24);
+    .eq("world_id", worldId).eq("kind", "melhor_liga").lte("gala", hoje).gte("gala", desde).order("gala", { ascending: false }).order("place").limit(24);
   const linhas = ((data ?? []) as unknown as Linha[]).filter((l) => !vistos.includes(l.competition_id));
   if (!linhas.length) return null;
   // a do campeonato em que fui indicado ou que o meu clube disputou
@@ -75,20 +78,22 @@ async function buscarPremio(worldId: string, meId: string, clubId: string | null
   };
 }
 
-/** espera a cena de campeão (se tiver) e mostra a premiação do campeonato que acabou */
+/** no dia da cerimônia, espera a cena de campeão (se tiver) e mostra a premiação do meu campeonato */
 export function PremioWatcher({ espera }: { espera: boolean }) {
   const { me, club, world, season } = useGame();
   const live = useLive("mundo");
   const [premio, setPremio] = useState<Premio | null>(null);
-  const meId = me?.id, clubId = club?.id ?? null, worldId = world?.id, seasonId = season?.id;
+  const meId = me?.id, clubId = club?.id ?? null, worldId = world?.id, seasonId = season?.id, hoje = world?.game_date;
   const key = meId ? `premios_vistos_${meId}` : null;
   const lidos = (k: string): string[] => { try { return JSON.parse(localStorage.getItem(k) ?? "[]"); } catch { return []; } };
   useEffect(() => {
-    if (!key || !meId || !worldId) return;
+    if (!key || !meId || !worldId || !hoje) return;
     let vivo = true;
-    void buscarPremio(worldId, meId, clubId, lidos(key)).then((p) => { if (vivo && p) setPremio((a) => (a?.comp === p.comp ? a : p)); });
+    void buscarPremio(worldId, meId, clubId, hoje, lidos(key)).then((p) => { if (vivo && p) setPremio((a) => (a?.comp === p.comp ? a : p)); });
     return () => { vivo = false; };
-  }, [key, meId, clubId, worldId, seasonId, live]);
+  }, [key, meId, clubId, worldId, seasonId, hoje, live]);
   if (!premio || espera || !key) return null;
-  return <PremioCutscene key={premio.comp} premio={premio} onClose={() => { localStorage.setItem(key, JSON.stringify([...lidos(key), premio.comp].slice(-20))); setPremio(null); }} />;
+  // com a cidade em tela cheia, só aparece o que está dentro dela
+  const cheio = document.fullscreenElement;
+  return createPortal(<PremioCutscene key={premio.comp} premio={premio} onClose={() => { localStorage.setItem(key, JSON.stringify([...lidos(key), premio.comp].slice(-20))); setPremio(null); }} />, cheio && cheio !== document.documentElement ? cheio : document.body);
 }

@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
-import { CalendarDays, ChevronRight, ClipboardList, FastForward, Play, Radio, X } from "lucide-react";
+import { CalendarDays, ChevronRight, ClipboardList, FastForward, Play, Radio, Trophy, X } from "lucide-react";
 import { useGameMaybe, useLive } from "@/components/layout/GameProvider";
 import { Toast } from "@/components/ui/bits";
 import { Crest } from "@/components/club/Crest";
@@ -14,7 +14,7 @@ import { MatchCalendar } from "@/components/game/MatchCalendar";
 import { DIA_DE_JOGO, puxarPraSala, useVotacao, type Voto } from "@/components/game/useVotacao";
 import { errMsg, supabase } from "@/lib/supabase/client";
 import { abaEscondida, buscarCalendario } from "@/lib/game/leveBanco";
-import { compStyle, gameDateLabel, loadClubs, MATCH_COLS, STAGE_NAME, type ClubLite, type MatchRow } from "@/lib/game/match";
+import { compStyle, gameDateLabel, loadClubs, MATCH_COLS, STAGE_NAME, type ClubLite, type Gala, type MatchRow } from "@/lib/game/match";
 
 export type Calendar = {
   date: string; dow: number; season_status: string; season_year: number;
@@ -24,6 +24,8 @@ export type Calendar = {
     comp?: string | null; kind?: string | null; opp?: string; is_home?: boolean;
   } | null;
   next_round_date: string | null;
+  /** melhor do campeonato: dia da cerimônia */
+  gala?: Gala | null;
   /** só o técnico (se o save tiver um de verdade) passa os dias e começa a rodada */
   can_run?: boolean; coaches?: string[]; my_lobby?: boolean;
 };
@@ -89,7 +91,7 @@ export function GameCalendar({ compact = false, demo }: { compact?: boolean; /**
     } else {
       const today = c.round_today > 0;
       const sims = c.simulated ? ` ${c.simulated} jogo(s) dos outros clubes aconteceram no caminho.` : "";
-      setToast({ t: "ok", m: `${c.passed === 1 ? "Passou 1 dia" : `Passaram ${c.passed} dias`}. ${today ? "Hoje é dia de jogo!" : `Hoje: ${gameDateLabel(c.date)}.`}${sims}${c.parcial ? " Parou no meio porque tinha muito jogo: passe de novo pra continuar." : ""}` });
+      setToast({ t: "ok", m: `${c.passed === 1 ? "Passou 1 dia" : `Passaram ${c.passed} dias`}. ${today ? "Hoje é dia de jogo!" : c.gala?.days === 0 ? "Hoje é a premiação do melhor do campeonato!" : `Hoje: ${gameDateLabel(c.date)}.`}${sims}${c.parcial ? " Parou no meio porque tinha muito jogo: passe de novo pra continuar." : ""}` });
       await refresh();
     }
   }
@@ -109,6 +111,9 @@ export function GameCalendar({ compact = false, demo }: { compact?: boolean; /**
   const coachTxt = cal.coaches?.length ? cal.coaches.join(" ou ") : "o técnico";
   const nx = cal.next;
   const cs = nx ? compStyle({ name: nx.comp, short: nx.comp, kind: nx.kind }) : null;
+  // a temporada acabou (sem jogo pela frente): o próximo compromisso é a premiação
+  const gala = !nx && cal.gala?.pronta ? cal.gala : null;
+  const irGala = !!gala && gala.days > 0;
   const when = nx ? (nx.days <= 0 ? "hoje" : nx.days === 1 ? "amanhã" : `em ${nx.days} dias`) : "";
 
   const page = (
@@ -137,6 +142,17 @@ export function GameCalendar({ compact = false, demo }: { compact?: boolean; /**
               </p>
             </div>
           </>
+        ) : gala ? (
+          <>
+            <Trophy size={22} className="shrink-0 text-gold" />
+            <div className="min-w-0 flex-1 leading-tight">
+              <p className="truncate text-[11px] font-bold text-gold">Premiação {gala.ano}</p>
+              <p className="truncate text-[13px] font-semibold">{compact ? "Melhor do ano" : "Melhor do campeonato"}</p>
+              <p className={`truncate text-[11px] ${gala.days <= 0 ? "font-bold text-gold" : "text-muted"}`}>
+                {gala.days <= 0 ? "É hoje!" : `${compact ? "" : `${gameDateLabel(gala.date)} • `}${gala.days === 1 ? "amanhã" : `em ${gala.days} dias`}`}
+              </p>
+            </div>
+          </>
         ) : (
           <div className="min-w-0 leading-tight">
             <p className="text-[13px] font-semibold capitalize">{DOW[cal.dow]}</p>
@@ -156,8 +172,8 @@ export function GameCalendar({ compact = false, demo }: { compact?: boolean; /**
       <span className="text-[11px] leading-tight text-muted">{v.online < 2 ? <>Só você<br />online</> : <>Passar o dia<br />{v.votos}/{v.online} votos</>}</span>
       {([1, DIA_DE_JOGO] as const).map((n) => (
         <button key={n} disabled={busy || v.online < 2} aria-pressed={v.meu === n} onClick={() => voto(v.meu === n ? 0 : n)}
-          className={`btn !min-h-9 !px-2 text-xs ${v.meu === n ? "btn-gold" : "btn-ghost"}`} aria-label={n === 1 ? "Votar pra passar 1 dia" : "Votar pra ir direto pro próximo jogo"}>
-          {n === 1 ? <><ChevronRight size={15} />{compact ? "1" : "1 dia"}</> : <><FastForward size={15} />Jogar</>}
+          className={`btn !min-h-9 !px-2 text-xs ${v.meu === n ? "btn-gold" : "btn-ghost"}`} aria-label={n === 1 ? "Votar pra passar 1 dia" : irGala ? "Votar pra ir direto pra premiação" : "Votar pra ir direto pro próximo jogo"}>
+          {n === 1 ? <><ChevronRight size={15} />{compact ? "1" : "1 dia"}</> : <><FastForward size={15} />{irGala ? (compact ? "Gala" : "Premiação") : "Jogar"}</>}
         </button>
       ))}
     </div>
@@ -179,9 +195,9 @@ export function GameCalendar({ compact = false, demo }: { compact?: boolean; /**
   ) : (
     <div className="flex shrink-0 gap-1.5">
       <button disabled={busy} onClick={() => run("advance_days", { p_days: 1 })} className="btn btn-ghost !min-h-9 !px-2 text-xs" title="Passar 1 dia" aria-label="Passar 1 dia"><ChevronRight size={15} />{compact ? "1" : " 1 dia"}</button>
-      <button disabled={busy || !nx} onClick={() => run("advance_days", { p_days: DIA_DE_JOGO })} className="btn btn-green !min-h-9 !px-2 text-xs"
-        title={nx ? "Vai até o próximo jogo e já abre a sala (os jogos dos outros acontecem no caminho)" : "Você ainda não tem jogo marcado"}>
-        <FastForward size={15} />Jogar
+      <button disabled={busy || (!nx && !irGala)} onClick={() => run("advance_days", { p_days: DIA_DE_JOGO })} className="btn btn-green !min-h-9 !px-2 text-xs"
+        title={irGala ? "Vai até o dia da premiação do melhor do campeonato" : nx ? "Vai até o próximo jogo e já abre a sala (os jogos dos outros acontecem no caminho)" : "Você ainda não tem jogo marcado"}>
+        <FastForward size={15} />{irGala ? (compact ? "Gala" : "Premiação") : "Jogar"}
       </button>
     </div>
   );
@@ -192,14 +208,14 @@ export function GameCalendar({ compact = false, demo }: { compact?: boolean; /**
         {page}{nextBox}{actions}
       </div>
       {/* janelas vão direto no body: dentro da barra do topo (que tem desfoque) elas ficavam presas e cortadas */}
-      {open && createPortal(<CalendarModal onClose={() => setOpen(false)} clubId={demo?.clubId ?? club?.id ?? null} seasonId={season?.id ?? null} today={cal.date} demo={demo} />, document.body)}
+      {open && createPortal(<CalendarModal onClose={() => setOpen(false)} clubId={demo?.clubId ?? club?.id ?? null} seasonId={season?.id ?? null} today={cal.date} gala={cal.gala} demo={demo} />, document.body)}
       {toast && createPortal(<Toast msg={toast} onClose={() => setToast(null)} />, document.body)}
     </>
   );
 }
 
 /** calendário do mês numa janela por cima da tela */
-function CalendarModal({ onClose, clubId, seasonId, today, demo }: { onClose: () => void; clubId: string | null; seasonId: string | null; today: string; demo?: { matches: MatchRow[]; clubs: Record<string, ClubLite> } }) {
+function CalendarModal({ onClose, clubId, seasonId, today, gala, demo }: { gala?: Gala | null; onClose: () => void; clubId: string | null; seasonId: string | null; today: string; demo?: { matches: MatchRow[]; clubs: Record<string, ClubLite> } }) {
   const [rows, setRows] = useState<MatchRow[] | null>(demo?.matches ?? null);
   const [clubs, setClubs] = useState<Record<string, ClubLite>>(demo?.clubs ?? {});
   useEffect(() => {
@@ -229,7 +245,7 @@ function CalendarModal({ onClose, clubId, seasonId, today, demo }: { onClose: ()
         </div>
         {!clubId ? <p className="text-sm text-muted">Entre em um clube para ver seus jogos.</p>
           : rows === null ? <div className="h-72 animate-pulse bg-bg2" />
-          : <MatchCalendar matches={rows} clubs={clubs} clubId={clubId} today={today} />}
+          : <MatchCalendar matches={rows} clubs={clubs} clubId={clubId} today={today} gala={gala} />}
       </div>
     </div>
   );
