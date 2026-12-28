@@ -243,7 +243,7 @@
       PROFILE.fichas = money;
     }
     if (id === 'treino' && D) {
-      if (D.me.career === 'treinador') { toast('Treinador não bate pênalti: ele comanda o treino'); return; }
+      if (D.me.career === 'treinador') { toast('Treinador não bate falta: ele comanda o treino'); return; }
       if (D.treino.today >= D.treino.limit) toast(`Você já treinou ${D.treino.limit}x hoje: esse não vale XP`);
     }
     origStart(id);
@@ -255,7 +255,7 @@
     if (CASINO.has(id)) cassinoSync(id);
     else if (id === 'treino' && D && D.treino.today < D.treino.limit && D.me.career !== 'treinador') {
       req('treino', { gols: data.gols, pontos: data.pontos })
-        .then((r) => toast(`Treino de finalização: +${r.xp_gained} XP${r.level_ups ? ' • SUBIU DE NÍVEL!' : ''}`))
+        .then((r) => toast(`Treino de faltas: +${r.xp_gained} XP${r.level_ups ? ' • SUBIU DE NÍVEL!' : ''}`))
         .catch((e) => toast(e.message));
     }
   };
@@ -374,8 +374,9 @@
     disc(g, mx, my, 2, '#f4f4f4');
     ctLinhas(g, CT_F.x + 6, my - 40, 52, 80); ctLinhas(g, CT_F.x + CT_F.w - 58, my - 40, 52, 80);
     disc(g, CT_F.x + 44, my, 2, '#f4f4f4'); disc(g, CT_F.x + CT_F.w - 44, my, 2, '#f4f4f4');
-    S.put(makeGoal(), CT_F.x + 2, my + 20, 0); S.put(makeGoal(), CT_F.x + CT_F.w - 16, my + 20, 0);
-    S.block(CT_F.x + 2, my - 20, 4, 40); S.block(CT_F.x + CT_F.w - 6, my - 20, 4, 40);
+    // gols de lado: a boca na linha de fundo, virada pro campo, e a rede pra fora
+    S.put(golPk(-1), CT_F.x - 6, my + 22, 0); S.put(golPk(1), CT_F.x + CT_F.w - 10, my + 22, 0);
+    S.block(CT_F.x - 4, my - 22, 10, 44); S.block(CT_F.x + CT_F.w - 6, my - 22, 10, 44);
     // placar
     S.block(CT_PLACAR.x - 26, 200, 52, 24);
     rect(g, '#3a3f48', CT_PLACAR.x - 2, 222, 4, 14); rect(g, '#111', CT_PLACAR.x - 26, 200, 52, 24); rect(g, '#1d1e22', CT_PLACAR.x - 24, 202, 48, 20);
@@ -411,7 +412,7 @@
     const gk2 = randLook(r, 'player'); gk2.outfit = Object.assign({}, gk2.outfit, { c: '#2fd0e0', cD: '#1a9aa8', collar: '#111' });
     S.npc(CT_F.x + 20, my - 4, 2, 'stand', gk2, { turnT: 1e9 });
     const gk = randLook(r, 'player'); gk.outfit = Object.assign({}, gk.outfit, { c: '#f2a33a', cD: '#c07a20', collar: '#111' });
-    S.npc(CT_F.x + CT_F.w - 22, my + 4, 2, 'stand', gk, { turnT: 1e9 });
+    S.npc(CT_F.x + CT_F.w - 22, my + 4, 1, 'stand', gk, { turnT: 1e9 });
     const tec = randLook(r, 'city'); tec.outfit = { top: 'jacket', c: '#1d1e22', cD: '#111', inner: c1, pants: '#1d1e22', pantsD: '#111', len: 'long', shoes: '#f4f4f4' };
     S.npc(214, 160, 1, 'stand', tec, { turnT: 1e9 });
     S.npc(640, 452, 0, 'stand', randLook(r, 'city'));
@@ -448,7 +449,7 @@
     { tipo: 'penaltis', x: CT_F.x + CT_F.w - 44, y: CT_F.y + CT_F.h / 2 - 14, title: '⚪ Pênaltis', label: 'Bater pênaltis (igual na partida)' },
     { tipo: 'finalizacao', x: CT_F.x + 66, y: CT_F.y + CT_F.h / 2 - 14, title: '⚽ Finalização', label: 'Treinar finalização' },
   ];
-  GAMESPOTS.ct = () => [[CT_F.x + CT_F.w - 70, CT_F.y + CT_F.h / 2 + 30, 'treino', '🥅 Cobrança de falta', 'Minijogo: pênaltis e faltas']];
+  GAMESPOTS.ct = () => [[CT_F.x + CT_F.w - 70, CT_F.y + CT_F.h / 2 + 30, 'treino', '🥅 Cobrança de falta', 'Treinar só faltas']];
   // /jogo/ct abre a cidade já dentro do CT
   const INICIO_CT = new URLSearchParams(location.search).get('inicio') === 'ct';
   let ctFeito = false;

@@ -867,7 +867,6 @@ function makeLamp(flip){const mk=lit=>{const[c,g]=cv(14,40),F='#59616e',M='#444b
   rect(g,M,4,31,4,5);rect(g,F,4,31,1,5);rect(g,D,7,31,1,5);rect(g,D,3,36,6,2);rect(g,F,3,36,6,1);
   outline(c,'#15171c');addShadow(c,6,38,5,1,.3);
   if(!flip)return c;const[e,q]=cv(14,40);q.translate(14,0);q.scale(-1,1);q.drawImage(c,0,0);return e};const c=mk(false);c.night=mk(true);return c}
-function makeGoal(){const[c,g]=cv(14,40);rect(g,'#f4f4f4',0,0,14,2);rect(g,'#f4f4f4',0,0,2,38);rect(g,'#f4f4f4',12,0,2,38);for(let y=3;y<38;y+=3)rect(g,'rgba(200,200,200,.55)',2,y,10,1);for(let x=3;x<12;x+=3)rect(g,'rgba(200,200,200,.55)',x,2,1,36);outline(c,'#20180f');return c}
 function florir(c,pal){const g=c.getContext('2d'),id=g.getImageData(0,0,c.width,c.height),d=id.data,P=pal.map(hex2rgb);for(let i=0;i<d.length;i+=4){if(d[i+3]<200||d[i+1]<=d[i]+8||d[i+1]<=d[i+2]+8)continue;const v=d[i+1];if(v<70)continue;const k=v<95?0:v<130?1:v<165?2:3;[d[i],d[i+1],d[i+2]]=P[k]}g.putImageData(id,0,0);return c}
 function makeFountain(q=0){const[c,g]=cv(104,104),X=52,A='#4cb8e6',B='#7bd6f5',L='#d8f5ff',P='#c9c1b0',PE='#97907f',PL='#e9e3d4';
  // tanque grande: parede de pedra, borda e água com ondas
@@ -2666,20 +2665,20 @@ function slotsCreate(){const r=mulberry(4242);const pick=()=>{let x=r()*100,i=0;
    mgButton(g,506,270,112,40,'GIRAR',spin,{key:'Espaço',en:S.phase!=='spin'&&PROFILE.fichas>=S.bet,size:15});mgText(g,'Último prêmio: '+fmt(S.lastWin),562,326,9.5,'#8b97b3','center',700);
    if(PROFILE.fichas<S.bet&&PROFILE.modoTeste)mgButton(g,500,170,126,22,'+2.000 fichas (teste)',()=>{PROFILE.fichas+=2000;saveProfile()},{col:'dark',size:10})}});
  return S}
-// ---------- CT: TREINO DE FINALIZAÇÃO ----------
+// ---------- CT: TREINO DE FALTAS ----------
 function treinoCreate(){
  // as cobranças são as mesmas da partida (jogo-pixel), abertas por cima da cidade; aqui ficam só o menu e o placar final
  const T={t:0,edge:'#0b1a10',phase:'menu',gols:0,score:0,rec:false};let caixa=null,frame=null,fim=0;
  function fecha(){clearTimeout(fim);fim=0;removeEventListener('message',ouve);if(caixa)caixa.remove();caixa=frame=null;window.focus()}
  function ouve(e){if(!frame||fim||e.origin!==location.origin||e.source!==frame.contentWindow||!e.data||e.data.type!=='treino:fim')return;const r=e.data;fim=setTimeout(()=>{fecha();T.gols=r.gols|0;T.score=r.pontos|0;T.phase='over';T.rec=mgRecord('treino',T.score);mgReport('treino',{gols:T.gols,pontos:T.score});if(T.gols>=7)confetti(320,140,90)},1800)}
- function start(){if(caixa)return;T.phase='jogo';caixa=document.createElement('div');caixa.style.cssText='position:absolute;inset:0;z-index:1;background:#0b1120';frame=document.createElement('iframe');frame.title='Treino de finalização';frame.allow='fullscreen; gamepad; autoplay';frame.style.cssText='display:block;width:100%;height:100%;border:0';
+ function start(){if(caixa)return;T.phase='jogo';caixa=document.createElement('div');caixa.style.cssText='position:absolute;inset:0;z-index:1;background:#0b1120';frame=document.createElement('iframe');frame.title='Treino de faltas';frame.allow='fullscreen; gamepad; autoplay';frame.style.cssText='display:block;width:100%;height:100%;border:0';
   frame.src='/pixel-fut/index.html?'+new URLSearchParams({treino:'cobrancas',nome:PROFILE.nome||'Você',cor:'2fa35a',n1:'50',n2:'50'});frame.onload=()=>frame&&frame.focus();
   const b=document.createElement('button');b.type='button';b.textContent='✕ Sair';b.setAttribute('aria-label','Sair do treino');b.style.cssText='position:absolute;right:8px;top:8px;min-height:40px;padding:0 12px;font:700 14px system-ui,sans-serif;color:#fff;background:#18223a;border:2px solid #0b1120;border-radius:6px;cursor:pointer';b.onclick=()=>{fecha();T.phase='menu'};
   caixa.append(frame,b);$('mg').append(caixa);addEventListener('message',ouve)}
  Object.assign(T,{exit:fecha,key(e){if(T.phase!=='jogo'&&(e.code==='Space'||e.code==='Enter')){e.preventDefault();start()}},
   draw(g){g.fillStyle='#17361f';g.fillRect(0,0,640,360);for(let i=0;i<8;i+=2){g.fillStyle='#1b3f25';g.fillRect(0,i*45,640,45)}if(T.phase==='jogo')return;
-   mgPanel(g,160,64,320,232,T.phase==='menu'?'⚽ Treino de Finalização':'Treino encerrado');
-   if(T.phase==='menu')['10 cobranças: pênalti e falta, alternando.',isTouch?'Mire com o analógico. A mira balança!':gpRecent()?'Mire com o analógico. A mira balança!':'Mire com WASD ou setas. A mira balança!',isTouch?'CHUTE: forte. Arraste para baixo: com curva.':gpRecent()?'Quadrado: forte. R1 + Quadrado: com curva.':'Clique: forte. Dois cliques: com curva.','A curva ajuda a passar pela barreira.','No ângulo vale bônus.'].forEach((s,i)=>mgText(g,s,320,104+i*18,9.5,'#dfe6f5','center',600));
+   mgPanel(g,160,64,320,232,T.phase==='menu'?'⚽ Treino de Faltas':'Treino encerrado');
+   if(T.phase==='menu')['10 faltas, cada uma de um lugar.',isTouch?'Mire com o analógico. A mira balança!':gpRecent()?'Mire com o analógico. A mira balança!':'Mire com WASD ou setas. A mira balança!',isTouch?'CHUTE: forte. Arraste para baixo: com curva.':gpRecent()?'Quadrado: forte. R1 + Quadrado: com curva.':'Clique: forte. Dois cliques: com curva.','A curva ajuda a passar pela barreira.','No ângulo vale bônus.'].forEach((s,i)=>mgText(g,s,320,104+i*18,9.5,'#dfe6f5','center',600));
    else{mgText(g,T.gols+' / 10',320,126,38,'#ffe14f','center',900,true);mgText(g,'gols · '+fmt(T.score)+' pontos',320,156,11,'#dfe6f5','center',700);mgText(g,T.gols>=8?'Artilheiro! O técnico anotou seu nome.':T.gols>=5?'Bom treino, dá pra melhorar.':'Fica mais um pouco depois do treino…',320,176,11,'#8b97b3','center',700);if(T.rec)mgText(g,'NOVO RECORDE!',320,196,12,'#ffe14f','center',900)}
    mgText(g,'Recorde: '+fmt(PROFILE.recordes.treino||0)+' pts',320,218,10,'#8b97b3','center',700);mgButton(g,240,240,160,38,T.phase==='menu'?'Começar treino':'Treinar de novo',start,{key:'Espaço',col:'green'})}});
  return T}
@@ -2688,9 +2687,9 @@ const MINIGAMES={
  poker:{nome:"Texas Hold'em",icon:'🃏',create:pokerCreate,help:['Cada um recebe 2 cartas. Na mesa saem 5 cartas comunitárias: flop (3), turn (1) e river (1).','Vence a melhor mão de 5 cartas usando as suas e as da mesa. Ordem: carta alta, par, dois pares, trinca, sequência, flush, full house, quadra, straight flush.','Na sua vez: Desistir (F), Mesa/Pagar (C) ou Aumentar (R). Ajuste o valor no controle deslizante, nos atalhos ou nas setas.','Blinds 10/20. Suas fichas são as mesmas do cassino inteiro.']},
  blackjack:{nome:'Blackjack',icon:'♠',create:blackjackCreate,help:['Chegue mais perto de 21 que a banca, sem passar.','Figuras valem 10 e o Ás vale 1 ou 11. Blackjack (Ás + 10 nas 2 primeiras) paga 3 para 2.','Pedir (H) puxa carta, Parar (S) fica com a mão, Dobrar (D) dobra a aposta e puxa só mais uma, Dividir (P) separa um par em duas mãos.','A banca compra até 16 e para no 17.']},
  slots:{nome:'Caça-níquel',icon:'🎰',create:slotsCreate,help:['Escolha a aposta e gire (Espaço, botão ou alavanca).','São 5 linhas: 3 horizontais e 2 diagonais. A aposta é dividida entre elas.','Três símbolos iguais numa linha pagam a tabela. Duas cerejas no começo da linha pagam x2.','Três 7 é o JACKPOT!']},
- treino:{nome:'Treino de Finalização',icon:'⚽',create:treinoCreate,help:['10 cobranças: pênaltis e faltas, alternando. São as mesmas da partida, vistas das costas de quem bate.','Mirar: WASD ou setas no teclado, analógico no controle e no celular. A mira balança um pouco: espere a hora certa.','Chutar forte: um clique (ou Quadrado, ou CHUTE no celular).','Com curva: dois cliques (ou R1 + Quadrado, ou arrastar o CHUTE para baixo). Ótimo pra contornar a barreira. No ângulo vale bônus.']}};
+ treino:{nome:'Treino de Faltas',icon:'⚽',create:treinoCreate,help:['10 faltas, cada uma de um lugar. São as mesmas da partida.','Mirar: WASD ou setas no teclado, analógico no controle e no celular. A mira balança um pouco: espere a hora certa.','Chutar forte: um clique (ou Quadrado, ou CHUTE no celular).','Com curva: dois cliques (ou R1 + Quadrado, ou arrastar o CHUTE para baixo). Ótimo pra contornar a barreira. No ângulo vale bônus.']}};
 const GAMESPOTS={cassino:W=>[[W/2,190,'poker','🃏 Mesa de pôquer',"Jogar Texas Hold'em"],[W-83,188,'blackjack','♠️ Mesa de blackjack','Jogar blackjack'],[64,120,'slots','🎰 Caça-níqueis','Jogar no caça-níquel']],
- treino:W=>[[168,184,'treino','⚽ Treino de finalização','Treinar pênaltis e faltas']],};
+ treino:W=>[[168,184,'treino','⚽ Treino de faltas','Treinar faltas']],};
 function addGameSpots(S){const f=GAMESPOTS[S.id];if(!f)return;if(S.id==='treino')S.interacts=S.interacts.filter(i=>i.kind!=='flavor');for(const[x,y,game,title,label]of f(S.W))S.interacts.push({x,y,r:22,kind:'game',game,title,label})}
 
 // ---------- celular (tela inicial, estilo GTA) ----------
