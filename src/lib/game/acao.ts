@@ -1,7 +1,7 @@
 // Monta a partida do FUT7 com os dados do The Club: os 7 titulares (formação e posição),
 // nomes, números, a aparência montada, os atributos (0–99 → 1–10 do jogo) e os uniformes.
 import { slotPenalty } from "@/lib/game/posicoes";
-import type { Player } from "./types";
+import type { Player, StadiumStyle } from "./types";
 import type { KitDesign } from "./pixel";
 import { SKINS, HAIR_COLORS, BOOT_COLORS } from "./pixel";
 import type { ClubLite } from "./match";
@@ -12,7 +12,7 @@ export type FutPlayer = { pid: string; name: string; num: number; role: string; 
 export type FutBench = { pid: string; name: string; num: number; pos: string; stats: FutStats; look: FutLook };
 export type FutKit = { primary: string; secondary: string; accent?: string; pattern?: string; shorts?: string; socks?: string; number?: string; sleeves?: string; sleeveColor?: string; trim?: string };
 export type FutTeam = { club: string; name: string; abbr: string; form: string; kit: FutKit; gk: FutKit; players: FutPlayer[]; bench: FutBench[]; cap?: string | null;
-  style?: "def" | "eq" | "of"; coach?: boolean; crest?: string | null };
+  style?: "def" | "eq" | "of"; coach?: boolean; crest?: string | null; estadio?: StadiumStyle };
 export type FutConfig = {
   role: "host" | "client"; myPid: string | null; minutes: number; halfSec: number; tod: string; tv: string; serie: string; occ: number;
   imp: string; atmo: string; trophy: boolean; festa?: number; fase?: string | null; tvBrand: { name: string; col: string } | null; diff?: string; solo?: boolean;
@@ -138,7 +138,7 @@ export function buildFutTeam(club: ClubLite, lineup: { formation: string; starte
   const k = futKit(kit, club);
   const g = gkKit?.primary ? futKit(gkKit, club) : { primary: "#f0c330", secondary: "#111111" };
   const cap = lineup.captain_id && fp.some((p) => p.pid === lineup.captain_id) ? lineup.captain_id : null;   // capitão (fala pelo time no vestiário)
-  return { club: club.id, name: futName(club.short_name), abbr: futName(club.tag || club.short_name).slice(0, 3), form, kit: k, gk: g, players: fp, bench, cap };
+  return { club: club.id, name: futName(club.short_name), abbr: futName(club.tag || club.short_name).slice(0, 3), form, kit: k, gk: g, players: fp, bench, cap, estadio: club.stadium_style ?? "padrao" };
 }
 
 /** reserva no formato do FUT7 (para a troca feita pelo painel do técnico) */

@@ -253,7 +253,7 @@
 
   // ---------- mensagens do site ----------
   function begin(c) {
-    LUZ.hora = c.tod === 'dia' || c.tod === 'noite' ? c.tod : 'tarde'; ESTADIO = 'padrao';      // na partida do site: horário sorteado por jogo e o mesmo estádio para todos na tela
+    LUZ.hora = c.tod === 'dia' || c.tod === 'noite' ? c.tod : 'tarde'; { const e = c.teams[0].estadio; ESTADIO = ESTADIOS.includes(e) ? e : 'padrao'; }      // na partida do site: horário sorteado por jogo e o estádio do time da casa
     ON.cfg = c; ON.role = c.role; ON.rv = 1; ON.pids = c.humans || []; CFG.assist = 1; CFG.cam = QUADRA ? 1 : 0; CFG.mins = c.halfSec / 30; CFG.level = 1; CROWD = QUADRA ? 0 : clamp(c.atmo === 'final' ? Math.max(.85, c.occ ?? 0) : c.occ ?? .72, .2, .965); if (QUADRA) TURF = ['#394b63', '#2f6f9e', '#34789f']; if (AREIA) { TURF = ['#cfb27a', '#e0c68e', '#dbc088']; LINHA = '#2a6fd6'; ROLL_A = 1.9; ROLL_B = .5; }
     KITS.length = 6; for (const t of [0, 1]) { const m = c.teams[t]; KITS.push(kit(m.kit, m.name, clean(m.abbr).slice(0, 3))); const g = kit(m.gk, '', ''); GK[t] = { ...g, sh: shade0(g.a, .45), pat: 'ombro' }; setCrest(t, m.crest); } CFG.kit = [6, 7];
     ESCUDO = null; FESTA = c.solo || QUADRA ? 0 : Math.max(c.festa | 0, c.trophy ? 2 : 0); INTRO = temMosaico() ? 4.2 : 0;
