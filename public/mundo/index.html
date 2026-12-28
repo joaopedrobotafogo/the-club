@@ -2667,112 +2667,28 @@ function slotsCreate(){const r=mulberry(4242);const pick=()=>{let x=r()*100,i=0;
    if(PROFILE.fichas<S.bet&&PROFILE.modoTeste)mgButton(g,500,170,126,22,'+2.000 fichas (teste)',()=>{PROFILE.fichas+=2000;saveProfile()},{col:'dark',size:10})}});
  return S}
 // ---------- CT: TREINO DE FINALIZAÇÃO ----------
-let TRBG=null;const TKB={x:518,y:276,w:112,h:56};
-function trCrowd(){if(TRBG)return TRBG;const c=document.createElement('canvas');c.width=1280;c.height=200;const g=c.getContext('2d');g.scale(2,2);
- g.fillStyle=lg(g,0,100,'#2a3550','#3a4666');g.fillRect(0,0,640,100);for(let y=6;y<96;y+=7)for(let x=(y%14?3:0);x<640;x+=6){const r=Math.random();g.fillStyle=r<.35?'#2fa35a':r<.55?'#f4f4f4':r<.7?'#ffd34d':['#c0392b','#3498db','#e67e22','#ecf0f1'][(r*40|0)%4];g.fillRect(x,y,4,4);g.fillStyle='#f0c8a0';g.fillRect(x+1,y-2,2,2)}
- for(let y=12;y<100;y+=14){g.fillStyle='rgba(0,0,0,.25)';g.fillRect(0,y,640,2)}return TRBG=c}
-function treinoCreate(){const f=455,HY=96;
- const T={t:0,edge:'#0b1a10',phase:'menu',n:0,shots:[],score:0,curve:0,aim:{x:0,y:1.2},hold:0,aimFrom:null,kickId:null,kickBtn:false,held:new Set(),ball:null,res:null,keeper:null,wall:null,netB:null,
-  kLook:(()=>{const L=randLook(mulberry(12),'city');L.outfit={top:'tee',c:'#ff8a00',cD:'#cc6a00',pants:'#1d1e22',pantsD:'#111',len:'short',shoes:'#111'};return L})(),
-  wLooks:[0,1,2,3].map(i=>{const L=randLook(mulberry(300+i),'city');L.outfit={top:'tee',c:'#e23b3b',cD:'#b02020',pants:'#f4f4f4',pantsD:'#d0d0d0',len:'short',shoes:'#111'};return L})};
- let S=null;// configuração do chute atual
- const P=(X,Y,Z)=>({x:320+(X-S.camX)*f/Z,y:HY+(S.camH-Y)*f/Z,k:f/Z});
- function setup(){const pen=T.n%2===0;const dist=pen?11:19+Math.random()*6;const Xg=pen?0:(Math.random()<.5?-1:1)*(1.5+Math.random()*4);
-  const Zb=pen?3.5:5.2;S={pen,dist,Zb,Zg:Zb+dist,Xg,camH:pen?1.7:2.2,camX:Xg*.25};T.curve=0;T.aim={x:Xg,y:1.2};T.ball={X:0,Y:0,Z:S.Zb,rot:0};T.res=null;T.netB=null;
-  T.keeper={x:Xg,y:0,dive:0,dir:0,t0:-1,jump:0};
-  T.wall=pen?null:{X:Xg*9.15/dist+(Xg>0?-1:1)*.9,Z:S.Zb+9.15,jump:0};T.phase='aim';T.hold=0;T.S=S;T.kick=0;T.aimFrom=null;T.kickId=null;T.kickBtn=false}
- function start(){T.n=0;T.shots=[];T.score=0;setup()}
- function shoot(){const pw=T.power;sfx('whoosh');tone(90,.12,{vol:.5});noise(.06,{ft:'lowpass',f:900,vol:.4});
-  const wob=T.wob;let Xt=T.aim.x+wob.x+(Math.random()-.5)*.3*(1+pw),Yt=Math.max(.05,T.aim.y+wob.y+(Math.random()-.5)*.2);if(pw>.86)Yt+=(pw-.86)*16;
-  const Tf=lerp(1.05,.42,pw)*Math.pow(S.dist/11,.55),arc=S.pen?.25+(1-pw)*.4:lerp(2.05,1.0,pw);
-  T.ball={X:0,Y:0,Z:S.Zb,u:0,Xt,Yt,Tf,arc,curve:T.curve,t0:T.t,rot:0,state:'fly',vx:0,vy:0,vz:0};T.phase='fly';T.kick=T.t;
-  // goleiro
-  const read=Math.min(.5,.18+T.n*.035),guess=Math.random()<read?Xt+(Math.random()-.5)*1.2:S.Xg+(Math.random()<.5?-1:1)*(1+Math.random()*2.2);const gy=Math.random()<read?Math.min(2.1,Yt):.4+Math.random()*1.2;
-  const K=T.keeper;K.t0=T.t+(.24+Math.random()*.14)+(pw<.35?-.1:0);K.fromX=K.x;K.toX=Math.max(S.Xg-3.3,Math.min(S.Xg+3.3,guess));K.toY=Math.max(0,gy-.9);K.dir=Math.sign(K.toX-K.x)||1;K.dur=.42;
-  if(T.wall)T.wall.t0=T.t+.1}
- function ballPos(b,u){return{X:b.Xt*u+b.curve*1.7*Math.sin(Math.PI*u),Y:b.Yt*u+b.arc*Math.sin(Math.PI*u),Z:S.Zb+S.dist*u}}
- function keeperAt(t){const K=T.keeper;if(K.t0<0||t<K.t0)return{x:K.x,y:0,rot:0,p:0};const p=ease((t-K.t0)/K.dur);const far=Math.abs(K.toX-K.fromX)>.9;return{x:lerp(K.fromX,K.toX,p),y:K.toY*Math.sin(Math.min(1,p*1.3)*Math.PI*.5),rot:far?K.dir*1.3*p:0,p}}
- function end(kind,extra){if(T.res)return;T.res={kind,t0:T.t,extra};const gol=kind==='gol';let pts=0;
-  if(gol){const ang=Math.abs(T.ball.X-S.Xg)>2.7&&T.ball.Y>1.5;pts=100+(ang?50:0)+(S.pen?0:50);T.res.txt=ang?'GOLAÇO NO ÂNGULO!':S.pen?'GOOOL!':'GOL DE FALTA!';sfx('cheer');sfx('win');confetti(320,120,ang?100:60);T.netB={x:T.ball.X,y:T.ball.Y,t0:T.t}}
-  else{T.res.txt={defesa:'DEFENDEU!',trave:'NA TRAVE!',fora:'PRA FORA!',barreira:'NA BARREIRA!'}[kind];noise(1,{ft:'lowpass',f:500,vol:.25,a:.1});if(kind==='trave')[1320,1760].forEach(fq=>tone(fq,.6,{type:'triangle',vol:.12}))}
-  T.score+=pts;T.res.pts=pts;T.shots.push(gol);T.phase='result'}
- function after(){T.n++;if(T.n>=10){T.phase='over';const g=T.shots.filter(Boolean).length;T.rec=mgRecord('treino',T.score);mgReport('treino',{gols:g,pontos:T.score});if(g>=7)confetti(320,140,90)}else setup()}
- Object.assign(T,{cursor:'crosshair',
-  update(dt){if(!S)return;const tt=T.t;T.wob={x:Math.sin(tt*2.3)*.22+Math.sin(tt*5.1)*.08,y:Math.sin(tt*1.9+1)*.16+Math.sin(tt*4.3)*.06};
-   if(T.phase==='aim'||T.phase==='charge'){const H=T.held,kx=(H.has('KeyD')||H.has('ArrowRight')?1:0)-(H.has('KeyA')||H.has('ArrowLeft')?1:0),ky=(H.has('KeyW')||H.has('ArrowUp')?1:0)-(H.has('KeyS')||H.has('ArrowDown')?1:0);
-    if(kx||ky){T.aimFrom=null;T.aim.x=Math.max(S.Xg-5,Math.min(S.Xg+5,T.aim.x+kx*4.2*dt));T.aim.y=Math.max(0,Math.min(3.4,T.aim.y+ky*2.8*dt))}
-    else if(T.aimFrom){const gx=(T.aimFrom.x-320)/f*S.Zg+S.camX,gy=S.camH-(T.aimFrom.y-HY)/f*S.Zg;T.aim.x=Math.max(S.Xg-5,Math.min(S.Xg+5,gx));T.aim.y=Math.max(0,Math.min(3.4,gy))}}
-   if(T.phase==='charge'){T.hold+=dt;T.power=.5-.5*Math.cos(T.hold*3.3)}
-   const K=T.keeper;if(T.phase==='aim'){K.x=S.Xg+Math.sin(tt*1.7)*.35}
-   if(T.phase==='fly'){const b=T.ball;b.rot+=dt*14;if(b.state==='fly'){b.u=(T.t-b.t0)/b.Tf;const u=Math.min(1,b.u),p=ballPos(b,u);Object.assign(b,p);
-     if(T.wall&&!b.wallChk&&b.Z>=T.wall.Z){b.wallChk=1;const wj=T.wall.t0&&T.t>T.wall.t0?.22:0;if(Math.abs(b.X-T.wall.X)<1.1&&b.Y<1.8+wj){b.state='bounce';b.vx=(Math.random()-.5)*4;b.vy=3;b.vz=-8;end('barreira')}}
-     if(b.state==='fly'&&u>=1){const dx=Math.abs(b.X-S.Xg),kp=keeperAt(T.t);const diving=kp.p>.3&&Math.abs(kp.rot)>.4;const kcY=kp.y+(diving?.55:1.0);
-      const ang=dx>2.6&&b.Y>1.55?.75:1;const saved=diving?Math.abs(b.X-kp.x)<1.05*ang*kp.p&&Math.abs(b.Y-kcY)<.62:Math.abs(b.X-kp.x)<.68&&b.Y<2.2&&b.Y>kp.y-.1;
-      if(dx<3.55&&b.Y<2.33&&saved){b.state='bounce';b.vx=(b.X-kp.x)*3+(Math.random()-.5)*3;b.vy=2+Math.random()*2;b.vz=-7;end('defesa');tone(200,.1,{vol:.3})}
-      else if(dx<3.55&&b.Y<2.33){b.state='net';b.vx=0;b.vy=0;b.vz=4;end('gol')}
-      else if((dx>=3.55&&dx<3.8&&b.Y<2.55)||(b.Y>=2.33&&b.Y<2.58&&dx<3.8)){b.state='bounce';b.vx=Math.sign(b.X-S.Xg)*3;b.vy=b.Y>2.3?4:1;b.vz=-9;end('trave')}
-      else{b.state='out';b.vz=12;b.vx=(b.X-S.Xg)*.5;b.vy=0;end('fora')}}}
-    else{b.X+=b.vx*dt;b.Y=Math.max(0,b.Y+b.vy*dt);b.vy-=9.8*dt;b.Z+=b.vz*dt;if(b.state==='net'){b.vz*=Math.pow(.02,dt);if(b.Z>S.Zg+1.6)b.vz=0;b.vy-=2*dt}if(b.Y<=0&&b.vy<0)b.vy*=-.45}}
-   if(T.phase==='result'&&T.t-T.res.t0>2.2){after()}},
-  down(x,y,btn,e){if(btn===2){T.curve=Math.max(-1,T.curve-.5);return}if(T.phase==='result'&&isTouch&&T.t-T.res.t0>.6){after();return}if(T.phase!=='aim')return;
-   const inK=x>=TKB.x&&x<=TKB.x+TKB.w&&y>=TKB.y-6&&y<=TKB.y+TKB.h+6;
-   if(inK||!isTouch){if(!inK)T.aimFrom={x,y};T.phase='charge';T.hold=0;T.kickBtn=inK;T.kickId=e?e.pointerId:'m'}else T.aimFrom={x,y}},
-  move(x,y,e){if(T.phase!=='aim'&&T.phase!=='charge')return;if(T.kickBtn&&e&&e.pointerId===T.kickId)return;if(y>=TKB.y-6&&(x>=TKB.x-4||x<=170))return;T.aimFrom={x,y}},
-  up(x,y,e){if(T.phase==='charge'&&T.kickId!=='key'&&(!e||T.kickId==='m'||e.pointerId===T.kickId))shoot()},
-  keyup(e){T.held.delete(e.code);if(e.code==='KeyE'&&T.phase==='charge'&&T.kickId==='key')shoot()},
-  wheel(d){if(T.phase==='aim'||T.phase==='charge')T.curve=Math.max(-1,Math.min(1,T.curve+d*.25))},
-  key(e){T.held.add(e.code);if(T.phase==='menu'||T.phase==='over'){if(e.code==='Space'||e.code==='Enter'||e.code==='KeyE')start();return}if(e.code==='KeyZ'||e.code==='KeyQ')T.curve=Math.max(-1,T.curve-.25);if(e.code==='KeyC')T.curve=Math.min(1,T.curve+.25);
-   if(e.code==='KeyE'&&!e.repeat&&T.phase==='aim'){T.phase='charge';T.hold=0;T.kickId='key';T.kickBtn=false}if(e.code==='KeyE'&&!e.repeat&&T.phase==='result')after();if(e.code==='Space'&&T.phase==='result')after()},
-  draw(g){if(!S){S={pen:true,dist:11,Zb:3.5,Zg:14.5,Xg:0,camH:1.7,camX:0};T.ball={X:0,Y:0,Z:3.5,rot:0};T.keeper={x:0,y:0,t0:-1}}
-   g.fillStyle=lg(g,0,HY,'#6ab8ec','#bfe3f7');g.fillRect(0,0,640,HY);const crowdY=P(0,7,S.Zg+12).y;g.drawImage(trCrowd(),0,crowdY-6,640,100);
-   const adZ=S.Zg+5,adT=P(0,1,adZ),adB=P(0,0,adZ);g.fillStyle='#1d2b55';g.fillRect(0,adT.y,640,adB.y-adT.y);for(let i=0;i<8;i++)mgText(g,i%2?'THE CLUB':'⚽ CT DO CLUBE',i*90+40-((T.t*12)%90),(adT.y+adB.y)/2,Math.max(6,(adB.y-adT.y)*.55),i%2?'#ffe14f':'#fff','center',900);
-   // gramado em faixas
-   let prevY=adB.y;for(let z=adZ;z>.8;z-=1.5){const y=Math.min(380,HY+S.camH*f/(z-1.5));g.fillStyle=Math.round(z/1.5)%2?'#3f9a48':'#47a851';g.fillRect(0,prevY,640,y-prevY+1);prevY=y;if(y>=380)break}
-   g.strokeStyle='rgba(255,255,255,.85)';g.lineWidth=2;const L=(a,b)=>{const p1=P(a[0],0,a[1]),p2=P(b[0],0,b[1]);g.beginPath();g.moveTo(p1.x,p1.y);g.lineTo(p2.x,p2.y);g.stroke()};
-   const Zg=S.Zg,Xg=S.Xg;L([Xg-40,Zg],[Xg+40,Zg]);L([Xg-9.16,Zg],[Xg-9.16,Zg-5.5]);L([Xg+9.16,Zg],[Xg+9.16,Zg-5.5]);L([Xg-9.16,Zg-5.5],[Xg+9.16,Zg-5.5]);
-   L([Xg-20.16,Zg],[Xg-20.16,Zg-16.5]);L([Xg+20.16,Zg],[Xg+20.16,Zg-16.5]);if(Zg-16.5>1.5)L([Xg-20.16,Zg-16.5],[Xg+20.16,Zg-16.5]);const ps=P(Xg,0,Zg-11);if(Zg-11>1){g.fillStyle='#fff';g.beginPath();g.ellipse(ps.x,ps.y,3,1.4,0,0,7);g.fill()}
-   // rede
-   const nb=T.netB,bul=(X,Y)=>{if(!nb)return 0;const d=Math.hypot(X-nb.x,Y-nb.y),a=Math.max(0,1-(T.t-nb.t0)/1.2);return Math.max(0,1.2-d)*.9*a*Math.abs(Math.sin((T.t-nb.t0)*9)+.6)};
-   g.strokeStyle='rgba(255,255,255,.55)';g.lineWidth=1;for(let i=0;i<=16;i++){const X=Xg-3.66+i*7.32/16;g.beginPath();for(let j=0;j<=8;j++){const Y=2.44*j/8,Z=Zg+.4+1.6*(1-j/8*.6)+bul(X,Y);const p=P(X,Y,Z);j?g.lineTo(p.x,p.y):g.moveTo(p.x,p.y)}g.stroke()}
-   for(let j=0;j<=8;j++){const Y=2.44*j/8;g.beginPath();for(let i=0;i<=16;i++){const X=Xg-3.66+i*7.32/16,Z=Zg+.4+1.6*(1-j/8*.6)+bul(X,Y);const p=P(X,Y,Z);i?g.lineTo(p.x,p.y):g.moveTo(p.x,p.y)}g.stroke()}
-   // goleiro
-   const kp=keeperAt(T.t),kb=P(kp.x,kp.y,Zg-.3),ksc=1.9*kb.k/26;g.save();g.translate(kb.x,kb.y-13*ksc);g.rotate(kp.rot);drawSprite(g,T.kLook,0,0,0,13*ksc,ksc);g.fillStyle='#fff';const ga=kp.p>.2?-11:-3;g.beginPath();g.arc(-9*ksc,ga*ksc,2.6*ksc,0,7);g.arc(9*ksc,ga*ksc,2.6*ksc,0,7);g.fill();g.restore();
-   // traves
-   const post=(X)=>{const a=P(X,0,Zg),b=P(X,2.44,Zg);g.strokeStyle='#f4f4f4';g.lineWidth=Math.max(2,.12*a.k);g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.stroke()};post(Xg-3.66);post(Xg+3.66);{const a=P(Xg-3.66,2.44,Zg),b=P(Xg+3.66,2.44,Zg);g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.stroke()}
-   const b=T.ball,behindWall=T.wall&&b.Z>T.wall.Z;
-   const drawBall=()=>{if(!b)return;const p=P(b.X,b.Y,b.Z),sh=P(b.X,0,b.Z),r=Math.max(2,.11*p.k);g.fillStyle='rgba(0,0,0,.3)';g.beginPath();g.ellipse(sh.x,sh.y,r*1.1,r*.35,0,0,7);g.fill();
-    const gr=g.createRadialGradient(p.x-r*.35,p.y-r*.4,r*.1,p.x,p.y,r);gr.addColorStop(0,'#fff');gr.addColorStop(1,'#bfc6cf');g.fillStyle=gr;g.beginPath();g.arc(p.x,p.y-r,r,0,7);g.fill();
-    g.fillStyle='#222';for(let k=0;k<3;k++){const a=b.rot+k*2.1;g.beginPath();g.arc(p.x+Math.cos(a)*r*.5,p.y-r+Math.sin(a)*r*.5,r*.22,0,7);g.fill()}};
-   if(behindWall)drawBall();
-   if(T.wall){const w=T.wall,j=w.t0&&T.t>w.t0?Math.max(0,Math.sin(Math.min(1,(T.t-w.t0)/.5)*Math.PI))*.45:0;for(let i=0;i<4;i++){const p=P(w.X-.75+i*.5,j,w.Z),sc=1.85*p.k/26;drawSprite(g,T.wLooks[i],0,0,p.x,p.y,sc)}}
-   if(!behindWall)drawBall();
-   // mira, força e efeito
-   if(T.phase==='aim'||T.phase==='charge'){const w=T.wob,a=P(T.aim.x+w.x,T.aim.y+w.y,Zg);g.strokeStyle='#ffe14f';g.lineWidth=2;g.beginPath();g.arc(a.x,a.y,9,0,7);g.stroke();g.beginPath();g.moveTo(a.x-14,a.y);g.lineTo(a.x-5,a.y);g.moveTo(a.x+5,a.y);g.lineTo(a.x+14,a.y);g.moveTo(a.x,a.y-14);g.lineTo(a.x,a.y-5);g.moveTo(a.x,a.y+5);g.lineTo(a.x,a.y+14);g.stroke();
-    const bp=P(0,0,S.Zb);if(T.curve){g.strokeStyle='#4ff2ff';g.lineWidth=3;g.beginPath();g.arc(bp.x,bp.y-20,30,Math.PI*1.5-T.curve*.9,Math.PI*1.5,T.curve>0);g.stroke();mgText(g,T.curve>0?'efeito →':'← efeito',bp.x,bp.y-60,10,'#4ff2ff','center',900,true)}
-    const px=bp.x+50,pw=T.phase==='charge'?T.power:0;rr(g,px,bp.y-100,14,90,7,'rgba(0,0,0,.5)','#fff',1.5);const hh=86*pw;rr(g,px+2,bp.y-12-hh,10,hh,5,pw>.86?'#ff4f4f':pw>.6?'#ffe14f':'#7dff7a');g.fillStyle='rgba(255,79,79,.35)';g.fillRect(px+2,bp.y-98,10,86*.14);mgText(g,'FORÇA',px+7,bp.y,8,'#fff','center',900,true)}
-   // batedor
-   const run=T.kick?clamp01((T.t-T.kick+.25)/.3):0;{const bp0=P(0,0,S.Zb);drawSprite(g,playerLook(),3,T.phase==='fly'&&run<1?((T.t*12)|0)%4:0,bp0.x-58+run*40,bp0.y+70-run*14,3.4)}
-   // HUD
-   rr(g,140,40,360,26,13,'rgba(8,12,24,.78)');for(let i=0;i<10;i++){const x=158+i*26,s=T.shots[i];g.fillStyle=s===undefined?(i===T.n&&T.phase!=='over'?'#ffe14f':'rgba(255,255,255,.2)'):s?'#5ad07c':'#e2574c';g.beginPath();g.arc(x,53,7,0,7);g.fill();if(s!==undefined)mgText(g,s?'✓':'✕',x,53.5,8,'#fff','center',900);else mgText(g,i%2?'F':'P',x,53.5,8,'rgba(0,0,0,.6)','center',900)}
-   mgText(g,fmt(T.score)+' pts',488,53,11,'#ffe14f','right',900);
-   if(T.phase!=='menu'&&T.phase!=='over'){rr(g,16,46,108,40,10,'rgba(8,12,24,.78)');mgText(g,S.pen?'PÊNALTI':'FALTA',70,60,13,'#fff','center',900);mgText(g,S.pen?'11 m':Math.round(S.dist)+' m',70,76,10,'#8b97b3','center',700)}
-   if(T.phase==='aim')mgText(g,isTouch?'Arraste no campo pra mirar · segure CHUTAR e solte':gpRecent()?'Analógico mira · segure A pra chutar · LB/RB = efeito':'Mire com mouse ou WASD · segure E (ou clique) e solte · Z/C = efeito',320,349,9,'#fff','center',700,true);
-   if(T.phase==='aim'||T.phase==='charge'){const on=T.phase==='charge',pr=on?2:0,K=TKB;g.fillStyle='#5e4f0e';g.fillRect(K.x,K.y+3,K.w,K.h);g.fillStyle=on?TC.goldH:TC.gold;g.fillRect(K.x,K.y+pr,K.w,K.h);g.fillStyle='rgba(255,255,255,.2)';g.fillRect(K.x,K.y+pr,K.w,1.5);
-    if(on){g.fillStyle=T.power>.86?'rgba(217,72,59,.75)':'rgba(46,168,74,.7)';g.fillRect(K.x,K.y+pr+K.h-6,K.w*T.power,6)}
-    mgText(g,'⚽ CHUTAR',K.x+K.w/2,K.y+pr+K.h/2-(isTouch?0:5),12,TC.ink,'center',900);if(!isTouch)mgText(g,gpRecent()?'segure A':'segure E',K.x+K.w/2,K.y+pr+K.h/2+11,7,'#4a3d08','center');
-    mgButton(g,12,298,74,36,'◀ Efeito',()=>{T.curve=Math.max(-1,T.curve-.25)},{col:'dark',key:'Z',size:9});mgButton(g,92,298,74,36,'Efeito ▶',()=>{T.curve=Math.min(1,T.curve+.25)},{col:'dark',key:'C',size:9})}
-   if(T.res){const a=ease((T.t-T.res.t0)/.3),gol=T.res.kind==='gol';g.save();g.translate(320,190);g.scale(.6+.4*a,.6+.4*a);mgText(g,T.res.txt,0,0,gol?38:30,gol?'#ffe14f':'#ff8a80','center',900,true);if(T.res.pts)mgText(g,'+'+T.res.pts,0,30,16,'#7dff7a','center',900,true);g.restore()}
-   if(T.phase==='menu'||T.phase==='over'){g.fillStyle='rgba(4,10,6,.7)';g.fillRect(0,0,640,360);mgPanel(g,160,64,320,232,T.phase==='menu'?'⚽ Treino de Finalização':'Treino encerrado');
-    if(T.phase==='menu')['10 cobranças: pênalti e falta, alternando.',isTouch?'Arraste o dedo no campo pra mirar. A mira balança!':gpRecent()?'Mire com o analógico. A mira balança!':'Mire com o mouse ou WASD. A mira balança!',isTouch?'Segure CHUTAR pra carregar e solte. Força demais isola!':gpRecent()?'Segure A pra carregar e solte. Força demais isola!':'Segure E (ou o clique) e solte. Força demais isola!',isTouch?'Os botões de efeito ajudam a contornar a barreira.':gpRecent()?'LB/RB dão efeito pra contornar a barreira.':'Z/C ou a roda do mouse dão efeito na bola.','No ângulo vale bônus.'].forEach((s,i)=>mgText(g,s,320,104+i*18,9.5,'#dfe6f5','center',600));
-    else{const gl=T.shots.filter(Boolean).length;mgText(g,gl+' / 10',320,126,38,'#ffe14f','center',900,true);mgText(g,'gols · '+fmt(T.score)+' pontos',320,156,11,'#dfe6f5','center',700);mgText(g,gl>=8?'Artilheiro! O técnico anotou seu nome.':gl>=5?'Bom treino, dá pra melhorar.':'Fica mais um pouco depois do treino…',320,176,11,'#8b97b3','center',700);if(T.rec)mgText(g,'NOVO RECORDE!',320,196,12,'#ffe14f','center',900)}
-    mgText(g,'Recorde: '+fmt(PROFILE.recordes.treino||0)+' pts',320,218,10,'#8b97b3','center',700);mgButton(g,240,240,160,38,T.phase==='menu'?'Começar treino':'Treinar de novo',start,{key:'Espaço',col:'green'})}}});
+function treinoCreate(){
+ // as cobranças são as mesmas da partida (jogo-pixel), abertas por cima da cidade; aqui ficam só o menu e o placar final
+ const T={t:0,edge:'#0b1a10',phase:'menu',gols:0,score:0,rec:false};let caixa=null,frame=null,fim=0;
+ function fecha(){clearTimeout(fim);fim=0;removeEventListener('message',ouve);if(caixa)caixa.remove();caixa=frame=null;window.focus()}
+ function ouve(e){if(!frame||fim||e.origin!==location.origin||e.source!==frame.contentWindow||!e.data||e.data.type!=='treino:fim')return;const r=e.data;fim=setTimeout(()=>{fecha();T.gols=r.gols|0;T.score=r.pontos|0;T.phase='over';T.rec=mgRecord('treino',T.score);mgReport('treino',{gols:T.gols,pontos:T.score});if(T.gols>=7)confetti(320,140,90)},1800)}
+ function start(){if(caixa)return;T.phase='jogo';caixa=document.createElement('div');caixa.style.cssText='position:absolute;inset:0;z-index:1;background:#0b1120';frame=document.createElement('iframe');frame.title='Treino de finalização';frame.allow='fullscreen; gamepad; autoplay';frame.style.cssText='display:block;width:100%;height:100%;border:0';
+  frame.src='/pixel-fut/index.html?'+new URLSearchParams({treino:'cobrancas',nome:PROFILE.nome||'Você',cor:'2fa35a',n1:'50',n2:'50'});frame.onload=()=>frame&&frame.focus();
+  const b=document.createElement('button');b.type='button';b.textContent='✕ Sair';b.setAttribute('aria-label','Sair do treino');b.style.cssText='position:absolute;right:8px;top:8px;min-height:40px;padding:0 12px;font:700 14px system-ui,sans-serif;color:#fff;background:#18223a;border:2px solid #0b1120;border-radius:6px;cursor:pointer';b.onclick=()=>{fecha();T.phase='menu'};
+  caixa.append(frame,b);$('mg').append(caixa);addEventListener('message',ouve)}
+ Object.assign(T,{exit:fecha,key(e){if(T.phase!=='jogo'&&(e.code==='Space'||e.code==='Enter')){e.preventDefault();start()}},
+  draw(g){g.fillStyle='#17361f';g.fillRect(0,0,640,360);for(let i=0;i<8;i+=2){g.fillStyle='#1b3f25';g.fillRect(0,i*45,640,45)}if(T.phase==='jogo')return;
+   mgPanel(g,160,64,320,232,T.phase==='menu'?'⚽ Treino de Finalização':'Treino encerrado');
+   if(T.phase==='menu')['10 cobranças: pênalti e falta, alternando.',isTouch?'Mire com o analógico. A mira balança!':gpRecent()?'Mire com o analógico. A mira balança!':'Mire com WASD ou setas. A mira balança!',isTouch?'CHUTE: forte. Arraste para baixo: com curva.':gpRecent()?'Quadrado: forte. R1 + Quadrado: com curva.':'Clique: forte. Dois cliques: com curva.','A curva ajuda a passar pela barreira.','No ângulo vale bônus.'].forEach((s,i)=>mgText(g,s,320,104+i*18,9.5,'#dfe6f5','center',600));
+   else{mgText(g,T.gols+' / 10',320,126,38,'#ffe14f','center',900,true);mgText(g,'gols · '+fmt(T.score)+' pontos',320,156,11,'#dfe6f5','center',700);mgText(g,T.gols>=8?'Artilheiro! O técnico anotou seu nome.':T.gols>=5?'Bom treino, dá pra melhorar.':'Fica mais um pouco depois do treino…',320,176,11,'#8b97b3','center',700);if(T.rec)mgText(g,'NOVO RECORDE!',320,196,12,'#ffe14f','center',900)}
+   mgText(g,'Recorde: '+fmt(PROFILE.recordes.treino||0)+' pts',320,218,10,'#8b97b3','center',700);mgButton(g,240,240,160,38,T.phase==='menu'?'Começar treino':'Treinar de novo',start,{key:'Espaço',col:'green'})}});
  return T}
 // ---------- registro dos minijogos ----------
 const MINIGAMES={
  poker:{nome:"Texas Hold'em",icon:'🃏',create:pokerCreate,help:['Cada um recebe 2 cartas. Na mesa saem 5 cartas comunitárias: flop (3), turn (1) e river (1).','Vence a melhor mão de 5 cartas usando as suas e as da mesa. Ordem: carta alta, par, dois pares, trinca, sequência, flush, full house, quadra, straight flush.','Na sua vez: Desistir (F), Mesa/Pagar (C) ou Aumentar (R). Ajuste o valor no controle deslizante, nos atalhos ou nas setas.','Blinds 10/20. Suas fichas são as mesmas do cassino inteiro.']},
  blackjack:{nome:'Blackjack',icon:'♠',create:blackjackCreate,help:['Chegue mais perto de 21 que a banca, sem passar.','Figuras valem 10 e o Ás vale 1 ou 11. Blackjack (Ás + 10 nas 2 primeiras) paga 3 para 2.','Pedir (H) puxa carta, Parar (S) fica com a mão, Dobrar (D) dobra a aposta e puxa só mais uma, Dividir (P) separa um par em duas mãos.','A banca compra até 16 e para no 17.']},
  slots:{nome:'Caça-níquel',icon:'🎰',create:slotsCreate,help:['Escolha a aposta e gire (Espaço, botão ou alavanca).','São 5 linhas: 3 horizontais e 2 diagonais. A aposta é dividida entre elas.','Três símbolos iguais numa linha pagam a tabela. Duas cerejas no começo da linha pagam x2.','Três 7 é o JACKPOT!']},
- treino:{nome:'Treino de Finalização',icon:'⚽',create:treinoCreate,help:['10 cobranças: pênaltis e faltas, alternando.','Mirar: mouse, WASD/setas, analógico do controle ou arrastando o dedo no campo. A mira balança um pouco.','Chutar: segure E (ou clique, botão A do controle, botão CHUTAR no celular) pra carregar a força e solte. Força no vermelho manda a bola pra arquibancada.','Efeito: Z/C, roda do mouse, LB/RB ou os botões de efeito. Ótimo pra contornar a barreira. No ângulo vale bônus.']}};
+ treino:{nome:'Treino de Finalização',icon:'⚽',create:treinoCreate,help:['10 cobranças: pênaltis e faltas, alternando. São as mesmas da partida, vistas das costas de quem bate.','Mirar: WASD ou setas no teclado, analógico no controle e no celular. A mira balança um pouco: espere a hora certa.','Chutar forte: um clique (ou Quadrado, ou CHUTE no celular).','Com curva: dois cliques (ou R1 + Quadrado, ou arrastar o CHUTE para baixo). Ótimo pra contornar a barreira. No ângulo vale bônus.']}};
 const GAMESPOTS={cassino:W=>[[W/2,190,'poker','🃏 Mesa de pôquer',"Jogar Texas Hold'em"],[W-83,188,'blackjack','♠️ Mesa de blackjack','Jogar blackjack'],[64,120,'slots','🎰 Caça-níqueis','Jogar no caça-níquel']],
  treino:W=>[[168,184,'treino','⚽ Treino de finalização','Treinar pênaltis e faltas']],};
 function addGameSpots(S){const f=GAMESPOTS[S.id];if(!f)return;if(S.id==='treino')S.interacts=S.interacts.filter(i=>i.kind!=='flavor');for(const[x,y,game,title,label]of f(S.W))S.interacts.push({x,y,r:22,kind:'game',game,title,label})}

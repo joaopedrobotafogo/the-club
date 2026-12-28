@@ -13,10 +13,12 @@
   // ---------- treino do CT: 5 jogadas e o resultado volta para o site ----------
   if (TREINO) {
     const n = k => clamp((+Q.get(k) || 50) / 100, .1, 1), a1 = n('n1'), a2 = n('n2'), res = [], cor = hex('#' + Q.get('cor'), '#2450e0'), nome = clean(Q.get('nome'));
-    const id = TREINO === 'penaltis' ? 'tpen' : TREINO; if (TREINO !== 'penaltis' && !MINI[TREINO] || TREINO === 'tpen') return;
+    const id = TREINO === 'penaltis' ? 'tpen' : TREINO, NJ = id === 'cobrancas' ? 10 : 5; if (!['penaltis', 'cobrancas'].includes(TREINO) && !MINI[TREINO]) return;
     MINI.tpen = { ...MINI.falta, n: 'PENALTIS', rounds: 5, round(i) { cast(1, 1); M.taker = T[0][1]; mgSet(HX - 11, 0); kvOpen({ pen: 1 }); return 'COBRANCA ' + (i + 1) + ' DE 5'; }, on(e, o) { kickRes(e, o, () => 80); } };
-    const D = MINI[id]; if (D.rounds) D.rounds = 5; if (id === 'goleiro') { const f = D.round; D.round = i => f.call(D, i).replace('DE 7', 'DE 5'); }
-    const add = (ok, pts) => { if (res.length < 5) res.push({ success: !!ok, score: Math.round(ok ? clamp(55 + pts * .4, 65, 100) : 15) }); };
+    // treino de finalização da cidade: pênalti e falta alternando, cada falta de um lugar sorteado
+    MINI.cobrancas = { ...MINI.falta, n: 'COBRANCAS', rounds: 10, round(i) { const pen = MG.pn = i % 2 === 0, D = rnd(18, 18.5 + i), z = rnd(-.55, .55) * D, w = D < 22 ? 3 : 4; cast(1, pen ? 1 : w); M.taker = T[0][1]; mgSet(pen ? HX - 11 : HX - Math.sqrt(D * D - z * z), pen ? 0 : z); kvOpen(pen ? { pen: 1 } : { wall: w }); return pen ? 'PENALTI' : 'FALTA DE ' + D.toFixed(0) + ' METROS'; }, on(e, o) { kickRes(e, o, () => MG.pn ? 100 : 150); } };
+    const D = MINI[id]; if (D.rounds) D.rounds = NJ; if (id === 'goleiro') { const f = D.round; D.round = i => f.call(D, i).replace('DE 7', 'DE 5'); }
+    const add = (ok, pts) => { if (res.length < NJ) res.push({ success: !!ok, score: Math.round(ok ? clamp(55 + pts * .4, 65, 100) : 15) }); };
     const end0 = mgEnd; mgEnd = (ok, txt, pts = 0, sub) => { if (mgPlay()) add(ok, pts); end0(ok, txt, pts, sub); };
     if (id === 'passes') {       // 5 passes na roda: no marcado vale mais
       D.lives = 0; D.time = 60; const over = () => { if (res.length < 5) return false; mgOver('FIM DO TREINO', res.filter(r => r.success).length + ' de 5 passes certos'); return true; };
@@ -29,9 +31,9 @@
     };
     let starting = true, sent = 0; KITS.push({ n: 'Meu time', s: 'EU', a: cor, b: lum(cor) > 150 ? '#1c1c24' : '#f2f2f2', num: lum(cor) > 150 ? '#1c1c24' : '#ffffff', sh: shade0(cor, .5), so: cor, pat: 'ombro' }); CFG.kit = [KITS.length - 1, lum(cor) > 150 ? 1 : 2]; CFG.level = 0; CFG.assist = 1;
     miniResult = () => {
-      if (sent) return; sent = 1; paused = true; while (res.length < 5) res.push(id === 'dribles' ? { success: res.length < Math.floor(MG.at * 5 / 6 + .01), score: res.length < Math.floor(MG.at * 5 / 6 + .01) ? clamp(55 + MG.pts / 20, 65, 100) | 0 : 15 } : { success: false, score: 0 });
-      const ok = res.filter(r => r.success).length, y = VH >> 1; C.globalAlpha = .9; R(0, y - 26, VW, 52, '#0b1120'); C.globalAlpha = 1; R(0, y - 26, VW, 2, '#ffd23f'); R(0, y + 24, VW, 2, '#ffd23f'); str(ok + ' DE 5', VW / 2, y - 15, '#fff', 4, 'c'); str('TREINO CONCLUIDO', VW / 2, y + 12, '#ffd23f', 1, 'c');
-      try { parent.postMessage({ type: 'treino:fim', results: res }, location.origin); } catch { }
+      if (sent) return; sent = 1; paused = true; while (res.length < NJ) res.push(id === 'dribles' ? { success: res.length < Math.floor(MG.at * 5 / 6 + .01), score: res.length < Math.floor(MG.at * 5 / 6 + .01) ? clamp(55 + MG.pts / 20, 65, 100) | 0 : 15 } : { success: false, score: 0 });
+      const ok = res.filter(r => r.success).length, y = VH >> 1; C.globalAlpha = .9; R(0, y - 26, VW, 52, '#0b1120'); C.globalAlpha = 1; R(0, y - 26, VW, 2, '#ffd23f'); R(0, y + 24, VW, 2, '#ffd23f'); str(ok + ' DE ' + NJ, VW / 2, y - 15, '#fff', 4, 'c'); str('TREINO CONCLUIDO', VW / 2, y + 12, '#ffd23f', 1, 'c');
+      try { parent.postMessage({ type: 'treino:fim', results: res, gols: ok, pontos: MG.pts }, location.origin); } catch { }
     };
     miniStart(id); return;
   }
@@ -190,15 +192,15 @@
     const b = ball, now = performance.now(); ON.evs = ON.evs.filter(e => now - e[2] < 600);
     const s = { T: r2(now), v: ON.rv, p: P.map(p => [p.id, r2(p.x), r2(p.z), r2(p.y), r2(p.vx), r2(p.vz), r2(p.yaw), r2(p.ph), p.anim || 0, r2(p.at), r2(p.down), r2(p.skid), r2(p.hold), r2(p.boost), r2(p.stam), p.skill ? [p.skill.kind, r2(p.skill.t), r2(p.skill.T), p.skill.side || 0] : 0, p.slide ? r2(p.slide.t) : -1, p.dive ? [r2(p.dive.t), p.dive.dir, p.dive.m || 0] : 0, p.hu ? 1 : 0, r2(p.stun), p.arm ? [p.arm.k, r2(p.arm.t / p.arm.T)] : 0]),
       b: [r2(b.x), r2(b.y), r2(b.z), r2(b.vx), r2(b.vy), r2(b.vz), idOf(b.owner), idOf(b.last), b.kind || '', b.curl ? 1 : 0, b.hot || 0, b.inNet || 0, r2(b.s || 0), r2(b.top || 0)],
-      m: [M.state, r2(M.t), r2(M.clock), M.half, M.score, idOf(M.taker), M.set ? [M.set.type, M.set.team] : 0, idOf(M.scorer), idOf(M.recv), M.sty, ON.champ ?? -1, r2(M.clockT || 0)], e: ON.evs.map(e => [e[0], e[1]]), o: ON.toast ? [ON.toast.n, ON.toast.s] : 0, k: kvPack(), h: ON.lk };
+      m: [M.state, r2(M.t), r2(M.clock), M.half, M.score, idOf(M.taker), M.set ? [M.set.type, M.set.team] : 0, idOf(M.scorer), idOf(M.recv), M.sty, ON.champ ?? -1, r2(M.clockT || 0)], e: ON.evs.map(e => [e[0], e[1]]), o: ON.toast ? [ON.toast.n, ON.toast.s] : 0, k: kvPack(), h: ON.lk, q: M.cn ? [r2(M.cn.x), r2(M.cn.z), r2(M.cn.ck), M.cn.k || 0] : 0 };
     if (full) s.r = ON.all.map(p => ({ i: p.id, t: p.team, role: p.crole, pid: p.pid, name: p.name, num: p.num, stats: p.st, look: p.lk0, card: p.card })); return s;
   }
   // cobrança (falta e pênalti) para os amigos: a mesma tela do anfitrião, cada um do seu lado
   function kvPack() { const k = M.kv; if (!k) return 0; const g = k.tg; return [k.id, k.team, k.pen ? 1 : 0, k.open ? 1 : 0, r3(k.D), r3(k.a), r2(k.bx), r2(k.bz), k.gk.id, k.wall.map(p => p.id), r3(k.ax), r3(k.ay), r3(k.sx), r3(k.sy), r2(k.t), k.run ? 1 : 0, r2(k.shot), k.curl ? 1 : 0, r2(k.ck), k.tc ? k.tc.pid : 0, k.kc ? k.kc.pid : 0, g ? [r2(g.tz), r2(g.ty), r2(g.t)] : 0, r2(k.back.x), r2(k.back.z), k.react || .25]; }
   const r3 = v => Math.round(v * 1000) / 1000;
   function kvTake(k, m) {
-    let v = M.kv; if (!k) { if (v) { kvClose(); wipe = .55; camera(0, true); } return; } if (!M.taker || !m[k[8]]) return; const my = M.ctrl && M.ctrl.pid;
-    if (!v || v.id !== k[0]) { const d = dirOf(k[1]), a = k[5]; for (const p of P) p.wl = 0; v = M.kv = { id: k[0], team: k[1], d, gx: HX * d, D: k[4], a, rt: [-Math.sin(a), Math.cos(a)], pen: k[2], open: k[3], bx: k[6], bz: k[7], back: { x: k[22], z: k[23] }, ph: 0, side: 1, react: k[24], keep: !!my && my === k[20] }; ball.x = k[6]; ball.z = k[7]; ball.y = 0; wipe = Math.max(wipe, .3); say(my && my === k[20] ? 'DEFENDA!' : k[2] ? 'PENALTI' : 'FALTA', k[2] ? '' : k[4].toFixed(0) + ' METROS', 1); }
+    let v = M.kv; if (!k) { if (v) { const t = v.me; kvClose(); if (t) { wipe = .55; camera(0, true); } } return; } if (!M.taker || !m[k[8]]) return; const my = M.ctrl && M.ctrl.pid;
+    if (!v || v.id !== k[0]) { const d = dirOf(k[1]), a = k[5]; for (const p of P) p.wl = 0; v = M.kv = { id: k[0], team: k[1], d, gx: HX * d, D: k[4], a, rt: [-Math.sin(a), Math.cos(a)], pen: k[2], open: k[3], bx: k[6], bz: k[7], back: { x: k[22], z: k[23] }, ph: 0, side: 1, react: k[24], keep: !!my && my === k[20] }; ball.x = k[6]; ball.z = k[7]; ball.y = 0; if (my && (my === k[19] || my === k[20])) wipe = Math.max(wipe, .3); say(my && my === k[20] ? 'DEFENDA!' : k[2] ? 'PENALTI' : 'FALTA', k[2] ? '' : k[4].toFixed(0) + ' METROS', 1); }
     v.gk = m[k[8]]; v.wall = k[9].map(i => m[i]).filter(Boolean); for (const p of v.wall) p.wl = 1; [v.ax, v.ay, v.sx, v.sy, v.t] = k.slice(10, 15); v.run = k[15] ? {} : null; v.shot = k[16]; v.curl = k[17]; v.ck = k[18]; v.me = my ? my === k[19] ? 'tk' : my === k[20] ? 'gk' : null : null; v.tc = !!k[19]; v.kc = !!k[20];
     const g = k[21]; v.tg = g ? { tz: g[0], ty: g[1], t: g[2] } : null; v.tip = g && v.me === 'gk' && v.shot > v.react && !ball.owner ? { z: g[0], y: g[1], t: g[2] } : null;
   }
@@ -208,7 +210,7 @@
     const m = {}; for (const p of ON.all) m[p.id] = p; const L = s.p.map(a => m[a[0]]).filter(Boolean); if (L.length !== P.length || L.some((p, i) => p !== P[i])) { P = L; T = [0, 1].map(t => P.filter(p => p.team === t)); }
     for (const a of s.p) { const p = m[a[0]]; if (!p) continue; p.vx = a[4]; p.vz = a[5]; p.anim = a[8] || null; p.down = a[10]; p.skid = a[11]; p.hold = a[12]; p.boost = a[13]; p.stam = a[14]; p.skill = a[15] ? { kind: a[15][0], t: a[15][1], T: a[15][2], side: a[15][3] } : null; p.slide = a[16] >= 0 ? { t: a[16] } : null; p.dive = a[17] ? { t: a[17][0], dir: a[17][1], m: a[17][2] || 0 } : null; p.at = a[9]; p.hu = a[18] ? 1 : null; p.stun = a[19]; p.arm = a[20] ? { k: a[20][0], t: a[20][1], T: 1 } : null; }
     const b = s.b; Object.assign(ball, { vx: b[3], vy: b[4], vz: b[5], owner: m[b[6]] || null, last: m[b[7]] || null, kind: b[8], curl: b[9], hot: b[10], inNet: b[11], s: b[12], top: b[13] });
-    const q = s.m, was = M.state; Object.assign(M, { state: q[0], t: q[1], clock: q[2], half: q[3], score: q[4], taker: m[q[5]] || null, set: q[6] ? { type: q[6][0], team: q[6][1] } : null, scorer: m[q[7]] || null, recv: m[q[8]] || null, sty: q[9], clockT: q[11] }); ON.champ = q[10] >= 0 ? q[10] : null; M.over = M.state === 'end' ? 1 : 0; M.ctrl = P.find(p => p.pid && p.pid === ON.cfg.myPid) || null;
+    const q = s.m, was = M.state; Object.assign(M, { state: q[0], t: q[1], clock: q[2], half: q[3], score: q[4], taker: m[q[5]] || null, set: q[6] ? { type: q[6][0], team: q[6][1] } : null, scorer: m[q[7]] || null, recv: m[q[8]] || null, sty: q[9], clockT: q[11] }); ON.champ = q[10] >= 0 ? q[10] : null; M.cn = s.q ? { x: s.q[0], z: s.q[1], ck: s.q[2], k: s.q[3] || null } : null; M.over = M.state === 'end' ? 1 : 0; M.ctrl = P.find(p => p.pid && p.pid === ON.cfg.myPid) || null;
     ON.lk = s.h && Array.isArray(s.h.t) ? s.h : null; kvTake(s.k, m); if (!ON.first) { ON.first = 1; for (const e of s.e) ON.seen = Math.max(ON.seen, e[0]); for (const a of s.p) { const p = m[a[0]]; if (p) { p.x = a[1]; p.z = a[2]; } } ball.x = b[0]; ball.z = b[2]; camera(0, true); }
     for (const [n, e] of s.e) { if (n <= ON.seen) continue; ON.seen = n; const o = {}; for (const k in e) { const v = e[k]; o[k] = v && v['@'] != null ? m[v['@']] || P[0] : v; } if ((o.type === 'goal') && !o.p) continue; EV.push(o); }
     if (was !== M.state && M.state === 'kickoff') trail = []; if (s.o && (!ON.toast || ON.toast.n !== s.o[0])) ON.toast = { n: s.o[0], s: s.o[1], t: M.clockT };

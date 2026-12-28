@@ -40,9 +40,9 @@ function placasOlimpico(g) {
   const fw = HX * PX, fh = HZ * PZ, A = PISTA.a - 4, B = PISTA.b - 4, ini = BX + 54, X = x => Math.round(OX + x), Y = y => Math.round(OY + y);
   const rx = fw + PISTA.x - PISTA.a, ct = -(fh + PISTA.cima - PISTA.b), cb = fh + PISTA.baixo - PISTA.b, yt = Y(ct) - B, yb = Y(cb) + B - 15;      // fim das retas e centro das curvas
   const x0 = X(-rx), x1 = X(rx), y0 = Y(ct), y1 = Y(cb), chao = (x, y, w) => R(x, y, w, 3, '#0a2a1866', g);
-  chao(x0, yt + 15, X(-30) - x0); chao(X(30), yt + 15, x1 - X(30)); chao(x0, yb + 15, x1 - x0);
-  for (const s of [-1, 1]) { const a = s < 0 ? X(-ini) : X(30); R(a, yt, ini - 30, 15, '#101828', g); R(a, yt, ini - 30, 1, '#2a3853', g); }      // painel liso atrás dos bancos
-  fileira(g, x0, X(-ini), yt, AD_ESQ, true); fileira(g, X(ini), x1, yt, AD_DIR); fileira(g, x0, x1, yb, ['fut7', 'coca', 'disney', 'clubfy', 'theclub', 'espn', 'youtube', 'pepsi', 'clubbank', 'netflix', 'ge', 'clubgram']);
+  if (COSTA) chao(x0, yt + 15, x1 - x0); else { chao(x0, yt + 15, X(-30) - x0); chao(X(30), yt + 15, x1 - X(30)); } chao(x0, yb + 15, x1 - x0);
+  if (!COSTA) for (const s of [-1, 1]) { const a = s < 0 ? X(-ini) : X(30); R(a, yt, ini - 30, 15, '#101828', g); R(a, yt, ini - 30, 1, '#2a3853', g); }      // painel liso atrás dos bancos
+  if (COSTA) fileira(g, x0, x1, yt, AD_DIR); else { fileira(g, x0, X(-ini), yt, AD_ESQ, true); fileira(g, X(ini), x1, yt, AD_DIR); } fileira(g, x0, x1, yb, ['fut7', 'coca', 'disney', 'clubfy', 'theclub', 'espn', 'youtube', 'pepsi', 'clubbank', 'netflix', 'ge', 'clubgram']);
   for (const s of [-1, 1]) { g.save(); g.translate(s < 0 ? x0 - A : x1 + A, s < 0 ? y1 : y0); g.rotate(s * Math.PI / 2); fileira(g, 0, y1 - y0, 0, ['coca', 'theclub', 'youtube', 'espn', 'clubgram']); g.restore(); }
   // curvas: a placa é desenhada reta e depois dobrada no arco
   const N = 400, L = [0]; for (let i = 1; i <= N; i++) { const p = (i - 1) / N * Math.PI / 2, q = i / N * Math.PI / 2; L[i] = L[i - 1] + Math.hypot((A - 7) * (Math.cos(q) - Math.cos(p)), (B - 7) * (Math.sin(q) - Math.sin(p))); }
