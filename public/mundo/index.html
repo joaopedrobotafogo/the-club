@@ -1645,6 +1645,12 @@ function updatePrompt(){const it=curInteract;let key=it?(it.kind+(it.id||it.game
 const mini=$('mini'),mg=mini.getContext('2d');
 // minimapa de perto (estilo GTA): segue o boneco e abre um pouco quando ele dirige
 let miniArt=null,miniLarg=400,miniT=0,miniOn=true;
+// rumo da seta (minimapa e mapa grande): pra onde o boneco andou de verdade, em qualquer ângulo; parado, fica no último
+let rumo=Math.PI/2,rumoAlvo=rumo,rumoX=0,rumoY=0,rumoT=0;
+function viraSeta(dt){const v=player.inVeh,dx=player.x-rumoX,dy=player.y-rumoY,d=Math.hypot(dx,dy);rumoX=player.x;rumoY=player.y;
+ if(v){rumo=rumoAlvo=v.ang;return}
+ if(d>40)rumo=rumoAlvo=[Math.PI/2,Math.PI,0,-Math.PI/2][player.dir];else if(d>.05){const a=Math.atan2(dy,dx);if(Math.abs(angDiff(rumoAlvo,a))<.02)rumoT=0;else if((rumoT+=dt)>.08){rumoAlvo=a;rumoT=0}}else rumoT=0;   // .08 s: soltar uma tecla antes da outra não desfaz a diagonal
+ rumo+=angDiff(rumo,rumoAlvo)*Math.min(1,dt*14)}
 function drawMini(dt){
  if(!miniArt)miniArt=buildMapArt(1);
  const v=player.inVeh,g=mg,W=mini.width,H=mini.height,t=performance.now();
@@ -1665,7 +1671,7 @@ function drawMini(dt){
  if(myVeh&&!v)icone(myVeh.x,myVeh.y-(dentro(myVeh.x,myVeh.y,0)?26:0),'🚗','#5ec8ff',true);
  if(waypoint)icone(waypoint.x,waypoint.y,'','#ff4d5d',true);
  // você: seta no rumo em que anda
- g.save();g.translate(px,py);g.rotate(v?v.ang:[Math.PI/2,Math.PI,0,-Math.PI/2][player.dir]);g.beginPath();g.moveTo(16,0);g.lineTo(-11,-11);g.lineTo(-5,0);g.lineTo(-11,11);g.closePath();g.lineJoin='round';g.strokeStyle='#0e1527';g.lineWidth=6;g.stroke();g.fillStyle='#fff';g.fill();g.restore()}
+ g.save();g.translate(px,py);g.rotate(rumo);g.beginPath();g.moveTo(16,0);g.lineTo(-11,-11);g.lineTo(-5,0);g.lineTo(-11,11);g.closePath();g.lineJoin='round';g.strokeStyle='#0e1527';g.lineWidth=6;g.stroke();g.fillStyle='#fff';g.fill();g.restore()}
 function updateClock(){const h=Math.floor(gameHour),mi=Math.floor((gameHour-h)*60);const per=h>=5&&h<12?'Manhã':h>=12&&h<18?'Tarde':'Noite';const ic=per==='Noite'?'🌙':per==='Tarde'?'🌤':'☀';$('clock').textContent=`${ic} ${String(h).padStart(2,'0')}:${String(mi).padStart(2,'0')} · ${per}`}
 function updateSpeedo(){const v=player.inVeh;const e=$('speedo');if(!v){e.classList.add('hidden');return}e.classList.remove('hidden');e.innerHTML=`<span>${VEH[v.type].nome}</span><br><b>${Math.round(Math.abs(v.speed)*.6)}</b> <span>km/h</span>`}
 
@@ -1723,7 +1729,7 @@ function drawMapDyn(){const g=bd,k=MAPK,t=performance.now();g.clearRect(0,0,bigD
  const px=player.x*k,py=(player.y-4)*k;
  if(waypoint){const wx=waypoint.x*k,wy=waypoint.y*k;g.save();g.setLineDash([4,4]);g.lineDashOffset=-t/60;g.strokeStyle='rgba(255,77,93,.9)';g.lineWidth=2;g.beginPath();g.moveTo(px,py);g.lineTo(wx,wy);g.stroke();g.restore();
   const b=Math.sin(t/180)*2;g.fillStyle='rgba(0,0,0,.35)';g.beginPath();g.ellipse(wx,wy,5,2,0,0,7);g.fill();g.fillStyle='#ff4d5d';g.strokeStyle='#fff';g.lineWidth=1.5;g.beginPath();g.arc(wx,wy-14+b,6,Math.PI*.8,Math.PI*2.2);g.lineTo(wx,wy-2+b);g.closePath();g.fill();g.stroke();g.fillStyle='#fff';g.beginPath();g.arc(wx,wy-14+b,2.2,0,7);g.fill()}
- const v=player.inVeh;const ang=v?v.ang:[Math.PI/2,Math.PI,0,-Math.PI/2][player.dir];const pr=8+((t/90)%14);
+ const v=player.inVeh;const ang=rumo;const pr=8+((t/90)%14);
  g.strokeStyle=`rgba(255,255,255,${(1-(pr-8)/14).toFixed(2)})`;g.lineWidth=2;g.beginPath();g.arc(px,py,pr,0,7);g.stroke();
  g.save();g.translate(px,py);g.rotate(ang);g.fillStyle='#ffffff';g.strokeStyle='#0e1527';g.lineWidth=2;g.beginPath();g.moveTo(9,0);g.lineTo(-6,-6);g.lineTo(-3,0);g.lineTo(-6,6);g.closePath();g.stroke();g.fill();g.fillStyle='#f3c24a';g.beginPath();g.moveTo(9,0);g.lineTo(-3,0);g.lineTo(-6,-6);g.closePath();g.fill();g.restore()}
 
@@ -2819,7 +2825,7 @@ function loop(now){if(window.LEVE&&now-last<28){requestAnimationFrame(loop);retu
  if(!menuOpen()){n=Math.min(5,Math.max(1,Math.ceil(dt/STEP-.05)));for(let i=0;i<n;i++)update(dt/n);acc=0}else acc=0;
  INT?renderInterior():render();frames++;fpsT+=dt;hudT+=dt;
  if(fpsT>=.5){fpsEl.textContent=Math.round(frames/fpsT)+' fps';frames=0;fpsT=0}
- miniT+=dt;if(miniOn&&!INT&&miniT>=.03){drawMini(miniT);miniT=0}
+ if(!INT)viraSeta(dt);miniT+=dt;if(miniOn&&!INT&&miniT>=.03){drawMini(miniT);miniT=0}
  if(hudT>=.12){hudT=0;miniOn=!!mini.offsetParent;updateClock();updateSpeedo()}
  updatePrompt();
  requestAnimationFrame(loop)}
