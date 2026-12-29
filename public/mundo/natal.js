@@ -118,8 +118,6 @@
   renderGround = function () {
     towels.length = 0; chao();
     nevarChao(groundCanvas, (x, y) => ground[(y >> 4) * MW + (x >> 4)]);
-    const g = miniBase.getContext('2d'), d = ler(miniBase).data;
-    for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) { const i = (y * MW + x) * 4; if (d[i + 1] > d[i] + 10 && d[i + 1] > d[i + 2] + 10) rect(g, d[i + 1] < 120 ? '#8fb3a0' : '#e6eef7', x, y, 1, 1); else if (ground[y * MW + x] === T_.SAND) rect(g, '#f1f3f4', x, y, 1, 1); }
   };
   const mar = renderSea;
   renderSea = function () { mar(); for (const c of seaFrames) { const g = c.getContext('2d'); g.globalCompositeOperation = 'source-atop'; rect(g, 'rgba(84,112,146,.34)', 0, 0, c.width, c.height); } };

@@ -113,8 +113,8 @@ function miniHud() {
       str(gl, px + pw - 7, yy + 1, '#ffd23f', 2, 'r', C, false);
     });
   }
-  // nome da rodada, grande, no começo
-  if (play && MG.label && MG.t < 1.7) {
+  // nome da rodada, grande, no começo (menos em falta e pênalti: tapava o gol, e as bolinhas do painel já contam as cobranças)
+  if (play && MG.label && !D.semFaixa && MG.t < 1.7) {
     const a = MG.t > 1.3 ? (1.7 - MG.t) / .4 : Math.min(1, MG.t / .12), by = Math.max(Math.round(VH * .17), y0 + h + 7), k = MG.label.length * 16 <= VW - 40 ? 4 : 3, ro = D.rounds && id !== 'penaltis' ? 'RODADA ' + (MG.i + 1) + ' DE ' + D.rounds : '';
     C.globalAlpha = .88 * a; R(0, by, VW, 44, '#0b1120'); C.globalAlpha = a; R(0, by, VW, 2, '#ffd23f'); R(0, by + 42, VW, 2, '#ffd23f');
     if (ro) str(ro, VW / 2, by + 6, '#4cc9ff', 2, 'c', C, false); str(MG.label, VW / 2, by + (ro ? 19 : 12), '#fff', k, 'c'); C.globalAlpha = 1;

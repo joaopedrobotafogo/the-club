@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { gameToday } from "@/lib/game/match";
 import { useEffect, useState } from "react";
-import { Briefcase, Target, Dumbbell, MessagesSquare, Newspaper, Swords, ChevronRight, HeartPulse } from "lucide-react";
+import { Briefcase, GraduationCap, Target, Dumbbell, MessagesSquare, Newspaper, Swords, ChevronRight, HeartPulse } from "lucide-react";
 import { useGame, useLive } from "@/components/layout/GameProvider";
 import { Cidade } from "@/components/mundo/Cidade";
 import { Empty } from "@/components/ui/bits";
@@ -12,6 +12,7 @@ import { useFacilities } from "@/lib/pixel/useClubScene";
 const PLACES = [
   { id: "treino", area: "academia", href: "/jogo/ct/treino", label: "Academia", icon: Dumbbell, desc: "Força e alongamento. Academia melhor = mais treinos e mais XP." },
   { id: "campo_treino", area: null, href: "/jogo/ct/treino?tipo=campo", label: "Treinos no campo", icon: Target, desc: "Finalização, dribles, passes, faltas, pênaltis, defesa e goleiro. No mapa, cada área do campo é um treino." },
+  { id: "personal", area: null, href: "/jogo/ct/treino?tipo=posicao", label: "Personal", icon: GraduationCap, desc: "Aprenda a jogar em outra posição. No mapa, ele fica no meio do campo de treino." },
   { id: "vestiario", area: "vestiario", href: "/jogo/ct/vestiario", label: "Vestiário", icon: MessagesSquare, desc: "Escalação, camisas e resenha. Vestiário melhor = conversa do intervalo mais forte." },
   { id: "gestao", area: "diretoria", href: "/jogo/ct/gestao", label: "Diretoria", icon: Briefcase, desc: "Pedidos, cargos, cofre, salários, metas e obras do CT." },
   { id: "medico", area: "ala_medica", href: "/jogo/ct/medico", label: "Ala médica", icon: HeartPulse, desc: "Tratamento e recuperação. Quanto melhor, mais rápido você volta." },

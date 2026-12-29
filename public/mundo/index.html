@@ -24,7 +24,7 @@ html,body{margin:0;height:100%;background:var(--bg);overflow:hidden;font-family:
 .btn[disabled]{opacity:.55;cursor:default}
 kbd{font:inherit;font-size:10px;opacity:.7;border:1px solid currentColor;border-radius:4px;padding:0 4px;margin-left:4px}
 #miniWrap{position:fixed;left:10px;bottom:10px;padding:6px;line-height:0}
-#mini{width:152px;height:143px;image-rendering:pixelated;border-radius:8px}
+#mini{width:152px;height:143px;border-radius:8px}
 #prompt{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);padding:10px 14px;min-width:260px;max-width:92vw;border-color:#6b5a2c}
 #prompt .t{font-weight:800;font-size:15px;display:flex;align-items:center;gap:8px}
 #prompt .d{font-size:12px;color:var(--mut);margin:3px 0 6px}
@@ -121,7 +121,7 @@ body.touch #phone{right:12px;bottom:10px}
 <canvas id="game"></canvas>
 <div id="topL" class="card"><div id="loc">—</div><div id="clock">—</div></div>
 <div id="topR"><button id="bFull" class="btn touchonly"><i>⛶</i><span>Tela cheia</span></button><button id="bInv" class="btn gold hidden"><i>👥</i><span>Convidar</span><kbd>I</kbd></button><button id="bCasa" class="btn"><i>🏠</i><span>Casa</span><kbd>C</kbd></button><button id="bCel" class="btn"><i>📱</i><span>Celular</span><kbd>P</kbd></button><button id="bMap" class="btn"><i>🗺</i><span>Mapa</span><kbd>M</kbd></button><button id="bMenu" class="btn gold"><i>☰</i><span>Menu</span><kbd>Tab</kbd></button></div>
-<div id="miniWrap" class="card"><canvas id="mini" width="89" height="84"></canvas></div>
+<div id="miniWrap" class="card"><canvas id="mini" width="304" height="286"></canvas></div>
 <div id="prompt" class="card hidden"></div>
 <div id="speedo" class="card hidden"></div>
 <div id="toast" class="card"></div>
@@ -867,7 +867,6 @@ function makeLamp(flip){const mk=lit=>{const[c,g]=cv(14,40),F='#59616e',M='#444b
   rect(g,M,4,31,4,5);rect(g,F,4,31,1,5);rect(g,D,7,31,1,5);rect(g,D,3,36,6,2);rect(g,F,3,36,6,1);
   outline(c,'#15171c');addShadow(c,6,38,5,1,.3);
   if(!flip)return c;const[e,q]=cv(14,40);q.translate(14,0);q.scale(-1,1);q.drawImage(c,0,0);return e};const c=mk(false);c.night=mk(true);return c}
-function makeGoal(){const[c,g]=cv(14,40);rect(g,'#f4f4f4',0,0,14,2);rect(g,'#f4f4f4',0,0,2,38);rect(g,'#f4f4f4',12,0,2,38);for(let y=3;y<38;y+=3)rect(g,'rgba(200,200,200,.55)',2,y,10,1);for(let x=3;x<12;x+=3)rect(g,'rgba(200,200,200,.55)',x,2,1,36);outline(c,'#20180f');return c}
 function florir(c,pal){const g=c.getContext('2d'),id=g.getImageData(0,0,c.width,c.height),d=id.data,P=pal.map(hex2rgb);for(let i=0;i<d.length;i+=4){if(d[i+3]<200||d[i+1]<=d[i]+8||d[i+1]<=d[i+2]+8)continue;const v=d[i+1];if(v<70)continue;const k=v<95?0:v<130?1:v<165?2:3;[d[i],d[i+1],d[i+2]]=P[k]}g.putImageData(id,0,0);return c}
 function makeFountain(q=0){const[c,g]=cv(104,104),X=52,A='#4cb8e6',B='#7bd6f5',L='#d8f5ff',P='#c9c1b0',PE='#97907f',PL='#e9e3d4';
  // tanque grande: parede de pedra, borda e água com ondas
@@ -1138,7 +1137,7 @@ const fences=[],trees=[],benches=[],flowerBeds=[],courtLines=[],towels=[],parked
 const fountain={x:0,y:0};
 
 // ---------------- render do chão ----------------
-let groundCanvas,seaFrames=[],seaTop=0,miniBase;
+let groundCanvas,seaFrames=[],seaTop=0;
 // tampa de bueiro redonda em pixel art (centro cx,cy; raio 7)
 function bueiro(g,cx,cy){
  for(let y=-8;y<=8;y++)for(let x=-8;x<=8;x++){const d=Math.hypot(x+.5,y+.5);let c=null;
@@ -1290,12 +1289,6 @@ function renderGround(){
  for(const[x,y]of benches){const X=x*TS,Y=y*TS;rect(g,'rgba(0,0,0,.2)',X+1,Y+11,15,3);rect(g,'#7a4a2a',X,Y+4,16,3);rect(g,'#9c6640',X,Y+4,16,1);rect(g,'#7a4a2a',X,Y+8,16,2);rect(g,'#3a3f48',X+1,Y+10,2,3);rect(g,'#3a3f48',X+13,Y+10,2,3)}
  for(const[x,y,c,small]of towels){if(small)continue;const X=x*TS+10,Y=y*TS+12;rect(g,c,X,Y,14,8);for(let i=0;i<14;i+=4)rect(g,'#fafafa',X+i,Y,2,8)}
  groundCanvas=c;
- // minimapa base
- const[m,mg]=cv(MW,MH);const MC={0:'#4f9a3e',1:'#3d424d',2:'#a8acb6',3:'#e6cc92',4:'#2f8fcb',5:'#c49c63',6:'#cfc6b4',7:'#4fa043',8:'#46bde8',9:'#a8774b',10:'#a99a88',11:'#3d8fc6',12:'#b8262f',13:'#4a4f59',14:'#8d8c8a'};
- for(let ty=0;ty<MH;ty++)for(let tx=0;tx<MW;tx++){rect(mg,MC[ground[ty*MW+tx]]||'#4f9a3e',tx,ty,1,1)}
- for(const o of statics){if(o.h>70&&o.w>50){rect(mg,'#26314d',Math.floor(o.x/TS),Math.floor((o.key-Math.min(o.h,64))/TS),Math.ceil(o.w/TS),Math.ceil(Math.min(o.h,64)/TS))}else if(o.w>=48&&o.h>=48){rect(mg,'#3b4660',Math.floor(o.x/TS),Math.floor((o.key-32)/TS),Math.ceil(o.w/TS),2)}}
- for(let ty=0;ty<MH;ty++)for(let tx=0;tx<MW;tx++)if(solid[ty*MW+tx]&&ground[ty*MW+tx]===T_.GRASS)rect(mg,'#2f6b2a',tx,ty,1,1);
- miniBase=m;
 }
 function renderSea(){
  let mn=1e9;for(let i=0;i<WW;i++)mn=Math.min(mn,shoreArr[i]);seaTop=Math.floor(mn)-14;const H=WH-seaTop;
@@ -1649,14 +1642,30 @@ function updatePrompt(){const it=curInteract;let key=it?(it.kind+(it.id||it.game
  else if(it.kind==='flavor')promptEl.innerHTML=`<div class="t">${it.title}</div><div class="k">${kb} — ${it.label}</div>`;
  else if(it.kind==='exit')promptEl.innerHTML=`<div class="k">${kb} — Sair do veículo${isTouch?'':' · <b>Espaço</b> freio de mão · <b>H</b> buzina'}</div>`;
 }
-const mini=$('mini'),mg=mini.getContext('2d');mg.imageSmoothingEnabled=false;
-function drawMini(){mg.drawImage(miniBase,0,0);
- for(const it of interacts){if(it.kind!=='place')continue;rect(mg,'#1a1408',Math.round(it.x/TS)-2,Math.round(it.y/TS)-3,4,4);rect(mg,'#f2c94c',Math.round(it.x/TS)-1,Math.round(it.y/TS)-2,2,2)}
- const hp=casaBase()&&HOUSE_POS[casaBase()];if(hp){rect(mg,'#0e2a16',Math.round(hp.door.x/TS)-2,Math.round(hp.door.y/TS)-3,5,5);rect(mg,'#5fe08f',Math.round(hp.door.x/TS)-1,Math.round(hp.door.y/TS)-2,3,3)}
- if(myVeh&&!player.inVeh){rect(mg,'#5ec8ff',Math.round(myVeh.x/TS)-1,Math.round(myVeh.y/TS)-1,2,2)}
- if(waypoint){rect(mg,'#ff5d5d',Math.round(waypoint.x/TS)-1,Math.round(waypoint.y/TS)-1,3,3)}
- const px=Math.round(player.x/TS),py=Math.round(player.y/TS);rect(mg,'#000',px-2,py-2,5,5);rect(mg,'#fff',px-1,py-1,3,3);
- mg.strokeStyle='rgba(255,255,255,.5)';mg.lineWidth=1;mg.strokeRect(Math.round((camX-VW/2)/TS)+.5,Math.round((camY-VH/2)/TS)+.5,Math.round(VW/TS),Math.round(VH/TS))}
+const mini=$('mini'),mg=mini.getContext('2d');
+// minimapa de perto (estilo GTA): segue o boneco e abre um pouco quando ele dirige
+let miniArt=null,miniLarg=400,miniT=0,miniOn=true;
+function drawMini(dt){
+ if(!miniArt)miniArt=buildMapArt(1);
+ const v=player.inVeh,g=mg,W=mini.width,H=mini.height,t=performance.now();
+ const alvo=v?500+Math.min(200,Math.abs(v.speed)*.9):400;miniLarg+=(alvo-miniLarg)*Math.min(1,dt*2.5);
+ const k=W/miniLarg,w=W/k,h=H/k,x0=clamp(player.x-w/2,0,WW-w),y0=clamp(player.y-h/2,0,WH-h);
+ g.imageSmoothingEnabled=true;g.drawImage(miniArt,x0,y0,w,h,0,0,W,H);
+ const X=x=>(x-x0)*k,Y=y=>(y-y0)*k,dentro=(x,y,m)=>x>x0-m&&x<x0+w+m&&y>y0-m&&y<y0+h+m;
+ for(const n of npcs){if(!dentro(n.x,n.y,6))continue;const x=X(n.x),y=Y(n.y-6);g.fillStyle='#0e1527';g.fillRect(x-4,y-4,8,8);g.fillStyle=(n.look&&n.look.outfit&&n.look.outfit.c)||'#ffd34d';g.fillRect(x-2.5,y-2.5,5,5)}
+ const carro=c=>{if(!dentro(c.x,c.y,40))return;const spr=vehSprites(c.type,false),D=spr.D;g.drawImage(spr[rotIdx(c.ang)],X(c.x-D/2),Y(c.y-D/2),D*k,D*k)};
+ for(const c of cars)carro(c);if(myVeh&&!v)carro(myVeh);if(v)carro(v);
+ const px=X(player.x),py=Y(player.y-4);
+ if(waypoint){g.save();g.setLineDash([9,7]);g.lineDashOffset=-t/45;g.strokeStyle='#ff4d5d';g.lineWidth=4;g.beginPath();g.moveTo(px,py);g.lineTo(X(waypoint.x),Y(waypoint.y));g.stroke();g.restore()}
+ // ícones: os lugares só quando estão perto; casa, veículo e GPS ficam presos na borda, na direção certa
+ g.textAlign='center';g.textBaseline='middle';
+ const icone=(x,y,e,cor,preso)=>{const r=14,m=r+3;let a=X(x),b=Y(y);if(preso){a=clamp(a,m,W-m);b=clamp(b,m,H-m)}else if(!dentro(x,y,r/k))return;g.fillStyle='#0e1527';g.beginPath();g.arc(a,b,r+2.5,0,7);g.fill();g.fillStyle=cor;g.beginPath();g.arc(a,b,r,0,7);g.fill();if(e){g.font='17px system-ui,"Segoe UI Emoji",sans-serif';g.fillStyle='#000';g.fillText(e,a,b+1.5)}else{g.fillStyle='#fff';g.beginPath();g.arc(a,b,5,0,7);g.fill()}};
+ for(const it of interacts)if(it.kind==='place')icone(it.x,it.y,PICON[it.id]||'📍','#f2c94c');
+ const hp=casaBase()&&HOUSE_POS[casaBase()];if(hp)icone(hp.door.x,hp.door.y,'🏠','#5fe08f',true);
+ if(myVeh&&!v)icone(myVeh.x,myVeh.y-(dentro(myVeh.x,myVeh.y,0)?26:0),'🚗','#5ec8ff',true);
+ if(waypoint)icone(waypoint.x,waypoint.y,'','#ff4d5d',true);
+ // você: seta no rumo em que anda
+ g.save();g.translate(px,py);g.rotate(v?v.ang:[Math.PI/2,Math.PI,0,-Math.PI/2][player.dir]);g.beginPath();g.moveTo(16,0);g.lineTo(-11,-11);g.lineTo(-5,0);g.lineTo(-11,11);g.closePath();g.lineJoin='round';g.strokeStyle='#0e1527';g.lineWidth=6;g.stroke();g.fillStyle='#fff';g.fill();g.restore()}
 function updateClock(){const h=Math.floor(gameHour),mi=Math.floor((gameHour-h)*60);const per=h>=5&&h<12?'Manhã':h>=12&&h<18?'Tarde':'Noite';const ic=per==='Noite'?'🌙':per==='Tarde'?'🌤':'☀';$('clock').textContent=`${ic} ${String(h).padStart(2,'0')}:${String(mi).padStart(2,'0')} · ${per}`}
 function updateSpeedo(){const v=player.inVeh;const e=$('speedo');if(!v){e.classList.add('hidden');return}e.classList.remove('hidden');e.innerHTML=`<span>${VEH[v.type].nome}</span><br><b>${Math.round(Math.abs(v.speed)*.6)}</b> <span>km/h</span>`}
 
@@ -1667,14 +1676,14 @@ const MAPK=.5;let mapArt=null,mapZoom=1,mapFit=1,mapTimer=0,mapPan={x:0,y:0},map
 const PICON={praia:'🏐',treino:'⚽',autoclub:'🚗',pagode:'🎶',balada:'🪩',vip:'🥂',cassino:'🎰'};
 const PSHORT={praia:'Futevôlei',treino:'CT / Treino',autoclub:'AutoClub',pagode:'Pagode',balada:'The Club Nights',vip:'Club Palace',cassino:'Cassino'};
 const STREETS={h:['Rua das Palmeiras','Avenida Central','Avenida Beira-Mar'],v:['Rua do Mirante','Rua do Clube','Rua da Orla']};
-function buildMapArt(){const W=Math.round(WW*MAPK),H=Math.round(WH*MAPK);const[c,g]=cv(W,H);g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
- g.drawImage(groundCanvas,0,0,W,H);const sf=seaFrames[0];g.drawImage(sf,0,seaTop*MAPK,sf.width*MAPK,sf.height*MAPK);
+function buildMapArt(K=MAPK){const W=Math.round(WW*K),H=Math.round(WH*K);const[c,g]=cv(W,H);g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
+ g.drawImage(groundCanvas,0,0,W,H);const sf=seaFrames[0];g.drawImage(sf,0,seaTop*K,sf.width*K,sf.height*K);
  // faixas das ruas
- g.fillStyle='rgba(255,230,140,.55)';for(const y of HR)for(let x=VR[0]*TS;x<(VR[NV]+4)*TS;x+=24)g.fillRect(x*MAPK,(y+2)*TS*MAPK-.5,6,1);for(const x of VR)for(let y=HR[0]*TS;y<(HR[NH]+4)*TS;y+=24)g.fillRect((x+2)*TS*MAPK-.5,y*MAPK,1,6);
+ g.fillStyle='rgba(255,230,140,.55)';for(const y of HR)for(let x=VR[0]*TS;x<(VR[NV]+4)*TS;x+=24)g.fillRect(x*K,(y+2)*TS*K-K,12*K,2*K);for(const x of VR)for(let y=HR[0]*TS;y<(HR[NH]+4)*TS;y+=24)g.fillRect((x+2)*TS*K-K,y*K,2*K,12*K);
  const list=statics.filter(o=>o.img).sort((a,b)=>a.key-b.key);
- for(const o of list){g.globalAlpha=.35;g.fillStyle='#000';g.beginPath();g.ellipse((o.x+o.w/2)*MAPK,o.key*MAPK,o.w*MAPK*.42,2,0,0,7);g.fill();g.globalAlpha=1;g.drawImage(o.img,o.x*MAPK,o.y*MAPK,o.w*MAPK,o.h*MAPK)}
- for(const pc of parkedCars){const spr=vehSprites(pc.type,false),D=spr.D;g.drawImage(spr[rotIdx(pc.ang)],(pc.x-D/2)*MAPK,(pc.y-D/2)*MAPK,D*MAPK,D*MAPK)}
- const vg=g.createRadialGradient(W/2,H/2,Math.min(W,H)*.45,W/2,H/2,Math.max(W,H)*.75);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(10,14,30,.45)');g.fillStyle=vg;g.fillRect(0,0,W,H);
+ for(const o of list){g.globalAlpha=.35;g.fillStyle='#000';g.beginPath();g.ellipse((o.x+o.w/2)*K,o.key*K,o.w*K*.42,4*K,0,0,7);g.fill();g.globalAlpha=1;g.drawImage(o.img,o.x*K,o.y*K,o.w*K,o.h*K)}
+ for(const pc of parkedCars){const spr=vehSprites(pc.type,false),D=spr.D;g.drawImage(spr[rotIdx(pc.ang)],(pc.x-D/2)*K,(pc.y-D/2)*K,D*K,D*K)}
+ if(K===MAPK){const vg=g.createRadialGradient(W/2,H/2,Math.min(W,H)*.45,W/2,H/2,Math.max(W,H)*.75);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(10,14,30,.45)');g.fillStyle=vg;g.fillRect(0,0,W,H)}
  return c}
 function mapDist(x,y){const m=Math.hypot(x-player.x,y-player.y)/TS*2;return m<1000?Math.round(m/5)*5+' m':(m/1000).toFixed(1)+' km'}
 function openMap(){closeAll();const el=$('bigmap');el.classList.remove('hidden');if(!mapArt)mapArt=buildMapArt();
@@ -2666,20 +2675,20 @@ function slotsCreate(){const r=mulberry(4242);const pick=()=>{let x=r()*100,i=0;
    mgButton(g,506,270,112,40,'GIRAR',spin,{key:'Espaço',en:S.phase!=='spin'&&PROFILE.fichas>=S.bet,size:15});mgText(g,'Último prêmio: '+fmt(S.lastWin),562,326,9.5,'#8b97b3','center',700);
    if(PROFILE.fichas<S.bet&&PROFILE.modoTeste)mgButton(g,500,170,126,22,'+2.000 fichas (teste)',()=>{PROFILE.fichas+=2000;saveProfile()},{col:'dark',size:10})}});
  return S}
-// ---------- CT: TREINO DE FINALIZAÇÃO ----------
+// ---------- CT: TREINO DE FALTAS ----------
 function treinoCreate(){
  // as cobranças são as mesmas da partida (jogo-pixel), abertas por cima da cidade; aqui ficam só o menu e o placar final
  const T={t:0,edge:'#0b1a10',phase:'menu',gols:0,score:0,rec:false};let caixa=null,frame=null,fim=0;
  function fecha(){clearTimeout(fim);fim=0;removeEventListener('message',ouve);if(caixa)caixa.remove();caixa=frame=null;window.focus()}
  function ouve(e){if(!frame||fim||e.origin!==location.origin||e.source!==frame.contentWindow||!e.data||e.data.type!=='treino:fim')return;const r=e.data;fim=setTimeout(()=>{fecha();T.gols=r.gols|0;T.score=r.pontos|0;T.phase='over';T.rec=mgRecord('treino',T.score);mgReport('treino',{gols:T.gols,pontos:T.score});if(T.gols>=7)confetti(320,140,90)},1800)}
- function start(){if(caixa)return;T.phase='jogo';caixa=document.createElement('div');caixa.style.cssText='position:absolute;inset:0;z-index:1;background:#0b1120';frame=document.createElement('iframe');frame.title='Treino de finalização';frame.allow='fullscreen; gamepad; autoplay';frame.style.cssText='display:block;width:100%;height:100%;border:0';
+ function start(){if(caixa)return;T.phase='jogo';caixa=document.createElement('div');caixa.style.cssText='position:absolute;inset:0;z-index:1;background:#0b1120';frame=document.createElement('iframe');frame.title='Treino de faltas';frame.allow='fullscreen; gamepad; autoplay';frame.style.cssText='display:block;width:100%;height:100%;border:0';
   frame.src='/pixel-fut/index.html?'+new URLSearchParams({treino:'cobrancas',nome:PROFILE.nome||'Você',cor:'2fa35a',n1:'50',n2:'50'});frame.onload=()=>frame&&frame.focus();
   const b=document.createElement('button');b.type='button';b.textContent='✕ Sair';b.setAttribute('aria-label','Sair do treino');b.style.cssText='position:absolute;right:8px;top:8px;min-height:40px;padding:0 12px;font:700 14px system-ui,sans-serif;color:#fff;background:#18223a;border:2px solid #0b1120;border-radius:6px;cursor:pointer';b.onclick=()=>{fecha();T.phase='menu'};
   caixa.append(frame,b);$('mg').append(caixa);addEventListener('message',ouve)}
  Object.assign(T,{exit:fecha,key(e){if(T.phase!=='jogo'&&(e.code==='Space'||e.code==='Enter')){e.preventDefault();start()}},
   draw(g){g.fillStyle='#17361f';g.fillRect(0,0,640,360);for(let i=0;i<8;i+=2){g.fillStyle='#1b3f25';g.fillRect(0,i*45,640,45)}if(T.phase==='jogo')return;
-   mgPanel(g,160,64,320,232,T.phase==='menu'?'⚽ Treino de Finalização':'Treino encerrado');
-   if(T.phase==='menu')['10 cobranças: pênalti e falta, alternando.',isTouch?'Mire com o analógico. A mira balança!':gpRecent()?'Mire com o analógico. A mira balança!':'Mire com WASD ou setas. A mira balança!',isTouch?'CHUTE: forte. Arraste para baixo: com curva.':gpRecent()?'Quadrado: forte. R1 + Quadrado: com curva.':'Clique: forte. Dois cliques: com curva.','A curva ajuda a passar pela barreira.','No ângulo vale bônus.'].forEach((s,i)=>mgText(g,s,320,104+i*18,9.5,'#dfe6f5','center',600));
+   mgPanel(g,160,64,320,232,T.phase==='menu'?'⚽ Treino de Faltas':'Treino encerrado');
+   if(T.phase==='menu')['10 faltas, cada uma de um lugar.',isTouch?'Mire com o analógico. A mira balança!':gpRecent()?'Mire com o analógico. A mira balança!':'Mire com WASD ou setas. A mira balança!',isTouch?'CHUTE: forte. Arraste para baixo: com curva.':gpRecent()?'Quadrado: forte. R1 + Quadrado: com curva.':'Clique: forte. Dois cliques: com curva.','A curva ajuda a passar pela barreira.','No ângulo vale bônus.'].forEach((s,i)=>mgText(g,s,320,104+i*18,9.5,'#dfe6f5','center',600));
    else{mgText(g,T.gols+' / 10',320,126,38,'#ffe14f','center',900,true);mgText(g,'gols · '+fmt(T.score)+' pontos',320,156,11,'#dfe6f5','center',700);mgText(g,T.gols>=8?'Artilheiro! O técnico anotou seu nome.':T.gols>=5?'Bom treino, dá pra melhorar.':'Fica mais um pouco depois do treino…',320,176,11,'#8b97b3','center',700);if(T.rec)mgText(g,'NOVO RECORDE!',320,196,12,'#ffe14f','center',900)}
    mgText(g,'Recorde: '+fmt(PROFILE.recordes.treino||0)+' pts',320,218,10,'#8b97b3','center',700);mgButton(g,240,240,160,38,T.phase==='menu'?'Começar treino':'Treinar de novo',start,{key:'Espaço',col:'green'})}});
  return T}
@@ -2688,9 +2697,9 @@ const MINIGAMES={
  poker:{nome:"Texas Hold'em",icon:'🃏',create:pokerCreate,help:['Cada um recebe 2 cartas. Na mesa saem 5 cartas comunitárias: flop (3), turn (1) e river (1).','Vence a melhor mão de 5 cartas usando as suas e as da mesa. Ordem: carta alta, par, dois pares, trinca, sequência, flush, full house, quadra, straight flush.','Na sua vez: Desistir (F), Mesa/Pagar (C) ou Aumentar (R). Ajuste o valor no controle deslizante, nos atalhos ou nas setas.','Blinds 10/20. Suas fichas são as mesmas do cassino inteiro.']},
  blackjack:{nome:'Blackjack',icon:'♠',create:blackjackCreate,help:['Chegue mais perto de 21 que a banca, sem passar.','Figuras valem 10 e o Ás vale 1 ou 11. Blackjack (Ás + 10 nas 2 primeiras) paga 3 para 2.','Pedir (H) puxa carta, Parar (S) fica com a mão, Dobrar (D) dobra a aposta e puxa só mais uma, Dividir (P) separa um par em duas mãos.','A banca compra até 16 e para no 17.']},
  slots:{nome:'Caça-níquel',icon:'🎰',create:slotsCreate,help:['Escolha a aposta e gire (Espaço, botão ou alavanca).','São 5 linhas: 3 horizontais e 2 diagonais. A aposta é dividida entre elas.','Três símbolos iguais numa linha pagam a tabela. Duas cerejas no começo da linha pagam x2.','Três 7 é o JACKPOT!']},
- treino:{nome:'Treino de Finalização',icon:'⚽',create:treinoCreate,help:['10 cobranças: pênaltis e faltas, alternando. São as mesmas da partida, vistas das costas de quem bate.','Mirar: WASD ou setas no teclado, analógico no controle e no celular. A mira balança um pouco: espere a hora certa.','Chutar forte: um clique (ou Quadrado, ou CHUTE no celular).','Com curva: dois cliques (ou R1 + Quadrado, ou arrastar o CHUTE para baixo). Ótimo pra contornar a barreira. No ângulo vale bônus.']}};
+ treino:{nome:'Treino de Faltas',icon:'⚽',create:treinoCreate,help:['10 faltas, cada uma de um lugar. São as mesmas da partida.','Mirar: WASD ou setas no teclado, analógico no controle e no celular. A mira balança um pouco: espere a hora certa.','Chutar forte: um clique (ou Quadrado, ou CHUTE no celular).','Com curva: dois cliques (ou R1 + Quadrado, ou arrastar o CHUTE para baixo). Ótimo pra contornar a barreira. No ângulo vale bônus.']}};
 const GAMESPOTS={cassino:W=>[[W/2,190,'poker','🃏 Mesa de pôquer',"Jogar Texas Hold'em"],[W-83,188,'blackjack','♠️ Mesa de blackjack','Jogar blackjack'],[64,120,'slots','🎰 Caça-níqueis','Jogar no caça-níquel']],
- treino:W=>[[168,184,'treino','⚽ Treino de finalização','Treinar pênaltis e faltas']],};
+ treino:W=>[[168,184,'treino','⚽ Treino de faltas','Treinar faltas']],};
 function addGameSpots(S){const f=GAMESPOTS[S.id];if(!f)return;if(S.id==='treino')S.interacts=S.interacts.filter(i=>i.kind!=='flavor');for(const[x,y,game,title,label]of f(S.W))S.interacts.push({x,y,r:22,kind:'game',game,title,label})}
 
 // ---------- celular (tela inicial, estilo GTA) ----------
@@ -2810,7 +2819,8 @@ function loop(now){if(window.LEVE&&now-last<28){requestAnimationFrame(loop);retu
  if(!menuOpen()){n=Math.min(5,Math.max(1,Math.ceil(dt/STEP-.05)));for(let i=0;i<n;i++)update(dt/n);acc=0}else acc=0;
  INT?renderInterior():render();frames++;fpsT+=dt;hudT+=dt;
  if(fpsT>=.5){fpsEl.textContent=Math.round(frames/fpsT)+' fps';frames=0;fpsT=0}
- if(hudT>=.12){hudT=0;drawMini();updateClock();updateSpeedo()}
+ miniT+=dt;if(miniOn&&!INT&&miniT>=.03){drawMini(miniT);miniT=0}
+ if(hudT>=.12){hudT=0;miniOn=!!mini.offsetParent;updateClock();updateSpeedo()}
  updatePrompt();
  requestAnimationFrame(loop)}
 function saveState(){const P=INT&&INT.ret?INT.ret:player;try{localStorage.setItem('theclub_mundo_state',JSON.stringify({x:P.x,y:P.y,h:gameHour,veh:myVeh&&!player.inVeh?myVeh:null}))}catch(e){}}

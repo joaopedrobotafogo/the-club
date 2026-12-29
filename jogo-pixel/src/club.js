@@ -17,8 +17,8 @@
     const n = k => clamp((+Q.get(k) || 50) / 100, .1, 1), a1 = n('n1'), a2 = n('n2'), res = [], cor = hex('#' + Q.get('cor'), '#2450e0'), nome = clean(Q.get('nome'));
     const id = TREINO === 'penaltis' ? 'tpen' : TREINO, NJ = id === 'cobrancas' ? 10 : 5; if (!['penaltis', 'cobrancas'].includes(TREINO) && !MINI[TREINO]) return;
     MINI.tpen = { ...MINI.falta, n: 'PENALTIS', rounds: 5, round(i) { cast(1, 1); M.taker = T[0][1]; mgSet(HX - 11, 0); kvOpen({ pen: 1 }); return 'COBRANCA ' + (i + 1) + ' DE 5'; }, on(e, o) { kickRes(e, o, () => 80); } };
-    // treino de finalização da cidade: pênalti e falta alternando, cada falta de um lugar sorteado
-    MINI.cobrancas = { ...MINI.falta, n: 'COBRANCAS', rounds: 10, round(i) { const pen = MG.pn = i % 2 === 0, D = rnd(18, 18.5 + i), z = rnd(-.55, .55) * D, w = D < 22 ? 3 : 4; cast(1, pen ? 1 : w); M.taker = T[0][1]; mgSet(pen ? HX - 11 : HX - Math.sqrt(D * D - z * z), pen ? 0 : z); kvOpen(pen ? { pen: 1 } : { wall: w }); return pen ? 'PENALTI' : 'FALTA DE ' + D.toFixed(0) + ' METROS'; }, on(e, o) { kickRes(e, o, () => MG.pn ? 100 : 150); } };
+    // treino de faltas da cidade: 10 cobranças, cada uma de um lugar sorteado e aos poucos mais longe
+    MINI.cobrancas = { ...MINI.falta, n: 'FALTAS', rounds: 10, round(i) { const D = rnd(18, 18.5 + i), z = rnd(-.55, .55) * D, w = D < 22 ? 3 : 4; cast(1, w); M.taker = T[0][1]; mgSet(HX - Math.sqrt(D * D - z * z), z); kvOpen({ wall: w }); return D.toFixed(0) + ' METROS'; }, on(e, o) { kickRes(e, o, () => 150); } };
     const D = MINI[id]; if (D.rounds) D.rounds = NJ; if (id === 'goleiro') { const f = D.round; D.round = i => f.call(D, i).replace('DE 7', 'DE 5'); }
     const add = (ok, pts) => { if (res.length < NJ) res.push({ success: !!ok, score: Math.round(ok ? clamp(55 + pts * .4, 65, 100) : 15) }); };
     const end0 = mgEnd; mgEnd = (ok, txt, pts = 0, sub) => { if (mgPlay()) add(ok, pts); end0(ok, txt, pts, sub); };

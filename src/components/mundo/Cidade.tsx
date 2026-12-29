@@ -51,7 +51,7 @@ const CT_PAGES: Record<string, string> = {
   "/jogo/ct/medico": "Ala médica", "/jogo/ct/imprensa": "Imprensa", "/jogo/partidas": "Campo",
 };
 
-const TREINO_NOME: Record<string, string> = { campo: "Treino no campo", dribles: "Dribles", defesa: "Defesa", passes: "Passes", goleiro: "Goleiro", finalizacao: "Finalização", penaltis: "Faltas e pênaltis" };
+const TREINO_NOME: Record<string, string> = { campo: "Treino no campo", dribles: "Dribles", defesa: "Defesa", passes: "Passes", goleiro: "Goleiro", finalizacao: "Finalização", penaltis: "Pênaltis", posicao: "Personal" };
 function ctTitulo(href: string) {
   const [path, q] = href.split("?");
   const tipo = new URLSearchParams(q ?? "").get("tipo");

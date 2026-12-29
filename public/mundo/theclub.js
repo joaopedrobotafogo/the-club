@@ -243,7 +243,7 @@
       PROFILE.fichas = money;
     }
     if (id === 'treino' && D) {
-      if (D.me.career === 'treinador') { toast('Treinador não bate pênalti: ele comanda o treino'); return; }
+      if (D.me.career === 'treinador') { toast('Treinador não bate falta: ele comanda o treino'); return; }
       if (D.treino.today >= D.treino.limit) toast(`Você já treinou ${D.treino.limit}x hoje: esse não vale XP`);
     }
     origStart(id);
@@ -255,7 +255,7 @@
     if (CASINO.has(id)) cassinoSync(id);
     else if (id === 'treino' && D && D.treino.today < D.treino.limit && D.me.career !== 'treinador') {
       req('treino', { gols: data.gols, pontos: data.pontos })
-        .then((r) => toast(`Treino de finalização: +${r.xp_gained} XP${r.level_ups ? ' • SUBIU DE NÍVEL!' : ''}`))
+        .then((r) => toast(`Treino de faltas: +${r.xp_gained} XP${r.level_ups ? ' • SUBIU DE NÍVEL!' : ''}`))
         .catch((e) => toast(e.message));
     }
   };
@@ -374,8 +374,9 @@
     disc(g, mx, my, 2, '#f4f4f4');
     ctLinhas(g, CT_F.x + 6, my - 40, 52, 80); ctLinhas(g, CT_F.x + CT_F.w - 58, my - 40, 52, 80);
     disc(g, CT_F.x + 44, my, 2, '#f4f4f4'); disc(g, CT_F.x + CT_F.w - 44, my, 2, '#f4f4f4');
-    S.put(makeGoal(), CT_F.x + 2, my + 20, 0); S.put(makeGoal(), CT_F.x + CT_F.w - 16, my + 20, 0);
-    S.block(CT_F.x + 2, my - 20, 4, 40); S.block(CT_F.x + CT_F.w - 6, my - 20, 4, 40);
+    // gols de lado: a boca na linha de fundo, virada pro campo, e a rede pra fora
+    S.put(golVazado(-1), CT_F.x - 6, my + 22, 0); S.put(golVazado(1), CT_F.x + CT_F.w - 10, my + 22, 0);
+    S.block(CT_F.x - 4, my - 22, 10, 44); S.block(CT_F.x + CT_F.w - 6, my - 22, 10, 44);
     // placar
     S.block(CT_PLACAR.x - 26, 200, 52, 24);
     rect(g, '#3a3f48', CT_PLACAR.x - 2, 222, 4, 14); rect(g, '#111', CT_PLACAR.x - 26, 200, 52, 24); rect(g, '#1d1e22', CT_PLACAR.x - 24, 202, 48, 20);
@@ -411,7 +412,7 @@
     const gk2 = randLook(r, 'player'); gk2.outfit = Object.assign({}, gk2.outfit, { c: '#2fd0e0', cD: '#1a9aa8', collar: '#111' });
     S.npc(CT_F.x + 20, my - 4, 2, 'stand', gk2, { turnT: 1e9 });
     const gk = randLook(r, 'player'); gk.outfit = Object.assign({}, gk.outfit, { c: '#f2a33a', cD: '#c07a20', collar: '#111' });
-    S.npc(CT_F.x + CT_F.w - 22, my + 4, 2, 'stand', gk, { turnT: 1e9 });
+    S.npc(CT_F.x + CT_F.w - 22, my + 4, 1, 'stand', gk, { turnT: 1e9 });
     const tec = randLook(r, 'city'); tec.outfit = { top: 'jacket', c: '#1d1e22', cD: '#111', inner: c1, pants: '#1d1e22', pantsD: '#111', len: 'long', shoes: '#f4f4f4' };
     S.npc(214, 160, 1, 'stand', tec, { turnT: 1e9 });
     S.npc(640, 452, 0, 'stand', randLook(r, 'city'));
@@ -435,6 +436,11 @@
     placa('FINALIZACAO', CT_F.x + 66, my - 34);
     placa('PENALTI', CT_F.x + CT_F.w - 44, my - 34);
     placa('FALTA', CT_F.x + CT_F.w - 70, my + 40);
+    // personal no meio do campo: é com ele que se aprende outra posição
+    const pers = randLook(r, 'player'); pers.style = 'short'; pers.outfit = { top: 'tank', c: '#ff7a1a', cD: '#d85a10', pants: '#1d1e22', pantsD: '#111', len: 'short', socks: '#f4f4f4', shoes: '#f4f4f4', hat: { t: 'cap', c: '#1d1e22', d: '#111' } };
+    S.npc(mx, my + 6, 0, 'stand', pers, { turnT: 1e9 });
+    placa('PERSONAL', mx, my - 36);
+    S.act(mx, my + 14, 'flavor', { title: '🎓 Personal', label: 'Treinar outra posição', ct: '/jogo/ct/treino?tipo=posicao' });
     for (const a of CT_AREAS) S.act(a.x, a.y, 'flavor', { title: a.title, label: a.label, ct: '/jogo/ct/treino?tipo=' + a.tipo });
     S.light(mx, my, 160, '#fff6d8');
     return S;
@@ -448,7 +454,7 @@
     { tipo: 'penaltis', x: CT_F.x + CT_F.w - 44, y: CT_F.y + CT_F.h / 2 - 14, title: '⚪ Pênaltis', label: 'Bater pênaltis (igual na partida)' },
     { tipo: 'finalizacao', x: CT_F.x + 66, y: CT_F.y + CT_F.h / 2 - 14, title: '⚽ Finalização', label: 'Treinar finalização' },
   ];
-  GAMESPOTS.ct = () => [[CT_F.x + CT_F.w - 70, CT_F.y + CT_F.h / 2 + 30, 'treino', '🥅 Cobrança de falta', 'Minijogo: pênaltis e faltas']];
+  GAMESPOTS.ct = () => [[CT_F.x + CT_F.w - 70, CT_F.y + CT_F.h / 2 + 30, 'treino', '🥅 Cobrança de falta', 'Treinar só faltas']];
   // /jogo/ct abre a cidade já dentro do CT
   const INICIO_CT = new URLSearchParams(location.search).get('inicio') === 'ct';
   let ctFeito = false;
@@ -709,7 +715,7 @@
     if (!ctArte) ctArte = lista.map((p) => { const o = placeSprite(p.spr, p.x, p.by, p.opt); o.ct = 1; if (p.chao) o.key = CT_GATE.y - 40; return o; });   // o vão fica por baixo de quem passa
     lista.forEach((p, i) => { ctArte[i].img = neve(p.spr.day, p); ctArte[i].imgN = p.spr.night && neve(p.spr.night, p); });
     const z = zones.find((q) => q.name.startsWith('CT ')); if (z) z.name = 'CT ' + nome;
-    try { mapArt = null; } catch (_) {}
+    try { mapArt = miniArt = null; } catch (_) {}
   }
   const origBuildWorld = buildWorld;
   buildWorld = function () { origBuildWorld(); pintarCt(); };
@@ -773,7 +779,7 @@
     const neve = (c, p) => { try { return window.natalNeve && !p.chao ? window.natalNeve(c, c.width >= 60 && c.height >= 44 ? 4 : 2) : c; } catch (_) { return c; } };
     if (!parkArte) parkArte = lista.map((p) => { const o = placeSprite(p.spr, p.x, p.by); o.ct = 1; if (p.chao) o.key = PARK_GATE.y - 40; return o; });
     lista.forEach((p, i) => { parkArte[i].img = neve(p.spr.day, p); parkArte[i].imgN = p.spr.night && neve(p.spr.night, p); });
-    try { mapArt = null; } catch (_) {}
+    try { mapArt = miniArt = null; } catch (_) {}
   }
   const antesDoParque = buildWorld;
   buildWorld = function () { antesDoParque(); pintarParque(); };
@@ -805,6 +811,13 @@
     for (const x of [12, 22, 50, 58]) { disc(g, x, 50, 4, '#3f8a2a'); rect(g, '#7dff7a', x - 1, 45, 2, 2); }
     outline(c, '#1c1512'); addShadow(c, 36, 60, 30, 4); return c; }
   function arquibancadaPk(w) { const [c, g] = cv(w, 30); for (let i = 0; i < 3; i++) { rect(g, '#5a5e66', 0, 8 + i * 7, w, 7); rect(g, ['#2f6fd6', '#f2c230', '#e0592b'][i], 0, 8 + i * 7, w, 3); rect(g, '#3a3f48', 0, 14 + i * 7, w, 1); } rect(g, '#3a3f48', 2, 2, 2, 6); rect(g, '#3a3f48', w - 4, 2, 2, 6); rect(g, '#9aa3ae', 0, 2, w, 2); outline(c, '#1c1512'); return c; }
+  // o mesmo gol com os buracos da rede vazados: aparece a grama de trás. O da direita é o da esquerda espelhado
+  function golVazado(dir) {
+    const gol = golPk(-1), g = gol.getContext('2d');
+    for (let y = 2; y < 40; y++) for (let x = 2; x < 12; x++) if ((y - 2) % 3 && (x - 2) % 3) g.clearRect(x, y, 1, 1);
+    if (dir < 0) return gol;
+    const [c, e] = cv(gol.width, gol.height); e.translate(gol.width, 0); e.scale(-1, 1); e.drawImage(gol, 0, 0); return c;
+  }
   function golPk(dir) { const [c, g] = cv(16, 44); const x0 = dir < 0 ? 0 : 2; for (let y = 2; y < 40; y += 3) rect(g, '#dfe7f2', x0 + 2, y, 12, 1); for (let x = x0 + 2; x < x0 + 14; x += 3) rect(g, '#dfe7f2', x, 2, 1, 38); const px = dir < 0 ? 12 : 2; rect(g, '#f4f4f4', px, 0, 2, 42); rect(g, '#f4f4f4', x0, 0, 14, 2); rect(g, '#f4f4f4', x0, 40, 14, 2); outline(c, '#1c1512'); return c; }
 
   // quadra de cimento (alambrado, piso azul, linhas, traves com rede e refletores)
@@ -1111,7 +1124,7 @@
   };
   // mata fechada na borda do mapa (só desenho: não muda o tamanho nem onde dá pra andar)
   function mato(g) {
-    const r = mulberry(909), mini = miniBase.getContext('2d');
+    const r = mulberry(909);
     const naBorda = (x, y) => x <= 3 || x >= MW - 5 || y <= 3;
     const livre = (x, y) => naBorda(x, y) && ground[y * MW + x] === T_.GRASS;
     const folhas = ['#245c22', '#2e7029', '#3a8531', '#4c9c3a'];
@@ -1129,7 +1142,6 @@
         bola(cx + 1, cy + 2, raio, 'rgba(10,30,8,.35)'); bola(cx, cy, raio, folhas[0]); bola(cx - 1, cy - 1, raio - 2, folhas[1 + (r() * 2 | 0)]); bola(cx - 2, cy - 2, 1, folhas[3]);
         if (r() < .12) rect(g, ['#ffd166', '#f4f4f4', '#ff6b6b'][(r() * 3) | 0], cx, cy - 1, 2, 2);
       }
-      rect(mini, '#2f6b2a', tx, ty, 1, 1);
     }
   }
   const antesDaTurma = spawnNPCs;

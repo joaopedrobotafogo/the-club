@@ -66,8 +66,8 @@ export default function Page() {
 function Treino() {
   const tipo = useSearchParams().get("tipo");
   const campo = !!tipo && (tipo === "campo" || CAMPO_DRILLS.some((d) => d.id === tipo));
-  const lista = !campo ? GYM_DRILLS : tipo === "campo" ? CAMPO_DRILLS : CAMPO_DRILLS.filter((d) => noBanco(d.id) === tipo || d.id === tipo);
-  const titulo = !campo ? "Academia" : tipo === "campo" ? "Treino no campo" : `Campo: ${tipo === "penaltis" ? "Faltas e pênaltis" : lista[0].label}`;
+  const lista = !campo ? GYM_DRILLS : tipo === "campo" ? CAMPO_DRILLS : CAMPO_DRILLS.filter((d) => d.id === tipo);
+  const titulo = !campo ? "Academia" : tipo === "campo" ? "Treino no campo" : `Campo: ${lista[0].label}`;
   const { me, club, kits, world, refresh, myRoles } = useGame();
   const live = useLive("treino", "jogadores");
   useTreinoTime(me, club, kits);   // seu boneco, o elenco e os uniformes nos treinos de bola
@@ -119,6 +119,19 @@ function Treino() {
     me: me ? { app: me.appearance, kit: homeKit(kits, me.position === "GOL" ? "goleiro" : "titular") ?? homeKit(kits), gk: me.position === "GOL" } : null, treinando: !!drill }), [levels.academia, club, tod, placed, kits, me, drill]);
 
   if (!me) return null;
+  // personal do meio do campo: só o treino de posição
+  if (tipo === "posicao") return (
+    <div className="space-y-4">
+      <CtHeader title="Personal" sub="Aprenda a jogar em outra posição. O treino anda sozinho com os dias do jogo." />
+      <section className="panel mx-auto flex max-w-md flex-col items-center p-4 text-center">
+        <PixelPlayer estilo="novo" appearance={me.appearance} kit={homeKit(kits, me.position === "GOL" ? "goleiro" : "titular") ?? homeKit(kits)} goalkeeper={me.position === "GOL"} size={76} idle shadow />
+        <p className="font-pixel mt-1 text-xl">{me.nickname}</p>
+        <p className="text-xs text-muted">{me.position} • nível {me.level} • overall {me.overall}</p>
+        {me.career === "jogador" ? <TreinoPosicao onMsg={setToast} /> : <p className="mt-3 text-sm text-muted">O personal só treina jogadores.</p>}
+      </section>
+      <Toast msg={toast} onClose={() => setToast(null)} />
+    </div>
+  );
   const today = trained[me.id] ?? 0;
   const kit = homeKit(kits, me.position === "GOL" ? "goleiro" : "titular") ?? homeKit(kits);
   const xpNeed = xpToNext(me.level);
@@ -184,7 +197,6 @@ function Treino() {
             <Bar label={`Condição física (este treino gasta ${intensity === "leve" ? 2 : intensity === "pesado" ? 9 : 4})`} value={me.condition} color={me.condition < 50 ? "var(--red)" : "var(--grass)"} right={`${me.condition}%`} />
           </div>
           {me.attr_points > 0 && <p className="mt-3 rounded-md bg-gold/15 px-2 py-1 text-xs text-gold">Você tem {me.attr_points} ponto(s) para distribuir em Meu jogador.</p>}
-          {me.career === "jogador" && <TreinoPosicao onMsg={setToast} />}
         </section>
 
         <section>
