@@ -715,7 +715,7 @@
     if (!ctArte) ctArte = lista.map((p) => { const o = placeSprite(p.spr, p.x, p.by, p.opt); o.ct = 1; if (p.chao) o.key = CT_GATE.y - 40; return o; });   // o vão fica por baixo de quem passa
     lista.forEach((p, i) => { ctArte[i].img = neve(p.spr.day, p); ctArte[i].imgN = p.spr.night && neve(p.spr.night, p); });
     const z = zones.find((q) => q.name.startsWith('CT ')); if (z) z.name = 'CT ' + nome;
-    try { mapArt = null; } catch (_) {}
+    try { mapArt = miniArt = null; } catch (_) {}
   }
   const origBuildWorld = buildWorld;
   buildWorld = function () { origBuildWorld(); pintarCt(); };
@@ -779,7 +779,7 @@
     const neve = (c, p) => { try { return window.natalNeve && !p.chao ? window.natalNeve(c, c.width >= 60 && c.height >= 44 ? 4 : 2) : c; } catch (_) { return c; } };
     if (!parkArte) parkArte = lista.map((p) => { const o = placeSprite(p.spr, p.x, p.by); o.ct = 1; if (p.chao) o.key = PARK_GATE.y - 40; return o; });
     lista.forEach((p, i) => { parkArte[i].img = neve(p.spr.day, p); parkArte[i].imgN = p.spr.night && neve(p.spr.night, p); });
-    try { mapArt = null; } catch (_) {}
+    try { mapArt = miniArt = null; } catch (_) {}
   }
   const antesDoParque = buildWorld;
   buildWorld = function () { antesDoParque(); pintarParque(); };
@@ -1124,7 +1124,7 @@
   };
   // mata fechada na borda do mapa (só desenho: não muda o tamanho nem onde dá pra andar)
   function mato(g) {
-    const r = mulberry(909), mini = miniBase.getContext('2d');
+    const r = mulberry(909);
     const naBorda = (x, y) => x <= 3 || x >= MW - 5 || y <= 3;
     const livre = (x, y) => naBorda(x, y) && ground[y * MW + x] === T_.GRASS;
     const folhas = ['#245c22', '#2e7029', '#3a8531', '#4c9c3a'];
@@ -1142,7 +1142,6 @@
         bola(cx + 1, cy + 2, raio, 'rgba(10,30,8,.35)'); bola(cx, cy, raio, folhas[0]); bola(cx - 1, cy - 1, raio - 2, folhas[1 + (r() * 2 | 0)]); bola(cx - 2, cy - 2, 1, folhas[3]);
         if (r() < .12) rect(g, ['#ffd166', '#f4f4f4', '#ff6b6b'][(r() * 3) | 0], cx, cy - 1, 2, 2);
       }
-      rect(mini, '#2f6b2a', tx, ty, 1, 1);
     }
   }
   const antesDaTurma = spawnNPCs;
